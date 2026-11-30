@@ -1,5 +1,7 @@
 # RFC 0007 - Rich Email
 
+**Status**: Idea
+
 ## Summary
 
 Use the features, including newly developed ones, of Supernotify to create rich HTML email, that has links back to Frigate, structured information, a place for diagnostics, and the same actions as available on mobile client.

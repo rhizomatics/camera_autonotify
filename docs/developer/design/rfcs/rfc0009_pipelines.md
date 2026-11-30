@@ -1,5 +1,7 @@
 # RFC0009 - Pipelines
 
+**Status**: Idea
+
 ## Summary
 
 The OpenALPR integration is supported at present as a way of detecting and extracting licence info from an image.
