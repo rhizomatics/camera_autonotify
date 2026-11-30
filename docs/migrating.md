@@ -23,7 +23,7 @@ You need the same things as the blueprint, apart from the automations:
 1. **Write down what you changed.** For each of the blueprint's automations, open it in *Settings*,
    *Automations & scenes*, choose *Edit in YAML* from its menu, and copy the `use_blueprint` `input` section somewhere. Only the inputs listed there differ from the blueprint's defaults. One automation may cover more than one camera, so note which.
 2. **Install Camera AutoNotify** from the Home Assistant Marketplace, and restart.
-3. **Add the integration** in *Settings*, *Devices & services*. To be told only by Camera AutoNotify from the start, turn *Set up cameras automatically* off on the first screen and add each camera when you're ready, from *Discovered*. Otherwise leave it on, and every camera is set up straight away.
+3. **Add the integration** in *Settings*, *Devices & services*. Each camera is offered as *Discovered*, to add when you're ready, so you can disable the blueprint's automation for it at the same time.
 4. **Disable the blueprint's automations** once the cameras are set up, or you'll be told twice. Disable rather than delete them until you're happy, so you can go back.
 5. **Set each camera's settings** from what you wrote down, using the [table](#where-each-input-is-now) below. A camera's settings are under its entry on the integration's page. Watch the units, since the blueprint's *Timeout* is in minutes and *Stop updates after* is in seconds.
 6. **Set who's told.** Leave the targets empty and Supernotify chooses, as it's set up to. To tell only some, choose them under *Image and targets* in a camera's settings, or set up recipients
@@ -43,7 +43,7 @@ and deliveries in Supernotify itself, once, for every camera.
 | `cooldown`, `initial_delay`, `final_update`, `final_delay`, `alert_once` | The *Timing* section, as *Cooldown*, *Initial delay*, *Notify when over*, *Delay when over* and *Sound only the first* |
 | `timeout` | *Stop updates after*, in the *Timing* section, in seconds rather than minutes |
 | `update_sub_label` | *Notify recognised faces and plates*, in *Timing* |
-| `label_names` | *Object names* in *Global Settings*, for every camera at once. See [Object Names](#object-names) |
+| `label_names` | *Object names* in *Advanced - Frigate* in *Global Settings*, for every camera at once. See [Object Names](#object-names) |
 | `notify_device`, `notify_group` | *Targets*, or Supernotify's recipients and mobile push delivery |
 | `critical`, `interruption_level`, `sound`, `volume` | Supernotify, from the priority of the notification |
 | `tts`, `tts_helper` | A Supernotify TTS delivery |
@@ -77,7 +77,7 @@ Where your blueprint automation left one of these inputs as it came, the camera'
 
 ## Object Names
 
-The blueprint's `label_names` is now *Object names*, in *Global Settings*, and applies to every camera and zone. Each object Frigate tracks or hears can be given a name of its own, chosen from those in Frigate's config, or typed in. Use it to translate the objects into your own language, or just to say what they are in your home:
+The blueprint's `label_names` is now *Object names*, in *Advanced - Frigate* in *Global Settings*, and applies to every camera and zone. Each object Frigate tracks or hears can be given a name of its own, chosen from those in Frigate's config, or typed in. Use it to translate the objects into your own language, or just to say what they are in your home:
 
 | Object | Name |
 | ------ | ---- |

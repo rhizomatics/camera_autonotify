@@ -2,6 +2,16 @@
 title: What's New
 ---
 
+# 1.2.2
+## 🐞 Fixes
+- A plate seen only once or a few times before is no longer said to be *At an unusual time* whenever it's seen again, as its earliest and latest times were the same or close together. A usual time of day is judged once it's been seen 5 times
+- Health notifications call a Frigate server *Frigate*, where its Frigate entry is titled by its address, as the Frigate integration titles it, with the address in brackets in writing only, and a camera by its name without *(Frigate)*. Spoken by a voice assistant, they say how long, such as *over 5 minutes*, rather than a clock time, and never the address
+
+# 1.2.1
+## 📝 Other changes
+- Everything found, Frigate's cameras and zones, anpr2mqtt's cameras and events, and image processing entities, is offered as *Discovered*, to add or ignore, as Home Assistant does for any device found, rather than set up without asking. Each source has *Find automatically* and *Set up without asking* in its own *Advanced* section of Global Settings. An install that had *Set up cameras automatically* on keeps setting up Frigate's cameras and image processing entities without asking until Global Settings is next saved
+- Global Settings simplified: *Advanced - Frigate* with finding cameras and zones, *Object names* and *Speed unit*, *Frigate GenAI* with the *GenAI image* and the periodic report, *Advanced - anpr2mqtt* in place of *Import from anpr2mqtt*, and *Advanced - Image Processing*. The first setup screen only says what's found
+
 # 1.2.0
 ## ✨ Enhancements
 - **Home Assistant quality scale: Platinum** (self-assessed). An entry whose Frigate server, or anpr2mqtt entity, has been removed is now a repair rather than retrying forever, the plate actions say when Global Settings are missing, the Last notification snapshot camera is unavailable while Frigate is, with a [Troubleshooting](index.md#troubleshooting) section, icons for the actions, and strict typing
