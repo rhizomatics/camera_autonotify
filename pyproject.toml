@@ -22,7 +22,7 @@ dev = [
     "ty",
     "numpy==2.3.2",
     "av==19.0.0",
-    "pyturbojpeg==1.8.3",
+    "pyturbojpeg==2.6.1",
 ]
 docs=[
     "pymdown-extensions",
