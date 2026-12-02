@@ -26,7 +26,7 @@ Whatever the source, the same set of options are available for configuring notif
 
 ## What You Need
 
-- Home Assistant 2026.5 or later
+- Home Assistant 2026.6 or later
 - The [Frigate integration](https://docs.frigate.video/integrations/home-assistant/), with MQTT set up in Home Assistant, using the same broker as Frigate
 - Home Assistant's external URL, or its internal one, set in *Settings*, *System*, *Network*, for the snapshot and clip links
 - [Supernotify](https://supernotify.rhizomatics.org.uk), installed from HACS, for anything beyond a plain notification
