@@ -2,6 +2,10 @@
 title: What's New
 ---
 
+# 1.3.0
+## ✨ Enhancements
+- **Plate image**: with Supernotify v2.20.0 or later, e-mail has a close-up of an unknown plate Frigate is less sure of than *Plate image below*, in the *Vehicles* section of *Global Settings*, 95% to begin with, after the snapshot, so the read can be checked. Needs a Frigate model with `license_plate` as an attribute, such as Frigate+'s. Phones show only the snapshot, as before. See [How it Works](vehicles.md#how-it-works)
+
 # 1.2.2
 ## 🐞 Fixes
 - A plate seen only once or a few times before is no longer said to be *At an unusual time* whenever it's seen again, as its earliest and latest times were the same or close together. A usual time of day is judged once it's been seen 5 times

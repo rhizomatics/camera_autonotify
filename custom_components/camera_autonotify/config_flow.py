@@ -105,6 +105,7 @@ from .const import (
     CONF_PLATE_DESCRIPTION,
     CONF_PLATE_ICON,
     CONF_PLATE_IGNORE,
+    CONF_PLATE_IMAGE_BELOW,
     CONF_PLATE_KIND,
     CONF_PLATE_LOOKUP,
     CONF_PLATES,
@@ -153,6 +154,7 @@ from .const import (
     DEFAULT_LATE_SAID_AFTER,
     DEFAULT_LOOKUP_CACHE_HOURS,
     DEFAULT_MIN_VISIT_GAP,
+    DEFAULT_PLATE_IMAGE_BELOW,
     DEFAULT_POWER_GRACE,
     DEFAULT_QUIET_PERIOD,
     DEFAULT_SUMMARY_INTERVAL,
@@ -219,7 +221,13 @@ from .migrate import (
 )
 from .plates import KIND_DANGEROUS, KIND_KNOWN, is_pattern
 from .rules import compile_pattern
-from .supernotify_api import deliveries_by_transport, email_deliveries, scenario_names, supernotify_available
+from .supernotify_api import (
+    deliveries_by_transport,
+    email_deliveries,
+    media_list,
+    scenario_names,
+    supernotify_available,
+)
 from .texts import (
     ANPR_LINKED,
     ANPR_UNLINKED,
@@ -372,11 +380,12 @@ def discovery_schema(
     labels: list[str] | None = None,
     actions: list[str] | None = None,
     scenarios: list[str] | None = None,
+    plate_image: bool = False,
 ) -> vol.Schema:
     """Global Settings: the buttons of every notification, then a section each, out of the way until wanted, for the
     health check of each Frigate server, what Frigate's GenAI adds, the vehicles, and for each source, Frigate,
     anpr2mqtt and image processing, what's found and whether it's set up without asking. The GenAI report only to be
-    set with Supernotify, whose deliveries are given"""
+    set with Supernotify, whose deliveries are given, and the plate image once it takes more than one image"""
     fields_: dict[vol.Marker, Any] = {}
     if actions is not None:
         # the buttons on a phone, of those Frigate can do
@@ -403,7 +412,9 @@ def discovery_schema(
         fields_[vol.Required(SECTION_FRIGATE_GENAI)] = section(vol.Schema(genai), {"collapsed": True})
         if deliveries is None:
             fields_[vol.Optional(SECTION_SUMMARY_UNAVAILABLE)] = section(vol.Schema({}), {"collapsed": True})
-        fields_[vol.Optional(SECTION_VEHICLES)] = section(vol.Schema(vehicles_schema(scenarios)), {"collapsed": True})
+        fields_[vol.Optional(SECTION_VEHICLES)] = section(
+            vol.Schema(vehicles_schema(scenarios, plate_image)), {"collapsed": True}
+        )
         fields_[vol.Optional(SECTION_VEHICLE_LOOKUP)] = section(vol.Schema(lookup_schema()), {"collapsed": True})
     fields_[vol.Required(SECTION_FRIGATE)] = section(vol.Schema(frigate), {"collapsed": True})
     anpr2mqtt: dict[vol.Marker, Any] = {
@@ -488,9 +499,9 @@ def added_summary(hass: HomeAssistant, added: Added) -> dict[str, str]:
     return {"imported": "\n".join(f"- {line}" for line in lines) if lines else text(hass, IMPORTED_NOTHING)}
 
 
-def vehicles_schema(scenarios: list[str] | None) -> dict[vol.Marker, Any]:
-    """The pre-defined vehicle rules, their condition fixed, a priority and scenarios for each, and whether visits are
-    tracked, and how"""
+def vehicles_schema(scenarios: list[str] | None, plate_image: bool = False) -> dict[vol.Marker, Any]:
+    """The pre-defined vehicle rules, their condition fixed, a priority and scenarios for each, whether visits are
+    tracked, and how, and below what score a plate's close-up goes in e-mail"""
     fields_: dict[vol.Marker, Any] = {}
     for kind, key in CONF_VEHICLE_PRIORITIES.items():
         fields_[vol.Required(key, default=VEHICLE_RULE_PRIORITIES[kind])] = _priority()
@@ -500,6 +511,10 @@ def vehicles_schema(scenarios: list[str] | None) -> dict[vol.Marker, Any]:
             )
     fields_[vol.Required(CONF_KNOWN_CATEGORY, default=DEFAULT_KNOWN_CATEGORY)] = TextSelector()
     fields_[vol.Required(CONF_VEHICLE_EVENTS, default=False)] = BooleanSelector()
+    if plate_image:
+        fields_[vol.Required(CONF_PLATE_IMAGE_BELOW, default=DEFAULT_PLATE_IMAGE_BELOW)] = NumberSelector(
+            NumberSelectorConfig(min=0, max=100, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="%")
+        )
     fields_[vol.Required(CONF_TRACK_VISITS, default=True)] = BooleanSelector()
     fields_[vol.Required(CONF_MIN_VISIT_GAP, default=DEFAULT_MIN_VISIT_GAP)] = _seconds(86400)
     fields_[vol.Required(CONF_HISTORY_DAYS, default=DEFAULT_HISTORY_DAYS)] = NumberSelector(
@@ -1201,6 +1216,7 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
             labels=all_labels(self.hass),
             actions=actions,
             scenarios=await scenario_names(self.hass) if supernotify_available(self.hass) else None,
+            plate_image=media_list(self.hass),
         )
         # only those still offered, so the form can be saved as shown
         shown[CONF_ACTIONS] = [kind for kind in shown.get(CONF_ACTIONS, DEFAULT_ACTIONS) if kind in actions]

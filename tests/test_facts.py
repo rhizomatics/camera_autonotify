@@ -42,6 +42,33 @@ def test_best_plate_kept():
     assert store.of_review("courtyard", (DETECTION,)).plates == ()
 
 
+def plate_attribute(box: object, score: float = 0.8) -> dict[str, Any]:
+    return {"label": "license_plate", "box": box, "score": score}
+
+
+def test_plate_box_in_the_snapshot():
+    """The best scored, of the snapshot as it now is, so gone with a new snapshot without one"""
+    store = FactStore()
+    attributes = [plate_attribute([1044, 891, 1195, 967]), plate_attribute([10, 10, 50, 30], 0.5), {"label": "dpd"}]
+    store.on_event(event(snapshot={"attributes": attributes}), 1.0)
+    found = store.object(DETECTION)
+    assert found is not None
+    assert found.plate_box == (1044, 891, 1195, 967)
+    store.on_event(event(stationary=True), 2.0)
+    assert found.plate_box == (1044, 891, 1195, 967)
+    store.on_event(event(snapshot={"attributes": [{"label": "face", "box": [1, 2, 3, 4]}]}), 3.0)
+    assert found.plate_box is None
+
+
+@pytest.mark.parametrize("box", [[1, 2, 3], [1, 2, "x", 4], [50, 10, 40, 20], None])
+def test_plate_box_not_a_box(box: object):
+    store = FactStore()
+    store.on_event(event(snapshot={"attributes": [plate_attribute(box)]}), 1.0)
+    found = store.object(DETECTION)
+    assert found is not None
+    assert found.plate_box is None
+
+
 def test_attributes_but_not_face_or_plate():
     store = FactStore()
     store.on_event(

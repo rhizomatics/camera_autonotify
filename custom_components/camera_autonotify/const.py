@@ -250,6 +250,10 @@ CONF_MIN_VISIT_GAP: Final[str] = "min_visit_gap"
 DEFAULT_MIN_VISIT_GAP: Final[int] = 300
 CONF_HISTORY_DAYS: Final[str] = "history_days"
 DEFAULT_HISTORY_DAYS: Final[int] = 365
+# a close-up of a plate Frigate read with a score below this, as a percentage, attached to e-mail beside the
+# snapshot, where no vehicle category has the plate and Frigate gives it no name. 0 never
+CONF_PLATE_IMAGE_BELOW: Final[str] = "plate_image_below"
+DEFAULT_PLATE_IMAGE_BELOW: Final[int] = 95
 # looking a plate up with a vehicle register, the DVLA's to begin with
 CONF_DVLA_API_KEY: Final[str] = "dvla_api_key"
 CONF_LOOKUP_CACHE_HOURS: Final[str] = "lookup_cache_hours"

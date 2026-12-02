@@ -115,6 +115,7 @@
                             "vehicle_scenarios_unreadable": "Scenari veicoli illeggibili",
                             "known_category": "Categoria del pulsante Veicolo noto",
                             "vehicle_events": "Genera eventi veicolo",
+                            "plate_image_below": "Immagine della targa sotto",
                             "track_visits": "Traccia le visite"
                         },
                         "data_description": {
@@ -122,6 +123,7 @@
                             "history_days": "Per quanto tempo sono conservati gli avvistamenti di ogni targa, senza mai lasciare Home Assistant.",
                             "known_category": "Le notifiche di un veicolo sconosciuto hanno un pulsante Veicolo noto. Toccandolo, la targa, con la descrizione scritta, viene aggiunta a questa categoria di veicoli, creata se non esiste.",
                             "vehicle_events": "Genera un evento camera_autonotify_vehicle per ogni avvistamento, con la targa, per le automazioni. Disattivato per impostazione predefinita, perché il recorder conserva poi la targa in chiaro.",
+                            "plate_image_below": "Allega un primo piano della targa all'e-mail, accanto all'istantanea, quando il punteggio di Frigate per una targa sconosciuta è inferiore, per verificare la lettura. Serve un modello con license_plate come attributo, come quello di Frigate+. 0 mai.",
                             "track_visits": "Conserva gli avvistamenti di ogni targa, per dire nelle notifiche quanto spesso e quando viene vista di solito. Disattiva per non conservarne nessuno. Gli avvistamenti già conservati restano finché non vengono azzerati."
                         }
                     },
@@ -699,6 +701,7 @@
         "fact_state": "{model}: {state}",
         "fact_sightings": "Avvistamenti precedenti: {count}",
         "fact_unusual_time": "A un orario insolito",
+        "plate_image": "Targa letta come {plate}, {score}%",
         "fact_daily_visitor": "Visitatore quotidiano",
         "fact_weekly_visitor": "Visitatore settimanale",
         "fact_occasional_visitor": "Visitatore occasionale",

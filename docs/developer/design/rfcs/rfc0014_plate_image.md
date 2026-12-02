@@ -1,8 +1,8 @@
 # RFC 0014 - Plate Image for Doubtful Reads
 
-**Status**: Draft, needing Supernotify's `extra_images`
+**Status**: Implemented, with Supernotify v2.20.0's `media` list
 ([supernotify#348](https://github.com/rhizomatics/supernotify/issues/348))
-2026-11-26
+2026-11-26, revised 2026-12-02
 
 ## Summary
 
@@ -44,35 +44,30 @@ On a notification whose review has a plate read, the best by score, as now, when
 
 | Setting | Default | Where |
 |---------|---------|-------|
-| *Plate image below* | 0.95, the scores here being 0.93 to 0.99 | *Vehicles* in *Global Settings*, offered once Supernotify has `extra_images`. 0 never |
+| *Plate image below* | 95%, the scores here being 0.93 to 0.99 | *Vehicles* in *Global Settings*, offered from Supernotify v2.20.0. 0 never |
 
 ### What's sent
 
 ```yaml
 media:
-  snapshot_url: …/api/frigate/notifications/{id}/snapshot.jpg?bbox=1
-  extra_images:
-    - url: …/api/frigate/notifications/{id}/snapshot.jpg
-      crop: [1044, 891, 1195, 967]
-      desc: Plate read as {plate}, {score}%
+  - camera_entity_id: camera.driveway
+    snapshot_url: …/api/frigate/notifications/{id}/snapshot.jpg?bbox=1
+  - snapshot_url: …/api/frigate/notifications/{object id}/snapshot.jpg?bbox=0&crop=0
+    crop: [1044, 891, 1195, 967]
+    desc: Plate read as {plate}, {score}%
 ```
 
-The box is in the snapshot's own pixels, Frigate's detect resolution, the unscaled `snapshot.jpg` without `bbox`
-or `crop`. Supernotify widens it a little, and enlarges a small one, which it can do with Pillow, as it already
-reprocesses images.
-
-### Needed from Supernotify
-
-`media.extra_images`, a list of `url`, `crop` and `desc`, each fetched, checked and limited as `snapshot_url`
-is, attached by the e-mail transports beside the snapshot, and left out by every transport with room for one
-image, mobile push among them, and by its `TransportFeature` saying so. Not Frigate specific: a doorbell's face, or
-a second camera of the same visit, for [RFC 0008](rfc0008_visits.md).
+Supernotify sends only the first item to a phone, and e-mail attaches the others after it. The second has no camera,
+so an image that can't be had is left out rather than replaced by the live view. `bbox=0&crop=0` override the camera's
+`snapshots` settings, and the box, in the frame's pixels, is scaled by `snapshots.height` over `detect.height` where
+the snapshot is served smaller. Supernotify widens the crop a little, and enlarges a small one. Each URL is also
+tried at Home Assistant's own address, as the first image's are.
 
 ### Where it goes
 
-- `facts.py`: each object's `license_plate` box, from `after.snapshot.attributes`
-- `notifier.py`: `extra_images`, by the conditions above
-- `supernotify_api.py`: whether Supernotify has `extra_images`, by its version, as `fallback_urls` is
+- `facts.py`: each object's `license_plate` box, from `after.snapshot.attributes`, cleared by a snapshot without one
+- `notifier.py`: the second `media` item, by the conditions above
+- `supernotify_api.py`: `media_list`, whether Supernotify takes a `media` list, by its version, as `fallback_urls` is
 
 ## Out of scope
 

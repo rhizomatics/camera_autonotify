@@ -30,7 +30,7 @@ from custom_components.camera_autonotify.const import (
     TYPE_ZONE,
 )
 from custom_components.camera_autonotify.notifier import Notifier, notification_rules
-from custom_components.camera_autonotify.supernotify_api import fallback_urls, parsed_version
+from custom_components.camera_autonotify.supernotify_api import fallback_urls, media_list, parsed_version
 from custom_components.camera_autonotify.tracker import Decision, Reason, Review, Summary
 from tests.ha_testing import MockConfigEntry, async_mock_service
 
@@ -458,6 +458,12 @@ async def test_fallback_urls_from_supernotify_2_19(hass: HomeAssistant, version:
     """Its betas included, which are what's tested before it's released"""
     with loaded_supernotify(version):
         assert fallback_urls(hass) is fallback
+
+
+@pytest.mark.parametrize(("version", "taken"), [("2.20.0-beta1", True), ("2.21.0", True), ("2.19.1", False), (None, False)])
+async def test_media_list_from_supernotify_2_20(hass: HomeAssistant, version: str | None, taken: bool):
+    with loaded_supernotify(version):
+        assert media_list(hass) is taken
 
 
 async def test_preview_with_still_image_behind_it(hass: HomeAssistant, external_url: None):

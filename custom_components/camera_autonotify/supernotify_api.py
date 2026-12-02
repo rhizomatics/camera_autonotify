@@ -19,6 +19,9 @@ def supernotify_available(hass: HomeAssistant) -> bool:
 # the first version taking a list of snapshot URLs, tried in order, and a help link for when none gives an image,
 # its betas included, by major and minor version only
 FALLBACK_URLS: tuple[int, int] = (2, 19)
+# the first taking `media` as a list, the first item the notification's own image, the others attached by e-mail
+# after it, each with its own `crop` and `desc`
+MEDIA_LIST: tuple[int, int] = (2, 20)
 
 
 def parsed_version(version: object) -> tuple[int, int, int] | None:
@@ -40,10 +43,21 @@ def supernotify_version(hass: HomeAssistant) -> tuple[int, int, int] | None:
 
 
 @callback
+def _from(hass: HomeAssistant, first: tuple[int, int]) -> bool:
+    version = supernotify_version(hass)
+    return version is not None and version[:2] >= first
+
+
+@callback
 def fallback_urls(hass: HomeAssistant) -> bool:
     """Whether Supernotify takes a list of snapshot URLs, tried in order, and a help link"""
-    version = supernotify_version(hass)
-    return version is not None and version[:2] >= FALLBACK_URLS
+    return _from(hass, FALLBACK_URLS)
+
+
+@callback
+def media_list(hass: HomeAssistant) -> bool:
+    """Whether Supernotify takes more than one image, as a list of `media`, with `crop` and `desc`"""
+    return _from(hass, MEDIA_LIST)
 
 
 async def _enquire(hass: HomeAssistant, action: str, context: Context) -> dict[str, Any]:

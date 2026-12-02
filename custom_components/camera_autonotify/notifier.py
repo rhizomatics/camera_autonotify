@@ -24,6 +24,7 @@ from .const import (
     CONF_LATE_SCENARIOS,
     CONF_OBJECT,
     CONF_OBJECT_NAMES,
+    CONF_PLATE_IMAGE_BELOW,
     CONF_SOURCE_ENTRY_ID,
     CONF_SPEED_UNIT,
     CONF_TARGET,
@@ -33,6 +34,7 @@ from .const import (
     DEFAULT_IMAGE,
     DEFAULT_LATE_AFTER,
     DEFAULT_LATE_SAID_AFTER,
+    DEFAULT_PLATE_IMAGE_BELOW,
     DOMAIN,
     GENAI_IMAGE_GLOBAL,
     IMAGE_PREVIEW,
@@ -48,6 +50,7 @@ from .entries import entry_name, global_settings
 from .frigate import (
     camera_entity_id,
     camera_records,
+    clean_snapshot_url,
     face_threshold,
     fact_store,
     frigate_config,
@@ -56,11 +59,12 @@ from .frigate import (
     notifications_url,
     preferred_speed_unit,
     said_speed,
+    snapshot_scale,
     snapshot_url,
     speed_unit,
 )
 from .rules import Outcome, Rule, apply_rules, rank
-from .supernotify_api import fallback_urls, supernotify_available
+from .supernotify_api import fallback_urls, media_list, supernotify_available
 from .texts import (
     ACTION_VIEW_SNAPSHOT,
     ENDED_AGO,
@@ -74,6 +78,7 @@ from .texts import (
     HEADLINE_ENDED,
     OBJECTS_JOINED,
     OBJECTS_NONE,
+    PLATE_IMAGE,
     async_load_texts,
     said_duration,
     text,
@@ -443,16 +448,42 @@ class Notifier:
         """The image as Supernotify tries it, in order: the still image behind the preview for when Frigate can't make
         it, and each by Home Assistant's own address after the phone's, for when Home Assistant can't reach itself
         at that, such as without hairpin NAT. The GIF isn't redrawn, which would keep only its first frame"""
-        internal = notifications_url(self.hass, self.source_entry_id, internal=True)
-        bases = [notifications] + ([internal] if internal and internal != notifications else [])
         images = [image, self.still_image()] if image == IMAGE_PREVIEW else [image]
         return [
             {"url": image_url(base, detection_id, each), "reprocess": "never"}
             if each == IMAGE_PREVIEW
             else image_url(base, detection_id, each)
             for each in images
-            for base in bases
+            for base in self.bases(notifications)
         ]
+
+    def bases(self, notifications: str) -> list[str]:
+        """The notification proxy by the phone's address, then by Home Assistant's own, where that's another"""
+        internal = notifications_url(self.hass, self.source_entry_id, internal=True)
+        return [notifications] + ([internal] if internal and internal != notifications else [])
+
+    def plate_image(self, decision: Decision, vehicle: Vehicle | None, notifications: str) -> dict[str, Any] | None:
+        """A close-up of a doubtful read of an unknown plate, for e-mail beside the notification's own image, cropped
+        by Supernotify from its object's snapshot at the plate's box there, where the model gives one, such as
+        Frigate+'s. Not where a vehicle category has it or Frigate names it, being trusted already"""
+        below = vehicles(self.hass).options.get(CONF_PLATE_IMAGE_BELOW, DEFAULT_PLATE_IMAGE_BELOW)
+        if vehicle is None or vehicle.match.category is not None or not below:
+            return None
+        store = fact_store(self.hass, self.source_entry_id)
+        if store is None or (found := store.best_plate_object(decision.review.detections)) is None:
+            return None
+        object_id, facts = found
+        score = round(facts.plate_score * 100)
+        if facts.plate_name or facts.plate_box is None or facts.has_snapshot is False or score >= below:
+            return None
+        sources = [clean_snapshot_url(base, object_id) for base in self.bases(notifications)]
+        scale = snapshot_scale(frigate_config(self.hass, self.source_entry_id), decision.review.camera)
+        return {
+            "snapshot_url": sources if len(sources) > 1 else sources[0],
+            # in the snapshot's pixels, which are the frame's unless it's served smaller
+            "crop": [round(edge * scale) for edge in facts.plate_box],
+            "desc": text(self.hass, PLATE_IMAGE, plate=facts.plate, score=score),
+        }
 
     def spoken(self, decision: Decision, title: str, outcome: Outcome) -> str:
         """What a voice assistant or speaker says: the headline, and GenAI's summary or description where there's
@@ -467,9 +498,11 @@ class Notifier:
         ruled: tuple[str, Outcome] | None = None,
         fallback: bool = False,
         vehicle: Vehicle | None = None,
+        images: bool = False,
     ) -> dict[str, Any]:
         """The `supernotify.notify` call: the snapshot, tapped for the clip as HLS, and never `clip_url`, which iOS
-        fails to show, even the image"""
+        fails to show, even the image, and where Supernotify takes more than one, a close-up of a doubtful plate after
+        it"""
         review = decision.review
         title, outcome = ruled or self.ruled(decision, vehicle)
         data: dict[str, Any] = {
@@ -514,7 +547,9 @@ class Notifier:
         if more := buttons(self.hass, self.entry, decision, vehicle):
             data.setdefault("actions", []).extend(more)
         if media:
-            data["media"] = media
+            plate = self.plate_image(decision, vehicle, notifications) if images and notifications else None
+            # the first the notification's own image, the only one a phone shows
+            data["media"] = [media, plate] if plate else media
         if deliveries := self.entry.options.get(CONF_DELIVERIES):
             data["delivery"] = list(deliveries)
             data["delivery_selection"] = "explicit"
@@ -544,7 +579,13 @@ class Notifier:
             await self._send_message(decision, title, self.said_late(decision, outcome.message), context)
             return
         try:
-            data = self.supernotify_data(decision, (title, outcome), fallback=fallback_urls(self.hass), vehicle=vehicle)
+            data = self.supernotify_data(
+                decision,
+                (title, outcome),
+                fallback=fallback_urls(self.hass),
+                vehicle=vehicle,
+                images=media_list(self.hass),
+            )
             await self.hass.services.async_call(SUPERNOTIFY_DOMAIN, "notify", data, blocking=True, context=context)
         except HomeAssistantError:
             _LOGGER.exception("CAMERA_AUTONOTIFY Supernotify notification failed for %s", self.name)

@@ -148,6 +148,18 @@ def camera_records(config: dict[str, Any] | None, camera: str) -> bool:
     return bool(((((config or {}).get("cameras") or {}).get(camera) or {}).get("record") or {}).get("enabled"))
 
 
+def snapshot_scale(config: dict[str, Any] | None, camera: str) -> float:
+    """How much smaller a camera's snapshot is served than the frame it detects in, by its `snapshots.height`, for a box
+    in the frame's pixels, such as an attribute's, to be one in the snapshot's"""
+    camera_config = _camera(config, camera)
+    height = (camera_config.get("snapshots") or {}).get("height")
+    detect = (camera_config.get("detect") or {}).get("height")
+    try:
+        return float(height) / float(detect) if height and detect else 1.0
+    except TypeError, ValueError:
+        return 1.0
+
+
 def camera_enabled(config: dict[str, Any] | None, camera: str) -> bool:
     """Whether a camera is enabled in Frigate's config, as the Frigate integration last read it"""
     return bool((((config or {}).get("cameras") or {}).get(camera) or {}).get("enabled", True))
@@ -209,6 +221,12 @@ def notifications_url(hass: HomeAssistant, source_entry_id: str, internal: bool 
 
 def snapshot_url(notifications: str, detection_id: str) -> str:
     return f"{notifications}/{detection_id}/snapshot.jpg"
+
+
+def clean_snapshot_url(notifications: str, detection_id: str) -> str:
+    """The whole snapshot, without the box or the crop to the object, whatever the camera's `snapshots` settings, so
+    a box in it is where it was found"""
+    return f"{snapshot_url(notifications, detection_id)}?bbox=0&crop=0"
 
 
 # the path of each image under the notification proxy, which passes the query on to Frigate's own events API, so

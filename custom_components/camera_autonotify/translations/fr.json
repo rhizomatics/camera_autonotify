@@ -115,6 +115,7 @@
                             "vehicle_scenarios_unreadable": "Scénarios des véhicules illisibles",
                             "known_category": "Catégorie du bouton Véhicule connu",
                             "vehicle_events": "Déclencher des événements de véhicule",
+                            "plate_image_below": "Image de la plaque en dessous de",
                             "track_visits": "Suivre les visites"
                         },
                         "data_description": {
@@ -122,6 +123,7 @@
                             "history_days": "Combien de temps les passages de chaque plaque sont gardés, sans jamais quitter Home Assistant.",
                             "known_category": "Les notifications d'un véhicule inconnu ont un bouton Véhicule connu. Il ajoute la plaque, avec la description saisie, à cette catégorie de véhicules, créée si elle n'existe pas.",
                             "vehicle_events": "Déclencher un événement camera_autonotify_vehicle pour chaque passage, avec la plaque, pour les automatisations. Désactivé par défaut, car l'enregistreur conserve alors la plaque en clair.",
+                            "plate_image_below": "Joindre un gros plan de la plaque à l'e-mail, à côté de l'instantané, quand le score de Frigate pour une plaque inconnue est en dessous, pour vérifier la lecture. Nécessite un modèle avec license_plate comme attribut, comme celui de Frigate+. 0 jamais.",
                             "track_visits": "Conserver les passages de chaque plaque, pour dire dans les notifications à quelle fréquence et quand elle est vue d'habitude. Désactivez pour n'en conserver aucun. Les passages déjà conservés restent jusqu'à leur réinitialisation."
                         }
                     },
@@ -699,6 +701,7 @@
         "fact_state": "{model} : {state}",
         "fact_sightings": "Passages précédents : {count}",
         "fact_unusual_time": "À une heure inhabituelle",
+        "plate_image": "Plaque lue {plate}, {score} %",
         "fact_daily_visitor": "Visiteur quotidien",
         "fact_weekly_visitor": "Visiteur hebdomadaire",
         "fact_occasional_visitor": "Visiteur occasionnel",

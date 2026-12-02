@@ -6,7 +6,9 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Self, cast
+from unittest.mock import patch
 
 import pytest
 from aiohttp import ClientSession
@@ -14,6 +16,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.const import CONF_TYPE
 from homeassistant.core import Context, HomeAssistant, State
+from homeassistant.core_config import async_process_ha_core_config
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -38,12 +41,15 @@ from custom_components.camera_autonotify.vehicles import (
 from tests.ha_testing import MockConfigEntry, async_fire_time_changed
 
 from .conftest import add_frigate, global_form, mock_supernotify
-from .test_notifier import DETECTION, decision, notifier
+from .test_notifier import BASE, DETECTION, SUPERNOTIFY_API, decision, notifier
 
 if TYPE_CHECKING:
     from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 NOW = datetime(2026, 11, 19, 14, 25, tzinfo=dt_util.UTC)
+NOTIFIER = "custom_components.camera_autonotify.notifier"
+# served at half the height of the frame Frigate detects in
+SMALL_SNAPSHOTS = {"snapshots": {"height": 540}, "detect": {"height": 1080}}
 FAMILY = {"plates": [{"plate": "TJ912UKL", "description": "Joe's mini", "corrections": ["J912UKL"]}]}
 
 
@@ -278,6 +284,92 @@ async def test_frigate_sightings_said(hass: HomeAssistant, frozen: FrozenDateTim
     assert found.ruled(other, vehicle)[1].message == "PX19TVD - Previous sightings: 1"
 
 
+PLATE_BOX = [1044, 891, 1195, 967]
+
+
+async def plate_image(hass: HomeAssistant, score: float = 0.93, **after: Any) -> dict[str, Any] | None:
+    """What's sent after the notification's own image, of a plate read with the score given in a snapshot with the
+    plate's box, or nothing"""
+    await async_process_ha_core_config(hass, {"external_url": BASE})
+    add_frigate(hass)
+    await async_load_texts(hass)
+    store = fact_stores(hass).setdefault("frigate", FactStore())
+    after = {"recognized_license_plate": ["PX19TVD", score], "has_snapshot": True} | after
+    after.setdefault("snapshot", {"attributes": [{"label": "license_plate", "box": PLATE_BOX, "score": 0.8}]})
+    store.on_event({"after": {"id": DETECTION, "camera": "courtyard", **after}}, 1.0)
+    found = notifier(hass)
+    vehicle = await found.async_vehicle(decision())
+    media = found.supernotify_data(decision(), vehicle=vehicle, fallback=True, images=True)["media"]
+    if isinstance(media, dict):
+        return None
+    own, plate = media
+    assert own["snapshot_url"] == f"{BASE}/api/frigate/notifications/{DETECTION}/snapshot.jpg?bbox=1"
+    return plate
+
+
+async def test_doubtful_plate_image_after_the_snapshot(hass: HomeAssistant):
+    """For e-mail, the whole snapshot without its box, cropped by Supernotify, the first image what a phone shows"""
+    global_settings(hass)
+    assert await plate_image(hass) == {
+        "snapshot_url": f"{BASE}/api/frigate/notifications/{DETECTION}/snapshot.jpg?bbox=0&crop=0",
+        "crop": PLATE_BOX,
+        "desc": "Plate read as PX19TVD, 93%",
+    }
+
+
+async def test_plate_image_box_scaled_to_the_snapshot(hass: HomeAssistant):
+    """A snapshot served smaller than the frame Frigate detects in, by its `snapshots.height`"""
+    global_settings(hass)
+    with patch(f"{NOTIFIER}.frigate_config", return_value={"cameras": {"courtyard": SMALL_SNAPSHOTS}}):
+        plate = await plate_image(hass)
+    assert plate is not None
+    assert plate["crop"] == [522, 446, 598, 484]
+
+
+@pytest.mark.parametrize(
+    ("settings", "categories", "score", "after"),
+    [
+        # read well enough
+        ({}, None, 0.95, {}),
+        # never
+        ({"plate_image_below": 0}, None, 0.5, {}),
+        # a vehicle category has it
+        ({}, {"Watch": {"kind": "dangerous", "plates": ["PX19TVD"]}}, 0.5, {}),
+        # no box, as without a model with `license_plate` as an attribute
+        ({}, None, 0.5, {"snapshot": {"attributes": []}}),
+        ({}, None, 0.5, {"has_snapshot": False}),
+    ],
+)
+async def test_no_plate_image(
+    hass: HomeAssistant, settings: dict[str, Any], categories: dict[str, Any] | None, score: float, after: dict[str, Any]
+):
+    global_settings(hass, categories, **settings)
+    assert await plate_image(hass, score, **after) is None
+
+
+async def test_no_plate_image_for_a_plate_frigate_names(hass: HomeAssistant):
+    global_settings(hass)
+    store = fact_stores(hass).setdefault("frigate", FactStore())
+    store.on_update({"type": "lpr", "id": DETECTION, "plate": "PX19TVD", "score": 0.5, "name": "Our car"}, 0.5)
+    assert await plate_image(hass, 0.5) is None
+
+
+async def test_plate_image_only_where_supernotify_takes_it(hass: HomeAssistant):
+    global_settings(hass, plate_image_below=99)
+    await async_process_ha_core_config(hass, {"external_url": BASE})
+    add_frigate(hass)
+    calls = mock_supernotify(hass)
+    read_plate(hass)
+    store = fact_stores(hass)["frigate"]
+    store.on_event(
+        {"after": {"id": DETECTION, "snapshot": {"attributes": [{"label": "license_plate", "box": PLATE_BOX}]}}}, 2.0
+    )
+    for version, expected in (("2.19.1", dict), ("2.20.0-beta1", list)):
+        with patch(f"{SUPERNOTIFY_API}.async_get_loaded_integration", return_value=SimpleNamespace(version=version)):
+            await notifier(hass).async_notify(decision(), Context())
+        assert isinstance(calls[-1].data["media"], expected)
+
+
 async def test_no_vehicle_without_a_plate(hass: HomeAssistant):
     add_frigate(hass)
     assert await notifier(hass).async_vehicle(decision()) is None
@@ -485,6 +577,11 @@ async def test_vehicle_settings_in_global_settings(hass: HomeAssistant):
         "vehicles.min_visit_gap",
         "vehicle_lookup.dvla_api_key",
     } <= set(shown)
+    # only once Supernotify takes more than one image
+    assert "vehicles.plate_image_below" not in shown
+    with patch(f"{SUPERNOTIFY_API}.async_get_loaded_integration", return_value=SimpleNamespace(version="2.20.0b1")):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert "vehicles.plate_image_below" in fields_of(dict(result))
 
 
 class FakeResponse:

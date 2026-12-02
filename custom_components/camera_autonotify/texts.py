@@ -50,6 +50,8 @@ FACT_STATE = "fact_state"
 # a vehicle's sightings before, and one seen outside the times of day it's been seen before
 FACT_SIGHTINGS = "fact_sightings"
 FACT_UNUSUAL_TIME = "fact_unusual_time"
+# the caption of a close-up of a doubtful plate read, in e-mail
+PLATE_IMAGE = "plate_image"
 # how regularly a vehicle has been seen
 FACT_DAILY_VISITOR = "fact_daily_visitor"
 FACT_WEEKLY_VISITOR = "fact_weekly_visitor"

@@ -2,7 +2,7 @@
 
 From `{prefix}/events`, the tracked object itself, as `before` and `after`, often several times a second while it
 moves, so only what's worth keeping is kept: the highest speed seen, since Frigate's own speeds at the end are of the
-object slowing to a stop, the best plate read, attributes such as a delivery company's logo, whether it has stopped,
+object slowing to a stop, the best plate read and its box in the snapshot, attributes such as a delivery company's logo, whether it has stopped,
 and whether Frigate has a snapshot of it. From `{prefix}/tracked_object_update`, faces and plates as Frigate
 recognises them, or doesn't, with their scores, and object classification. From
 `{prefix}/{camera}/classification/{model}`, the state of each camera's state classification, such as a gate open.
@@ -37,6 +37,28 @@ def _score(value: object) -> float:
         return 0.0
 
 
+def _plate_box(attributes: object) -> tuple[int, int, int, int] | None:
+    """The best scored `license_plate` attribute's box, `[x1, y1, x2, y2]`, of a snapshot's attributes"""
+    if not isinstance(attributes, list):
+        return None
+    boxes = [
+        (_score(attribute.get("score")), box)
+        for attribute in attributes
+        if isinstance(attribute, dict)
+        and attribute.get("label") == "license_plate"
+        and isinstance(box := attribute.get("box"), list)
+        and len(box) == 4
+    ]
+    if not boxes:
+        return None
+    box = max(boxes, key=lambda scored: scored[0])[1]
+    try:
+        x1, y1, x2, y2 = (round(float(edge)) for edge in box)
+    except TypeError, ValueError:
+        return None
+    return (x1, y1, x2, y2) if x2 > x1 and y2 > y1 else None
+
+
 @dataclass
 class ObjectFacts:
     """What's known of one tracked object"""
@@ -49,6 +71,9 @@ class ObjectFacts:
     plate: str | None = None
     plate_score: float = 0.0
     plate_name: str | None = None
+    # the plate's box in the object's snapshot as it now is, in its pixels, where the model has `license_plate` as
+    # an attribute, such as a Frigate+ model
+    plate_box: tuple[int, int, int, int] | None = None
     # Frigate's latest weighted guess at the face, which may be `unknown`, and its score
     face: str | None = None
     face_score: float = 0.0
@@ -121,6 +146,10 @@ class FactStore:
         if isinstance(attributes, dict):
             for label, score in attributes.items():
                 self._attribute(facts, str(label), _score(score))
+        snapshot = after.get("snapshot")
+        if isinstance(snapshot, dict):
+            # a new snapshot, the box of the last no longer in it
+            facts.plate_box = _plate_box(snapshot.get("attributes"))
         facts.stationary = bool(after.get("stationary"))
         if "has_snapshot" in after:
             facts.has_snapshot = bool(after["has_snapshot"])
@@ -172,12 +201,16 @@ class FactStore:
     def object(self, object_id: str) -> ObjectFacts | None:
         return self._objects.get(object_id)
 
+    def best_plate_object(self, detections: tuple[str, ...]) -> tuple[str, ObjectFacts] | None:
+        """The object of a review whose plate read is the best scored, by its id, whether Frigate knows it or not"""
+        read = [(object_id, facts) for object_id in detections if (facts := self._objects.get(object_id)) and facts.plate]
+        return max(read, key=lambda found: found[1].plate_score) if read else None
+
     def best_plate(self, detections: tuple[str, ...]) -> tuple[str, float] | None:
         """The best scored plate read of a review's objects, and its score, whether Frigate knows it or not"""
-        read = [facts for object_id in detections if (facts := self._objects.get(object_id)) and facts.plate]
-        if not read:
+        if (found := self.best_plate_object(detections)) is None:
             return None
-        best = max(read, key=lambda facts: facts.plate_score)
+        best = found[1]
         return str(best.plate), best.plate_score
 
     def of_review(self, camera: str, detections: tuple[str, ...], face_threshold: float = 0.0) -> ReviewFacts:

@@ -115,6 +115,7 @@
                             "vehicle_scenarios_unreadable": "Cenários de veículos ilegíveis",
                             "known_category": "Categoria do botão Veículo conhecido",
                             "vehicle_events": "Gerar eventos de veículo",
+                            "plate_image_below": "Imagem da matrícula abaixo de",
                             "track_visits": "Acompanhar visitas"
                         },
                         "data_description": {
@@ -122,6 +123,7 @@
                             "history_days": "Durante quanto tempo os avistamentos de cada matrícula são guardados, sem nunca sair do Home Assistant.",
                             "known_category": "As notificações de um veículo desconhecido têm um botão Veículo conhecido. Ao tocá-lo, a matrícula, com a descrição escrita, é adicionada a esta categoria de veículos, criada se não existir.",
                             "vehicle_events": "Gerar um evento camera_autonotify_vehicle por cada avistamento, com a matrícula, para automatizações. Desligado por omissão, pois o recorder guarda então a matrícula em claro.",
+                            "plate_image_below": "Anexar um grande plano da matrícula ao e-mail, junto ao instantâneo, quando a pontuação do Frigate para uma matrícula desconhecida for inferior, para verificar a leitura. Precisa de um modelo com license_plate como atributo, como o do Frigate+. 0 nunca.",
                             "track_visits": "Guardar os avistamentos de cada matrícula, para dizer nas notificações com que frequência e quando costuma ser vista. Desligue para não guardar nenhum. Os avistamentos já guardados ficam até serem repostos."
                         }
                     },
@@ -699,6 +701,7 @@
         "fact_state": "{model}: {state}",
         "fact_sightings": "Avistamentos anteriores: {count}",
         "fact_unusual_time": "A uma hora invulgar",
+        "plate_image": "Matrícula lida como {plate}, {score}%",
         "fact_daily_visitor": "Visitante diário",
         "fact_weekly_visitor": "Visitante semanal",
         "fact_occasional_visitor": "Visitante ocasional",
