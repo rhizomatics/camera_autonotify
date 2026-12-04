@@ -33,16 +33,21 @@ Every licence plate read, by Frigate's plate recognition (ANPR/ALPR), an image p
 - **Plate image**: with Supernotify v2.20.0 or later and a Frigate model with `license_plate` as an attribute, such as Frigate+'s, e-mail has a close-up of an unknown plate Frigate is less sure of than *Plate image below*, in *Vehicles*, 95% to begin with, after the snapshot, to check the read. Phones show only the snapshot
 - **Known vehicle**: a button on a notification of an unknown plate, with a description typed on the phone, adding it to the category set in *Category for the Known vehicle button*, *Known vehicles* to begin with
 - **OpenALPR, or another ANPR/ALPR image processing integration**: a source of its own, each plate it reads classified as any other. See [Image Processing](./image_processing.md)
-- **Actions**:
-  - `camera_autonotify.classify_plate`, for any other plate source or automation, returning the plate's category, lookup and history. The lookup has the register's `status` and any `error`, and whether it's `cached`, with when it was `retrieved`, or is `skipped: true` for a category not looked up, and is `null` only with no register set up
-  - `camera_autonotify.add_plate`
-  - `camera_autonotify.remove_plate`
-  - `camera_autonotify.list_vehicle_categories`, with each category's plates
-  - `camera_autonotify.reset_sightings`, forgetting a plate's sightings, or every plate's
 - **Import from anpr2mqtt**: upload a tarball of anpr2mqtt's `config` and `data` folders, such as made by `tar czf anpr2mqtt.tgz config data/plate`, in *Advanced - anpr2mqtt* in *Global Settings* or as an anpr2mqtt source is set up, to bring over its targets, corrections, ignores, DVLA settings and visit history. What's found is shown before anything is imported, and what was added after
 - **Event**: with *Fire vehicle events* on, in *Vehicles*, `camera_autonotify_vehicle` for each sighting, with `plate`, `entity_id` and `confidence` as OpenALPR's `image_processing.found_plate` has them, and the category, classification, lookup and history
 
 ![Plate Entry](./assets/screenshots/plate_entry.png){width=500}
+
+### Actions
+
+![Plate Actions](./assets/screenshots/plate_actions.png){width=400}
+
+- `camera_autonotify.classify_plate`, for any other plate source or automation, returning the plate's category, lookup and history. The lookup has the register's `status` and any `error`, and whether it's `cached`, with when it was `retrieved`, or is `skipped: true` for a category not looked up, and is `null` only with no register set up
+- `camera_autonotify.add_plate`
+- `camera_autonotify.remove_plate`
+- `camera_autonotify.list_vehicle_categories`, with each category's plates
+- `camera_autonotify.reset_sightings`, forgetting a plate's sightings, or every plate's
+
 
 ### Number Plates from anpr2mqtt
 
