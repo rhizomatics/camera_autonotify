@@ -621,7 +621,9 @@ class ReviewTracker:
             self._ended.pop(object_id, None)
             if found.notified_at is None:
                 continue
-            tracked = self._reviews[review.id] = replace(found, review=review, event=False, waiting=None, tag_id=object_id)
+            tracked = self._reviews[review.id] = replace(
+                found, review=review, event=False, waiting=None, tag_id=object_id
+            )
             decision = self._decide(tracked, Reason.REVIEWED)
             if review.ended:
                 self._retire(tracked, now)

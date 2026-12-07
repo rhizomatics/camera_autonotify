@@ -80,7 +80,9 @@ def test_review_said(objects: tuple[str, ...], names: dict[str, str], said: str)
 def test_review_said_in_another_language():
     review = Review(REVIEW_ID, "gate", "alert", ("person", "car"), ("Jeff",), (), (), ended=False)
     assert review.said({"person": "Personne", "car": "Voiture"}, "{first} et {second}") == "Personne et Voiture (Jeff)"
-    assert Review(REVIEW_ID, "gate", "alert", (), (), (), (), ended=False).said(nothing="Quelque chose") == "Quelque chose"
+    assert (
+        Review(REVIEW_ID, "gate", "alert", (), (), (), (), ended=False).said(nothing="Quelque chose") == "Quelque chose"
+    )
 
 
 def add_global_settings(hass: HomeAssistant, options: dict[str, Any]) -> None:
@@ -127,7 +129,10 @@ async def test_object_names_in_headline(hass: HomeAssistant):
     ],
 )
 def test_image_url(image: str | None, path: str):
-    assert image_url("https://ha/api/frigate/notifications", "abc", image) == f"https://ha/api/frigate/notifications/abc/{path}"
+    assert (
+        image_url("https://ha/api/frigate/notifications", "abc", image)
+        == f"https://ha/api/frigate/notifications/abc/{path}"
+    )
 
 
 async def test_image_chosen(hass: HomeAssistant, external_url: None):  # noqa: F811

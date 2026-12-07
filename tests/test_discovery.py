@@ -241,7 +241,8 @@ async def test_global_settings_sections(hass: HomeAssistant):
     assert sections[-3:] == ["advanced_frigate", "advanced_anpr2mqtt", "advanced_image_processing"]
     assert "frigate_genai" in sections
     shown = {
-        str(key): (key.description or {}).get("suggested_value") for key in schema.schema["advanced_frigate"].schema.schema
+        str(key): (key.description or {}).get("suggested_value")
+        for key in schema.schema["advanced_frigate"].schema.schema
     }
     # set up without asking, as chosen for these tests
     assert shown["frigate_discover"] is True

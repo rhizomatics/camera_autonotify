@@ -60,7 +60,9 @@ class Rule:
         try:
             pattern = compile_pattern(data.get(CONF_MATCH, MATCH_CONTAINS), data.get(CONF_PATTERN) or "")
         except re.error as error:
-            _LOGGER.warning("CAMERA_AUTONOTIFY Rule %s ignored, its pattern isn't a regular expression: %s", name, error)
+            _LOGGER.warning(
+                "CAMERA_AUTONOTIFY Rule %s ignored, its pattern isn't a regular expression: %s", name, error
+            )
             return None
         if not pattern.pattern:
             return None

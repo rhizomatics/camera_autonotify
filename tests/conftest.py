@@ -131,7 +131,9 @@ def add_frigate(
 ) -> FakeFrigate:
     """A Frigate server registered as the Frigate integration does it, a device for the server, one for each camera
     with its camera entity, and one for each zone with only its occupancy sensors"""
-    cameras = {"driveway": ["Turning_Circle", "Pend"], "courtyard": ["Barn_Door", "Pend"]} if cameras is None else cameras
+    cameras = (
+        {"driveway": ["Turning_Circle", "Pend"], "courtyard": ["Barn_Door", "Pend"]} if cameras is None else cameras
+    )
     entry = MockConfigEntry(
         domain="frigate", entry_id=entry_id, title=title, data={"url": "http://frigate:5000"}, options=options or {}
     )
@@ -160,7 +162,10 @@ def add_frigate(
     }
     devices = dr.async_get(hass)
     server = devices.async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={("frigate", entry.entry_id)}, name="Frigate", manufacturer="Frigate"
+        config_entry_id=entry.entry_id,
+        identifiers={("frigate", entry.entry_id)},
+        name="Frigate",
+        manufacturer="Frigate",
     )
     fake = FakeFrigate(entry, server.id)
     for name in cameras:

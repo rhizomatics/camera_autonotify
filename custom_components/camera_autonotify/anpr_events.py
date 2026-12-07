@@ -154,7 +154,9 @@ class AnprEventWatcher:
         found = self.tracker.event(event.data["old_state"], event.data["new_state"], time.time())
         if found is None or self.quiet():
             return
-        self.entry.async_create_background_task(self.hass, self.async_notify(found), f"{DOMAIN} anpr event {found.event_type}")
+        self.entry.async_create_background_task(
+            self.hass, self.async_notify(found), f"{DOMAIN} anpr event {found.event_type}"
+        )
 
     def quiet(self) -> bool:
         """Whether one was notified within the quiet period, and if not, it's now"""

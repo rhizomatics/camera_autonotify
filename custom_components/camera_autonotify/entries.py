@@ -8,7 +8,15 @@ from typing import TYPE_CHECKING
 from homeassistant.const import CONF_TYPE
 from homeassistant.core import HomeAssistant, callback
 
-from .const import CONF_LAST_SNAPSHOT, DOMAIN, TYPE_ANPR, TYPE_ANPR_EVENT, TYPE_DISCOVERY, TYPE_IMAGE_PROCESSING, TYPE_ZONE
+from .const import (
+    CONF_LAST_SNAPSHOT,
+    DOMAIN,
+    TYPE_ANPR,
+    TYPE_ANPR_EVENT,
+    TYPE_DISCOVERY,
+    TYPE_IMAGE_PROCESSING,
+    TYPE_ZONE,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry

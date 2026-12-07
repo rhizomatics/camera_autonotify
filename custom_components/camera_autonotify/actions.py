@@ -125,7 +125,9 @@ def chosen(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
 
 
 @callback
-def available(hass: HomeAssistant, entry: ConfigEntry, decision: Decision, vehicle: Vehicle | None = None) -> list[Action]:
+def available(
+    hass: HomeAssistant, entry: ConfigEntry, decision: Decision, vehicle: Vehicle | None = None
+) -> list[Action]:
     """The actions chosen that Frigate can do for a notification: Frigate+ only where it's set up and the camera saves
     snapshots, exporting only where the camera records, and seen and export only for a review, not an object
     described by itself"""

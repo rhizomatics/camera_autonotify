@@ -310,7 +310,10 @@ ANPR_DEFAULTS: dict[str, Any] = {
 }
 # a setting left as it comes isn't stored, so it follows any better default of a later version
 DEFAULTS: dict[str, Any] = (
-    {f.name: sorted(value) if isinstance(value := getattr(Settings(), f.name), frozenset) else value for f in fields(Settings)}
+    {
+        f.name: sorted(value) if isinstance(value := getattr(Settings(), f.name), frozenset) else value
+        for f in fields(Settings)
+    }
     | dict(zip(CONF_THREAT_PRIORITIES, THREAT_PRIORITY_DEFAULTS, strict=True))
     | {
         CONF_STATUS_CHECK: True,
@@ -398,7 +401,9 @@ def discovery_schema(
     if labels is not None:
         frigate[vol.Optional(CONF_OBJECT_NAMES)] = object_names_selector(labels)
         frigate[vol.Required(CONF_SPEED_UNIT, default=SPEED_AUTO)] = SelectSelector(
-            SelectSelectorConfig(options=list(SPEED_UNITS), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_SPEED_UNIT)
+            SelectSelectorConfig(
+                options=list(SPEED_UNITS), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_SPEED_UNIT
+            )
         )
     if health:
         fields_[vol.Required(SECTION_HEALTH)] = section(vol.Schema(health_schema()), {"collapsed": True})
@@ -507,7 +512,9 @@ def vehicles_schema(scenarios: list[str] | None, plate_image: bool = False) -> d
         fields_[vol.Required(key, default=VEHICLE_RULE_PRIORITIES[kind])] = _priority()
         if scenarios is not None:
             fields_[vol.Optional(CONF_VEHICLE_SCENARIOS[kind])] = SelectSelector(
-                SelectSelectorConfig(options=scenarios, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
+                SelectSelectorConfig(
+                    options=scenarios, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN
+                )
             )
     fields_[vol.Required(CONF_KNOWN_CATEGORY, default=DEFAULT_KNOWN_CATEGORY)] = TextSelector()
     fields_[vol.Required(CONF_VEHICLE_EVENTS, default=False)] = BooleanSelector()
@@ -530,7 +537,9 @@ def lookup_schema() -> dict[vol.Marker, Any]:
         vol.Required(CONF_DVLA_API_KEY_CLEAR, default=False): BooleanSelector(),
         vol.Required(CONF_DVLA_API_KEY_TEST, default=False): BooleanSelector(),
         vol.Required(CONF_LOOKUP_CACHE_HOURS, default=DEFAULT_LOOKUP_CACHE_HOURS): NumberSelector(
-            NumberSelectorConfig(min=1, max=720, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=UnitOfTime.HOURS)
+            NumberSelectorConfig(
+                min=1, max=720, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=UnitOfTime.HOURS
+            )
         ),
     }
 
@@ -595,7 +604,9 @@ class PlateCategorySubentryFlow(ConfigSubentryFlow):
                 data = {k: v for k, v in user_input.items() if k != CONF_NAME and v not in (None, [], "")}
                 if step_id == "user":
                     return self.async_create_entry(title=title, data=data)
-                return self.async_update_and_abort(self._get_entry(), self._get_reconfigure_subentry(), title=title, data=data)
+                return self.async_update_and_abort(
+                    self._get_entry(), self._get_reconfigure_subentry(), title=title, data=data
+                )
             suggested = user_input
         elif step_id == "reconfigure":
             subentry = self._get_reconfigure_subentry()
@@ -720,7 +731,9 @@ def genai_schema(
         genai[vol.Required(CONF_GENAI_WAIT, default=DEFAULTS[CONF_GENAI_WAIT])] = _seconds(600)
         # as the global settings unless chosen here
         genai[vol.Required(CONF_GENAI_IMAGE, default=DEFAULTS[CONF_GENAI_IMAGE])] = SelectSelector(
-            SelectSelectorConfig(options=list(GENAI_IMAGES), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_GENAI_IMAGE)
+            SelectSelectorConfig(
+                options=list(GENAI_IMAGES), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_GENAI_IMAGE
+            )
         )
         genai[vol.Required(CONF_LATE_SAID_AFTER, default=DEFAULTS[CONF_LATE_SAID_AFTER])] = _seconds(3600)
         genai[vol.Required(CONF_LATE_AFTER, default=DEFAULTS[CONF_LATE_AFTER])] = _seconds(3600)
@@ -731,7 +744,9 @@ def genai_schema(
         )
         if scenarios is not None:
             genai[vol.Optional(CONF_LATE_SCENARIOS)] = SelectSelector(
-                SelectSelectorConfig(options=scenarios, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
+                SelectSelectorConfig(
+                    options=scenarios, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN
+                )
             )
     return genai
 
@@ -785,7 +800,9 @@ async def settings_schema(
     fields_[vol.Required(SECTION_NOTIFY)] = section(vol.Schema(notify), {"collapsed": True})
     advanced: dict[vol.Marker, Any] = {
         vol.Required(CONF_NOTIFY_FROM, default=DEFAULTS[CONF_NOTIFY_FROM]): SelectSelector(
-            SelectSelectorConfig(options=list(NOTIFY_FROM), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_NOTIFY_FROM)
+            SelectSelectorConfig(
+                options=list(NOTIFY_FROM), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_NOTIFY_FROM
+            )
         ),
         vol.Required(CONF_REVIEW_WAIT, default=DEFAULTS[CONF_REVIEW_WAIT]): _seconds(10),
     }
@@ -810,18 +827,24 @@ async def anpr_schema(hass: HomeAssistant) -> vol.Schema:
     """An anpr2mqtt entry's linked camera, whether anpr2mqtt classifies its sightings, a priority and scenarios for
     each kind of vehicle, and who is told"""
     vehicles: dict[vol.Marker, Any] = {
-        vol.Required(CONF_ANPR_OWN_CLASSIFICATION, default=ANPR_DEFAULTS[CONF_ANPR_OWN_CLASSIFICATION]): BooleanSelector()
+        vol.Required(
+            CONF_ANPR_OWN_CLASSIFICATION, default=ANPR_DEFAULTS[CONF_ANPR_OWN_CLASSIFICATION]
+        ): BooleanSelector()
     }
     scenarios = await scenario_names(hass) if supernotify_available(hass) else None
     priorities = [VEHICLE_PRIORITY_SOURCE, *PRIORITIES, VEHICLE_NO_DELIVERY]
     for kind in KINDS:
         vehicles[vol.Required(CONF_KIND_PRIORITIES[kind], default=VEHICLE_PRIORITY_DEFAULTS[kind])] = SelectSelector(
-            SelectSelectorConfig(options=priorities, mode=SelectSelectorMode.DROPDOWN, translation_key="vehicle_priority")
+            SelectSelectorConfig(
+                options=priorities, mode=SelectSelectorMode.DROPDOWN, translation_key="vehicle_priority"
+            )
         )
         if scenarios is not None:
             # chosen from Supernotify's, or typed, for one not made yet
             vehicles[vol.Optional(CONF_KIND_SCENARIOS[kind])] = SelectSelector(
-                SelectSelectorConfig(options=scenarios, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
+                SelectSelectorConfig(
+                    options=scenarios, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN
+                )
             )
     return vol.Schema({
         vol.Required(CONF_LINKED_CAMERA_AUTO, default=True): BooleanSelector(),
@@ -877,7 +900,9 @@ async def anpr_event_schema(hass: HomeAssistant) -> vol.Schema:
         vol.Required(CONF_QUIET_PERIOD, default=ANPR_EVENT_DEFAULTS[CONF_QUIET_PERIOD]): _seconds(86400),
         vol.Required(CONF_PRIORITY, default=ANPR_EVENT_DEFAULTS[CONF_PRIORITY]): SelectSelector(
             SelectSelectorConfig(
-                options=[*PRIORITIES, VEHICLE_NO_DELIVERY], mode=SelectSelectorMode.DROPDOWN, translation_key="vehicle_priority"
+                options=[*PRIORITIES, VEHICLE_NO_DELIVERY],
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key="vehicle_priority",
             )
         ),
     }
@@ -898,7 +923,9 @@ async def image_processing_schema(hass: HomeAssistant) -> vol.Schema:
         vol.Optional(CONF_CAMERA_ENTITY): EntitySelector(EntitySelectorConfig(domain="camera")),
         vol.Required(
             CONF_IMAGE_PROCESSING_CONFIDENCE, default=IMAGE_PROCESSING_DEFAULTS[CONF_IMAGE_PROCESSING_CONFIDENCE]
-        ): NumberSelector(NumberSelectorConfig(min=1, max=100, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="%")),
+        ): NumberSelector(
+            NumberSelectorConfig(min=1, max=100, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="%")
+        ),
         vol.Required(CONF_QUIET_PERIOD, default=IMAGE_PROCESSING_DEFAULTS[CONF_QUIET_PERIOD]): _seconds(86400),
         vol.Required(CONF_PRIORITY, default=IMAGE_PROCESSING_DEFAULTS[CONF_PRIORITY]): _priority(),
         vol.Required(SECTION_NOTIFY): section(vol.Schema(await target_fields(hass)), {"collapsed": True}),
@@ -964,7 +991,9 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
         self._found = dict(discovery_info)
         await self.async_set_unique_id(_unique_id(discovery_info))
         self._abort_if_unique_id_configured()
-        self.context["title_placeholders"] = {"name": entry_title(discovery_info[CONF_NAME], discovery_info.get(CONF_TYPE))}
+        self.context["title_placeholders"] = {
+            "name": entry_title(discovery_info[CONF_NAME], discovery_info.get(CONF_TYPE))
+        }
         if discovery_info.get(CONF_TYPE) == TYPE_ANPR:
             return await self.async_step_confirm_anpr()
         if discovery_info.get(CONF_TYPE) == TYPE_IMAGE_PROCESSING:
@@ -987,7 +1016,10 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
             return self._create_found()
         return self.async_show_form(
             step_id=STEP_CONFIRM_IMAGE_PROCESSING,
-            description_placeholders={"name": self._found[CONF_NAME], "supernotify": await supernotify_status(self.hass)},
+            description_placeholders={
+                "name": self._found[CONF_NAME],
+                "supernotify": await supernotify_status(self.hass),
+            },
         )
 
     async def async_step_confirm_anpr_event(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -996,7 +1028,10 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
             return self._create_found()
         return self.async_show_form(
             step_id=STEP_CONFIRM_ANPR_EVENT,
-            description_placeholders={"name": self._found[CONF_NAME], "supernotify": await supernotify_status(self.hass)},
+            description_placeholders={
+                "name": self._found[CONF_NAME],
+                "supernotify": await supernotify_status(self.hass),
+            },
         )
 
     async def async_step_confirm_anpr(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -1020,7 +1055,10 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id=STEP_CONFIRM_ANPR,
             data_schema=vol.Schema(archive_schema() if upload else {}),
             errors=errors,
-            description_placeholders={"name": self._found[CONF_NAME], "supernotify": await supernotify_status(self.hass)},
+            description_placeholders={
+                "name": self._found[CONF_NAME],
+                "supernotify": await supernotify_status(self.hass),
+            },
         )
 
     async def async_step_import_anpr2mqtt(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -1119,7 +1157,9 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
         sighting = Sighting.from_state(state) if state is not None else Sighting("")
         camera = find_linked_camera(self.hass, sensor, sighting.linked_cameras, sighting.camera)
         linked = (
-            text(self.hass, ANPR_LINKED, camera=found.where(sighting, camera)) if camera else text(self.hass, ANPR_UNLINKED)
+            text(self.hass, ANPR_LINKED, camera=found.where(sighting, camera))
+            if camera
+            else text(self.hass, ANPR_UNLINKED)
         )
         return self.async_show_form(
             step_id=STEP_ANPR,
@@ -1336,7 +1376,9 @@ class RuleSubentryFlow(ConfigSubentryFlow):
                 data = {key: user_input[key] for key in RULE_DATA if user_input.get(key) not in (None, [], "")}
                 if step_id == "user":
                     return self.async_create_entry(title=title, data=data)
-                return self.async_update_and_abort(self._get_entry(), self._get_reconfigure_subentry(), title=title, data=data)
+                return self.async_update_and_abort(
+                    self._get_entry(), self._get_reconfigure_subentry(), title=title, data=data
+                )
             suggested = user_input
         elif step_id == "reconfigure":
             subentry = self._get_reconfigure_subentry()

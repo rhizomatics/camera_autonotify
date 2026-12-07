@@ -341,7 +341,11 @@ async def test_plate_image_box_scaled_to_the_snapshot(hass: HomeAssistant):
     ],
 )
 async def test_no_plate_image(
-    hass: HomeAssistant, settings: dict[str, Any], categories: dict[str, Any] | None, score: float, after: dict[str, Any]
+    hass: HomeAssistant,
+    settings: dict[str, Any],
+    categories: dict[str, Any] | None,
+    score: float,
+    after: dict[str, Any],
 ):
     global_settings(hass, categories, **settings)
     assert await plate_image(hass, score, **after) is None
@@ -538,9 +542,12 @@ tracker:
 async def test_plate_category_settings(hass: HomeAssistant):
     entry = global_settings(hass)
     await set_up(hass)
-    result = await hass.config_entries.subentries.async_init((entry.entry_id, SUBENTRY_PLATES), context={"source": "user"})
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_PLATES), context={"source": "user"}
+    )
     bad = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"name": "Fleet", "kind": "known", "ignore": False, "lookup": False, "plates": [{"plate": "AB[1"}]}
+        result["flow_id"],
+        {"name": "Fleet", "kind": "known", "ignore": False, "lookup": False, "plates": [{"plate": "AB[1"}]},
     )
     assert bad["errors"] == {"plates": "invalid_pattern"}
     done = await hass.config_entries.subentries.async_configure(
@@ -549,7 +556,11 @@ async def test_plate_category_settings(hass: HomeAssistant):
     )
     assert done["type"] == "create_entry"
     subentry = next(iter(entry.subentries.values()))
-    assert (subentry.title, subentry.data["kind"], subentry.data["plates"]) == ("Fleet", "dangerous", [{"plate": "AB\\d{2}"}])
+    assert (subentry.title, subentry.data["kind"], subentry.data["plates"]) == (
+        "Fleet",
+        "dangerous",
+        [{"plate": "AB\\d{2}"}],
+    )
     changing = await hass.config_entries.subentries.async_init(
         (entry.entry_id, SUBENTRY_PLATES), context={"source": "reconfigure", "subentry_id": subentry.subentry_id}
     )
@@ -673,7 +684,9 @@ async def test_dvla_lookup_logged(caplog: pytest.LogCaptureFixture):
     errors = {"errors": [{"status": "400", "title": "Bad Request", "detail": "Invalid format for field - vrn"}]}
     await DvlaProvider(as_session(FakeSession(FakeResponse(400, errors))), "key").async_lookup("X1")
     assert "DVLA lookup of X*: 400 Bad Request: Invalid format for field - vrn" in caplog.text
-    await DvlaProvider(as_session(FakeSession(FakeResponse(403, {"message": "Forbidden"}))), "key").async_lookup("AB12CDE")
+    await DvlaProvider(as_session(FakeSession(FakeResponse(403, {"message": "Forbidden"}))), "key").async_lookup(
+        "AB12CDE"
+    )
     assert "DVLA lookup of AB****E: 403 Forbidden" in caplog.text
 
 
@@ -730,7 +743,12 @@ async def test_event_for_each_sighting(hass: HomeAssistant, register: FakeRegist
     await hass.async_block_till_done()
     assert len(fired) == 1
     event = fired[0]
-    assert (event["plate"], event["confidence"], event["source"], event["camera"]) == ("TJ912UKL", 0.95, "frigate", "courtyard")
+    assert (event["plate"], event["confidence"], event["source"], event["camera"]) == (
+        "TJ912UKL",
+        0.95,
+        "frigate",
+        "courtyard",
+    )
     assert event["entity_id"] == "camera.courtyard"
     assert (event["kind"], event["category"], event["description"], event["read"]) == (
         "known",
@@ -778,7 +796,9 @@ async def test_anpr2mqtt_known_vehicle_button(hass: HomeAssistant, register: Fak
 async def test_add_and_remove_plate_actions(hass: HomeAssistant):
     entry = global_settings(hass, {"Family cars": FAMILY})
     await set_up(hass)
-    added = await respond(hass, "add_plate", {"category": "Family cars", "plate": "MY13CAR", "description": "Old pickup"})
+    added = await respond(
+        hass, "add_plate", {"category": "Family cars", "plate": "MY13CAR", "description": "Old pickup"}
+    )
     assert added == {"added": True}
     again = await respond(hass, "add_plate", {"category": "Family cars", "plate": "my13 car"})
     assert again == {"added": False}
@@ -997,7 +1017,9 @@ async def test_dvla_key_tested(hass: HomeAssistant, aioclient_mock: AiohttpClien
     assert "dvla_api_key" not in entry.data
     aioclient_mock.clear_requests()
     aioclient_mock.post(
-        "https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles", status=403, json={"message": "Forbidden"}
+        "https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles",
+        status=403,
+        json={"message": "Forbidden"},
     )
     hass.config_entries.async_update_entry(entry, data={**entry.data, "dvla_api_key": "set"})
     said = await tested({})

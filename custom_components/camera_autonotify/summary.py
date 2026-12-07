@@ -328,7 +328,9 @@ class Summaries:
                 why = failure(self.hass, error)
             else:
                 if (made := summary_text(response)) is None:
-                    _LOGGER.warning("CAMERA_AUTONOTIFY Frigate %s made no summary of %s: %s", report.server, said, response)
+                    _LOGGER.warning(
+                        "CAMERA_AUTONOTIFY Frigate %s made no summary of %s: %s", report.server, said, response
+                    )
                     why = unmade(self.hass, response)
         if client is None or made is None:
             await self._async_failed(report, attempt, said, why or "")
@@ -338,12 +340,21 @@ class Summaries:
             return
         if seen is not None and not seen.concerns:
             if self.settings.concerns_only:
-                _LOGGER.debug("CAMERA_AUTONOTIFY Nothing of concern from Frigate %s, so summary not sent", report.server)
+                _LOGGER.debug(
+                    "CAMERA_AUTONOTIFY Nothing of concern from Frigate %s, so summary not sent", report.server
+                )
                 return
             made = text(self.hass, SUMMARY_NO_CONCERNS if seen.summarised else SUMMARY_NO_ACTIVITY)
-        title = text(self.hass, report.title_key(SUMMARY_SERVER_TITLE, SUMMARY_TITLE), period=said, server=report.server)
+        title = text(
+            self.hass, report.title_key(SUMMARY_SERVER_TITLE, SUMMARY_TITLE), period=said, server=report.server
+        )
         await async_notify_message(
-            self.hass, title, made, PRIORITY, f"{DOMAIN}_summary_{report.server_id}", {CONF_DELIVERIES: report.deliveries}
+            self.hass,
+            title,
+            made,
+            PRIORITY,
+            f"{DOMAIN}_summary_{report.server_id}",
+            {CONF_DELIVERIES: report.deliveries},
         )
 
     async def _async_failed(self, report: Report, attempt: int, said: str, why: str) -> None:

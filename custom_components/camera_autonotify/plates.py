@@ -218,7 +218,9 @@ def visitor(sightings: list[datetime], now: datetime) -> str | None:
         return VISITOR_WEEKLY
     first = min(sightings)
     months = int((now - first) / MONTH)
-    if months and all(any(now - (n + 1) * MONTH <= seen < now - n * MONTH for seen in sightings) for n in range(months)):
+    if months and all(
+        any(now - (n + 1) * MONTH <= seen < now - n * MONTH for seen in sightings) for n in range(months)
+    ):
         return VISITOR_OCCASIONAL
     return VISITOR_PREVIOUSLY_SEEN
 
@@ -238,7 +240,9 @@ def analyse(sightings: list[datetime], now: datetime, min_gap: float) -> History
         hourly_counts=dict(sorted(hourly.items())),
         earliest_time=earliest.isoformat() if earliest else None,
         latest_time=latest.isoformat() if latest else None,
-        within_time_range=(earliest <= now.time() <= latest) if earliest and latest and len(times) >= USUAL_SIGHTINGS else None,
+        within_time_range=(earliest <= now.time() <= latest)
+        if earliest and latest and len(times) >= USUAL_SIGHTINGS
+        else None,
         is_new_visit=last is None or not (timedelta(0) <= now - last < timedelta(seconds=min_gap)),
         visitor=visitor(sightings, now),
     )

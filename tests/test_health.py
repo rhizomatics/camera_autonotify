@@ -88,7 +88,14 @@ def test_no_retries_notifies_first_failure():
 
 @pytest.mark.parametrize(
     ("seconds", "said"),
-    [(1, "1 second"), (45, "45 seconds"), (60, "1 minute"), (190, "3 minutes"), (3600, "1 hour"), (7380, "2 hours 3 minutes")],
+    [
+        (1, "1 second"),
+        (45, "45 seconds"),
+        (60, "1 minute"),
+        (190, "3 minutes"),
+        (3600, "1 hour"),
+        (7380, "2 hours 3 minutes"),
+    ],
 )
 async def test_duration(hass: HomeAssistant, seconds: float, said: str):
     await async_load_texts(hass)
@@ -398,7 +405,9 @@ async def test_camera_powered_on_in_grace_keeps_offline(hass: HomeAssistant, fre
 
 
 @pytest.mark.parametrize("power", ["unavailable", "unknown", None])
-async def test_camera_checked_when_power_unknown(hass: HomeAssistant, freezer: FrozenDateTimeFactory, power: str | None):
+async def test_camera_checked_when_power_unknown(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, power: str | None
+):
     _, stats, _ = loaded_frigate(hass)
     calls = mock_supernotify(hass)
     if power is not None:
@@ -496,7 +505,12 @@ async def test_settings_in_global_options(hass: HomeAssistant):
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         global_form(
-            health={CONF_HEALTH_CHECK: True, CONF_HEALTH_INTERVAL: 120, CONF_HEALTH_RETRIES: 2, CONF_HEALTH_BACKOFF: 15},
+            health={
+                CONF_HEALTH_CHECK: True,
+                CONF_HEALTH_INTERVAL: 120,
+                CONF_HEALTH_RETRIES: 2,
+                CONF_HEALTH_BACKOFF: 15,
+            },
         ),
     )
     await hass.async_block_till_done()

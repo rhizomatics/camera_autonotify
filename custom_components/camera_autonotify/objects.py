@@ -59,7 +59,9 @@ class ObjectTracker:
 
     def _sightings(self, key: str) -> list[Sighting]:
         found = self._objects.get(key) or {}
-        return sorted((s for s in (Sighting.from_list(item) for item in found.get("sightings") or []) if s), key=lambda s: s.at)
+        return sorted(
+            (s for s in (Sighting.from_list(item) for item in found.get("sightings") or []) if s), key=lambda s: s.at
+        )
 
     def record(self, kind: str, identity: str, sighting: Sighting) -> None:
         tracked = self._objects.setdefault(self.key(kind, identity), {"kind": kind, "sightings": []})

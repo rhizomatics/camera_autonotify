@@ -126,7 +126,12 @@ def from_anpr2mqtt(config: dict[str, Any]) -> Imported:
     uncategorised: list[str] = []
     for plate, reads in (targets.get("correction") or {}).items():
         entry = next(
-            (p for c in found.categories.values() for p in c["plates"] if normalised(p["plate"]) == normalised(str(plate))),
+            (
+                p
+                for c in found.categories.values()
+                for p in c["plates"]
+                if normalised(p["plate"]) == normalised(str(plate))
+            ),
             None,
         )
         if entry is None:

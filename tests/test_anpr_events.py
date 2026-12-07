@@ -122,7 +122,9 @@ async def test_found_and_set_up(hass: HomeAssistant):
 async def test_offered_with_automatic_discovery_off(hass: HomeAssistant):
     add_events(hass)
     await set_up_discovery(hass, auto_discover=False)
-    flow = next(f for f in hass.config_entries.flow.async_progress_by_handler(DOMAIN) if f["step_id"] == "confirm_anpr_event")
+    flow = next(
+        f for f in hass.config_entries.flow.async_progress_by_handler(DOMAIN) if f["step_id"] == "confirm_anpr_event"
+    )
     await hass.config_entries.flow.async_configure(flow["flow_id"], {})
     await hass.async_block_till_done()
     assert len(event_entries(hass)) == 1
@@ -234,7 +236,13 @@ async def test_settings_form(hass: HomeAssistant):
     assert shown["priority"].config["options"][-1] == "none"
     result = await hass.config_entries.options.async_configure(
         form["flow_id"],
-        {"linked_camera_auto": True, "quiet_period": 60, "priority": "medium", "scenarios": ["face_seen"], "notify": {}},
+        {
+            "linked_camera_auto": True,
+            "quiet_period": 60,
+            "priority": "medium",
+            "scenarios": ["face_seen"],
+            "notify": {},
+        },
     )
     # only what differs from how it comes
     assert result["data"] == {"quiet_period": 60, "scenarios": ["face_seen"]}

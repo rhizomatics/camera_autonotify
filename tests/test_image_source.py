@@ -35,7 +35,9 @@ def last(sent: AsyncMock) -> tuple[Any, ...]:
 
 
 def entries(hass: HomeAssistant) -> dict[str, Any]:
-    return {e.title: e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get(CONF_TYPE) == TYPE_IMAGE_PROCESSING}
+    return {
+        e.title: e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get(CONF_TYPE) == TYPE_IMAGE_PROCESSING
+    }
 
 
 async def test_set_up_by_device_class(hass: HomeAssistant):
@@ -56,7 +58,9 @@ async def test_offered_without_automatic_discovery(hass: HomeAssistant):
     processing(hass, ALPR, "alpr")
     await set_up_discovery(hass, auto_discover=False)
     offered = [
-        f for f in hass.config_entries.flow.async_progress() if f["context"].get("unique_id") == f"image_processing:{ALPR}"
+        f
+        for f in hass.config_entries.flow.async_progress()
+        if f["context"].get("unique_id") == f"image_processing:{ALPR}"
     ]
     assert [f["step_id"] for f in offered] == ["confirm_image_processing"]
     assert offered[0]["context"]["source"] == SOURCE_INTEGRATION_DISCOVERY
@@ -127,7 +131,10 @@ async def test_faces_notified(hass: HomeAssistant, sent: AsyncMock):
     hass.bus.async_fire("image_processing.found_plate", {"plate": "PX19TVD", "entity_id": FACES, "confidence": 99.0})
     await hass.async_block_till_done()
     said = sorted((call.args[1], call.args[2], call.args[3]) for call in sent.await_args_list)
-    assert said == [("Face detected at Courtyard", "Face not recognised", "low"), ("Joe detected at Courtyard", "", "low")]
+    assert said == [
+        ("Face detected at Courtyard", "Face not recognised", "low"),
+        ("Joe detected at Courtyard", "", "low"),
+    ]
 
 
 async def test_settings(hass: HomeAssistant):
@@ -142,7 +149,13 @@ async def test_settings(hass: HomeAssistant):
     assert {"camera_entity", "image_processing_confidence", "quiet_period", "priority"} <= set(fields_of(dict(form)))
     await hass.config_entries.options.async_configure(
         form["flow_id"],
-        {"camera_entity": CAMERA, "image_processing_confidence": 90, "quiet_period": 300, "priority": "medium", "notify": {}},
+        {
+            "camera_entity": CAMERA,
+            "image_processing_confidence": 90,
+            "quiet_period": 300,
+            "priority": "medium",
+            "notify": {},
+        },
     )
     # only what differs from as they come
     assert dict(entry.options) == {"camera_entity": CAMERA, "image_processing_confidence": 90}
