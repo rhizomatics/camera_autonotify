@@ -5,8 +5,7 @@
 [![Github Deploy](https://github.com/rhizomatics/camera_autonotify/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/rhizomatics/camera_autonotify/actions/workflows/deploy.yml)
 
 <img src="https://camera-autonotify.rhizomatics.org.uk/assets/images/icon.png" width="128" height="128" alt="Camera AutoNotify logo">
-Notifications for what your security cameras see in Home Assistant, sent through
-[Supernotify](https://supernotify.rhizomatics.org.uk), with no blueprint, automations or YAML. Supports Frigate's GenAI features, has rich licence plate functionality, and can notify when cameras are down.
+Easy security camera notifications see in Home Assistant, with no blueprint, automations or YAML. Supports Frigate's GenAI features, has rich licence plate functionality, and can notify when cameras are down. Best paired with [Supernotify](https://supernotify.rhizomatics.org.uk) for all the features.
 
 > 🌐 **Deutsch · English · Español · Français · हिन्दी · Italiano · Português · Português (Brasil)**
 
