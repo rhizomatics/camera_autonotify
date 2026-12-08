@@ -77,7 +77,7 @@ Features from `anpr2mqtt` are now brought directly into this plugin, so classify
   - Import anpr2mqtt dara by uploading an archive of its `config` and `data` folders, in *Global Settings* or as an anpr2mqtt source is set up, showing what was found before importing, and what was added after ([#27](https://github.com/rhizomatics/camera_autonotify/issues/27))
   - Switch on or off the server-side classifications and lookups, so this plugin can override
 ## 📝 Other changes
-- Implemented next phase of [RFC0003](./developer/design/rfcs/rfc0003_anpr2mqtt.md)
+- Implemented next phase of [RFC0003](./developer/rfcs/rfc0003_anpr2mqtt.md)
 - An anpr2mqtt source is always offered as discovered, and its setup asks about anpr2mqtt, not Frigate
 - A Frigate camera or zone's entry titled with *(Frigate)* after its name, so the entries list shows where each is from, as an anpr2mqtt source's already does. Notifications and entities still say only the name
 ## 🐞 Fixes
@@ -89,7 +89,7 @@ Features from `anpr2mqtt` are now brought directly into this plugin, so classify
 ## 🌐 Translations
 - All new functionality translated for Deutsch, English, Español, Français, हिन्दी, Italian, Português, Português (Brasil)
 ## 📚 Documentation
-- Draft RFCs for [0010 - Unifi Protect](./developer/design/rfcs/rfc0010_unifi_protect.md), [0009 - Image Pipelines](./developer/design/rfcs/rfc0009_pipelines.md), [0008 - Visits](./developer/design/rfcs/rfc0008_visits.md), [0007 - Rich Emails](./developer/design/rfcs/rfc0007_rich_email.md) and [0006 - Frigate Config Health Report](./developer/design/rfcs/rfc0006_config_health_report.md)
+- Draft RFCs for [0010 - Unifi Protect](./developer/rfcs/rfc0010_unifi_protect.md), [0009 - Image Pipelines](./developer/rfcs/rfc0009_pipelines.md), [0008 - Visits](./developer/rfcs/rfc0008_visits.md), [0007 - Rich Emails](./developer/rfcs/rfc0007_rich_email.md) and [0006 - Frigate Config Health Report](./developer/rfcs/rfc0006_config_health_report.md)
 
 # 0.11.1
 ## ✨ Enhancements
@@ -98,13 +98,13 @@ Features from `anpr2mqtt` are now brought directly into this plugin, so classify
 - The linked camera choice for an anpr2mqtt config entry is now limited to the ones it could be, e.g. Frigate if that's the only other integration.
 ## 📚 Documentation
 - How to switch off the Frigate camera's notification of a car that anpr2mqtt also notifies, to avoid duplicates
-- [RFC0003 - ANPR2MQTT Integration](./developer/design/rfcs/rfc0003_anpr2mqtt.md) updated: Frigate's plates looked up with the DVLA directly, with other countries' registers to follow, and vehicles registered here, with categories, corrections, ignores, visit history and a *Known vehicle* button
-- [RFC0005 - Rules](./developer/design/rfcs/rfc0005_rules.md) updated with rules for known, dangerous, unknown and ignored vehicles
+- [RFC0003 - ANPR2MQTT Integration](./developer/rfcs/rfc0003_anpr2mqtt.md) updated: Frigate's plates looked up with the DVLA directly, with other countries' registers to follow, and vehicles registered here, with categories, corrections, ignores, visit history and a *Known vehicle* button
+- [RFC0005 - Rules](./developer/rfcs/rfc0005_rules.md) updated with rules for known, dangerous, unknown and ignored vehicles
 
 # 0.11.0
 ## ✨ Enhancements
 ### Number Plates from anpr2mqtt, Early Access
-[RFC0003 - ANPR2MQTT Integration](./developer/design/rfcs/rfc0003_anpr2mqtt.md) is built as far as notifying anpr2mqtt's plates by themselves, as **early access**: it works, but has had little use yet, so full documentation will follow, as may fixes and improvements.
+[RFC0003 - ANPR2MQTT Integration](./developer/rfcs/rfc0003_anpr2mqtt.md) is built as far as notifying anpr2mqtt's plates by themselves, as **early access**: it works, but has had little use yet, so full documentation will follow, as may fixes and improvements.
 - Each anpr2mqtt camera, from anpr2mqtt 1.3.0, found and set up like a Frigate camera, with or without Frigate
 - A new plate notified as anpr2mqtt describes the vehicle, with the plate, the sightings before and the DVLA's details, not the same plate again in the same visit, nor a republished sighting
 - Images that work away from home, by Frigate's notification proxy or anpr2mqtt's image entity
@@ -124,7 +124,7 @@ Features from `anpr2mqtt` are now brought directly into this plugin, so classify
 
 # 0.10.0
 ## ✨ Enhancements
-[RFC0004 - Richer Frigate Integration](./developer/design/rfcs/rfc0004_richer_frigate.md) has been implemented.
+[RFC0004 - Richer Frigate Integration](./developer/rfcs/rfc0004_richer_frigate.md) has been implemented.
 ### Mobile Actions
 - Buttons on each notification on a phone, with Supernotify:
   - *Keep* the clip from Frigate's retention
@@ -138,10 +138,10 @@ Features from `anpr2mqtt` are now brought directly into this plugin, so classify
 - A warning in the settings of a camera that autotracks, or a zone on one, since its zones move with it
 ## 📚 Documentation
 New design docs:
-- [RFC0007 - Rich Email](./developer/design/rfcs/rfc0007_rich_email.md)
-- [RFC0008 - Visits](./developer/design/rfcs/rfc0008_visits.md)
+- [RFC0007 - Rich Email](./developer/rfcs/rfc0007_rich_email.md)
+- [RFC0008 - Visits](./developer/rfcs/rfc0008_visits.md)
 Updated design docs:
-- [RFC0005 - Rules](./developer/design/rfcs/rfc0005_rules.md)
+- [RFC0005 - Rules](./developer/rfcs/rfc0005_rules.md)
 
 # 0.9.1
 ## ✨ Enhancements
@@ -160,7 +160,7 @@ Updated design docs:
 - A periodic report of hours with nothing of concern, or no GenAI summaries at all, says so in Home Assistant's language, rather than sending Frigate's fixed English sentence
 ## 📚 Documentation
 New design docs
-- [RFC0006 Config Health](./developer/design/rfcs/rfc0006_config_health_report.md)
+- [RFC0006 Config Health](./developer/rfcs/rfc0006_config_health_report.md)
 
 # 0.8.0
 ## ✨ Enhancements
