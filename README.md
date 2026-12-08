@@ -43,17 +43,9 @@ Whatever the source, the same set of options are available for configuring notif
 3. Submit, and each Frigate camera is offered as *Discovered* on the *Devices & services* page, as any device
    found is, and so is any you add to Frigate later. Choose *Add* on each you want, or *Ignore*
 
-Each camera added is listed on the integration's page, alongside *Global Settings*, and notifies Frigate's alerts
-with no further settings.
+Each camera added is listed on the integration's page, alongside *Global Settings*, and notifies Frigate's alerts with no further settings.
 
 To stop the notifications for a camera, disable it rather than delete it, since a deleted camera is offered again.
-
-### Removing
-
-1. In *Settings*, *Devices & services*, open *Camera AutoNotify* and delete *Global Settings* first, so the cameras aren't offered again, then delete each camera and zone
-2. Remove *Camera AutoNotify* in Marketplace and restart Home Assistant
-
-It adds no automations, scripts or YAML of its own, and changes nothing in Frigate, so there is nothing else to clear up. If you moved from the Frigate blueprint, re-enable its automations to go back to it.
 
 ### Setting Up Without Asking
 
@@ -120,29 +112,7 @@ Camera AutoNotify can replace the
 
 See [Migrating from Frigate Blueprint](https://camera-autonotify.rhizomatics.org.uk/migrating/) for the steps, where each blueprint input is now, the defaults that differ, what isn't offered yet, and what's new.
 
-## Troubleshooting
-
-| What you see | What to check |
-| ------------ | ------------- |
-| Nothing is notified | Frigate's MQTT on the same broker as Home Assistant's. The camera's *Severity*, *Objects* and *Zones*, which only alerts pass to begin with. Without Supernotify, a warning in the log, *Nothing to notify*, means there are no targets and no phones with the app |
-| A camera stays *Retrying setup* | Frigate's integration not set up yet, or MQTT not connected, each said in its status |
-| A repair, *The source of … has gone* | Its Frigate server, or anpr2mqtt's entity for it, has been removed. Remove the entry, or set the source up again |
-| A notification with no picture | The Frigate integration's *notification proxy* switched off or expired, warned of in Global Settings, or Home Assistant's external URL not set. See [When the Image Can't Be Fetched](https://camera-autonotify.rhizomatics.org.uk/how_it_works/#when-the-image-cant-be-fetched) |
-| Frigate's own entities unavailable | Frigate's retained `online` on `frigate/available` missing from the MQTT broker, such as after it restarts with retained messages kept only in memory. Restart Frigate to publish it again |
-| Late, or no, GenAI summaries | See [When GenAI Is Late](https://camera-autonotify.rhizomatics.org.uk/genai/#when-genai-is-late) |
-
-To report a problem, download the entry's diagnostics from its menu on the integration's page, and attach them to a [GitHub issue](https://github.com/rhizomatics/camera_autonotify/issues).
-
-## Known Limits
-
-- Frigate only, so far
-- English, French, German, Italian, Spanish, Portuguese (European and Brazilian) and Hindi only so far. Notifications follow the language set for Home Assistant, and the setup screens the browser's. Frigate's object names stay in English unless given names in *Object names*
-- Licence plate notifications of their own, Live Activities and editable message text aren't part of this release
-- The snapshot and clip links need Frigate's notification proxy, which the Frigate integration has on unless switched off. With it off, notifications have no image and open nothing when tapped, and with an expiry set, older notifications lose them. The setup and settings screens warn of either
-- With more than one Frigate server, links name the server by its MQTT `client_id`, as the Frigate integration expects, so each server needs its own
-- Links use Home Assistant's external URL, or its internal one if there's none, so away from home a phone only shows the snapshot where the external URL is reachable, such as through Home Assistant Cloud
-- Without Supernotify, only the first notification of each review is sent, with no image, since there's nothing an update could take the place of
-- Reviews are followed in memory, so one under way when Home Assistant restarts is treated as new if Frigate updates it afterwards
+## Other Notification Tools
 
 If you liked this try [Appliance AutoNotify](https://appliance-autonotify.rhizomatics.org.uk) - Live activities on your phone for dishwashers, robot vacuums, power monitors etc with no config, no YAML, no blueprints, no automations.
 

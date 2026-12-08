@@ -1,4 +1,4 @@
-# RFC 0005 Rules
+# RFC 0005 - Rules
 
 **Status**: Ready for Review
 2026-11-13, nothing yet to build. 2026-11-17, matching what's recognised moved here from
