@@ -12,4 +12,4 @@ Make this also available to other transports that can handle rich HTML.
 
 TBD whether this uses `message_html`, the existing Supernotify Jinja2 templates, some extension of the templating, or something else.
 
-Some of this is generic, such as the mobile actions reuse and diagnostics, so better handled in Supernotify, where Appliance AutoNotify and other clients can take advantage.
+Some of this is generic, such as the mobile actions reuse and diagnostics, so better handled in Supernotify, where Camera AutoNotify and other clients can take advantage.

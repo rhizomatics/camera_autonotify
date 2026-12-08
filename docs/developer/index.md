@@ -18,4 +18,4 @@ See the [implementation plan](https://github.com/rhizomatics/camera_autonotify/b
 
 ## Development Docs
 
-{{ pagetree(siblings) }}
+{{ child_pills }}

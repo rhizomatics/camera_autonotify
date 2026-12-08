@@ -1,7 +1,9 @@
 ---
-title: Development Design RFCs
-description: Requests for Comments on proposed Camera Autonotify designs
+title: RFCs
+icon: material/message-draw
+description: "Proposals for larger changes - the research behind them, the comments on them, and what was decided and why."
 ---
+
 # Requests for Comments
 
 Proposed designs for Camera Autonotify, open for discussion before they're built.

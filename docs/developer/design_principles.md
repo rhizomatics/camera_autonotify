@@ -1,3 +1,8 @@
+---
+icon: material/compass-outline
+title: Design Principles
+description: Guiding principles for the design and implementation of Camera AutoNotify, including what it intentionally does not do.
+---
 
 # Home Assistant Integration
 
