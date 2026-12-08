@@ -203,7 +203,9 @@ class FactStore:
 
     def best_plate_object(self, detections: tuple[str, ...]) -> tuple[str, ObjectFacts] | None:
         """The object of a review whose plate read is the best scored, by its id, whether Frigate knows it or not"""
-        read = [(object_id, facts) for object_id in detections if (facts := self._objects.get(object_id)) and facts.plate]
+        read = [
+            (object_id, facts) for object_id in detections if (facts := self._objects.get(object_id)) and facts.plate
+        ]
         return max(read, key=lambda found: found[1].plate_score) if read else None
 
     def best_plate(self, detections: tuple[str, ...]) -> tuple[str, float] | None:

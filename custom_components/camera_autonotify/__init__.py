@@ -96,7 +96,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
             translation_placeholders={"name": entry_name(entry)},
         )
         raise ConfigEntryError(
-            translation_domain=DOMAIN, translation_key=ISSUE_SOURCE_GONE, translation_placeholders={"name": entry_name(entry)}
+            translation_domain=DOMAIN,
+            translation_key=ISSUE_SOURCE_GONE,
+            translation_placeholders={"name": entry_name(entry)},
         )
     ir.async_delete_issue(hass, DOMAIN, _issue_id(entry))
     if entry.data.get(CONF_TYPE) == TYPE_DISCOVERY:
@@ -131,7 +133,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
     config = frigate_config(hass, entry.data[CONF_SOURCE_ENTRY_ID])
     if config is None:
         raise ConfigEntryNotReady(
-            translation_domain=DOMAIN, translation_key="frigate_not_ready", translation_placeholders={"name": entry_name(entry)}
+            translation_domain=DOMAIN,
+            translation_key="frigate_not_ready",
+            translation_placeholders={"name": entry_name(entry)},
         )
     if not await mqtt.async_wait_for_mqtt_client(hass):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="mqtt_not_ready")

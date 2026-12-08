@@ -195,7 +195,11 @@ class PlateTracker:
             # retained, so seen before
             self.last_plate = new.state
             return None
-        if old is not None and old.state == new.state and old.attributes.get("event_time") == new.attributes.get("event_time"):
+        if (
+            old is not None
+            and old.state == new.state
+            and old.attributes.get("event_time") == new.attributes.get("event_time")
+        ):
             # the same sighting, with details added, such as the DVLA's
             return None
         sighting = Sighting.from_state(new)
@@ -251,7 +255,9 @@ def find_linked_camera(
     registry = er.async_get(hass)
     devices = dr.async_get(hass)
     cameras = [
-        e for e in registry.entities.values() if e.domain == CAMERA_DOMAIN and not e.disabled and e.platform in PRIMARY_DOMAINS
+        e
+        for e in registry.entities.values()
+        if e.domain == CAMERA_DOMAIN and not e.disabled and e.platform in PRIMARY_DOMAINS
     ]
 
     def named(domain: str, camera: str) -> list[er.RegistryEntry]:
@@ -265,7 +271,8 @@ def find_linked_camera(
             and (
                 slugify(e.entity_id.partition(".")[2]) == wanted
                 or (
-                    (device := devices.async_get(e.device_id) if e.device_id else None) and slugify(device.name or "") == wanted
+                    (device := devices.async_get(e.device_id) if e.device_id else None)
+                    and slugify(device.name or "") == wanted
                 )
             )
         ]

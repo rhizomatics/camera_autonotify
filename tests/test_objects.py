@@ -24,7 +24,11 @@ def test_round_trip():
     tracker.remember("dvla", KIND_PLATE, "PX19TVD", 100, {"found": {"make": "FORD"}, "status": 200})
     again = ObjectTracker(SALT, tracker.as_dict())
     assert again.sightings(KIND_PLATE, "PX19TVD") == [Sighting(100, "gate", None)]
-    assert again.lookup("dvla", KIND_PLATE, "PX19TVD", 150, ttl=60) == {"at": 100, "found": {"make": "FORD"}, "status": 200}
+    assert again.lookup("dvla", KIND_PLATE, "PX19TVD", 150, ttl=60) == {
+        "at": 100,
+        "found": {"make": "FORD"},
+        "status": 200,
+    }
     assert again.lookup("dvla", KIND_PLATE, "PX19TVD", 200, ttl=60) is None
 
 
@@ -62,5 +66,7 @@ def test_prune_daily():
 
 
 def test_bad_sightings_skipped():
-    tracker = ObjectTracker(SALT, {"objects": {ObjectTracker(SALT).key(KIND_PLATE, "X"): {"sightings": ["?", [], [7]]}}})
+    tracker = ObjectTracker(
+        SALT, {"objects": {ObjectTracker(SALT).key(KIND_PLATE, "X"): {"sightings": ["?", [], [7]]}}}
+    )
     assert tracker.sightings(KIND_PLATE, "X") == [Sighting(7)]

@@ -10,7 +10,13 @@ from custom_components.camera_autonotify.rules import Outcome, Rule, apply_rules
 
 # the rules suggested in the docs, for a description prompt that starts with a risk level
 SUGGESTED: list[dict[str, Any]] = [
-    {"name": "Critical risk", "match": "regex", "pattern": r"^critical risk\W*", "priority": "critical", "remove": True},
+    {
+        "name": "Critical risk",
+        "match": "regex",
+        "pattern": r"^critical risk\W*",
+        "priority": "critical",
+        "remove": True,
+    },
     {"name": "High risk", "match": "regex", "pattern": r"^high risk\W*", "priority": "high", "remove": True},
     {"name": "Medium risk", "match": "regex", "pattern": r"^medium risk\W*", "priority": "medium", "remove": True},
     {"name": "No or low risk", "match": "regex", "pattern": r"^(no|low) risk\b", "silence": True},
@@ -31,7 +37,9 @@ def rules(*data: dict[str, Any]) -> list[Rule]:
         (
             "MEDIUM RISK. A person in green is crouching and moving fast near the open barn door.",
             Outcome(
-                "A person in green is crouching and moving fast near the open barn door.", "medium", matched=("Medium risk",)
+                "A person in green is crouching and moving fast near the open barn door.",
+                "medium",
+                matched=("Medium risk",),
             ),
         ),
         (
@@ -44,15 +52,23 @@ def rules(*data: dict[str, Any]) -> list[Rule]:
         ),
         (
             "critical risk masked individual moving quickly through the courtyard at night.",
-            Outcome("Masked individual moving quickly through the courtyard at night.", "critical", matched=("Critical risk",)),
+            Outcome(
+                "Masked individual moving quickly through the courtyard at night.",
+                "critical",
+                matched=("Critical risk",),
+            ),
         ),
         (
             "NO RISK A service worker is walking towards the house.",
-            Outcome("NO RISK A service worker is walking towards the house.", silence=True, matched=("No or low risk",)),
+            Outcome(
+                "NO RISK A service worker is walking towards the house.", silence=True, matched=("No or low risk",)
+            ),
         ),
         (
             "LOW RISK. Unidentified vehicle approaching the courtyard.",
-            Outcome("LOW RISK. Unidentified vehicle approaching the courtyard.", silence=True, matched=("No or low risk",)),
+            Outcome(
+                "LOW RISK. Unidentified vehicle approaching the courtyard.", silence=True, matched=("No or low risk",)
+            ),
         ),
         ("UNKNOWN BIRD on the lawn.", Outcome("UNKNOWN BIRD on the lawn.", silence=True, matched=("Unclear",))),
         (
@@ -62,7 +78,9 @@ def rules(*data: dict[str, Any]) -> list[Rule]:
         # names keep their case, unlike the automation's lower-casing
         (
             "MEDIUM RISK. White vehicle in the pend entrance. Matches neighbor Ramzi's car.",
-            Outcome("White vehicle in the pend entrance. Matches neighbor Ramzi's car.", "medium", matched=("Medium risk",)),
+            Outcome(
+                "White vehicle in the pend entrance. Matches neighbor Ramzi's car.", "medium", matched=("Medium risk",)
+            ),
         ),
         ("Person detected in Barn Door", Outcome("Person detected in Barn Door")),
     ],

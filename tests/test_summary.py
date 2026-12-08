@@ -140,7 +140,9 @@ async def test_summary_once_genai_review_seen(hass: HomeAssistant, freezer: Froz
 
 
 @pytest.mark.parametrize(("mode", "genai", "sent"), [("on", False, True), ("off", True, False)])
-async def test_summary_switched(hass: HomeAssistant, freezer: FrozenDateTimeFactory, mode: str, genai: bool, sent: bool):
+async def test_summary_switched(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mode: str, genai: bool, sent: bool
+):
     loaded_frigate(hass, genai=genai)
     calls = mock_supernotify(hass)
     await set_up(hass, **{CONF_SUMMARY_MODE: mode})
@@ -148,7 +150,9 @@ async def test_summary_switched(hass: HomeAssistant, freezer: FrozenDateTimeFact
     assert len(calls) == int(sent)
 
 
-async def test_summary_failure_logged(hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture):
+async def test_summary_failure_logged(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+):
     client = loaded_frigate(hass)
     client.async_review_summarize.side_effect = Exception("429 RESOURCE_EXHAUSTED")
     calls = mock_supernotify(hass)
@@ -343,7 +347,10 @@ async def test_summary_of_nothing_said_in_own_words(
 ):
     """Frigate's fixed English sentence, for hours with nothing to summarise, said in Home Assistant's language"""
     client = loaded_frigate(hass)
-    client.async_review_summarize.return_value = {"success": True, "summary": "No concerns were found during this time period."}
+    client.async_review_summarize.return_value = {
+        "success": True,
+        "summary": "No concerns were found during this time period.",
+    }
     client.async_get_reviews.return_value = reviews
     calls = mock_supernotify(hass)
     await set_up(hass)
@@ -375,7 +382,9 @@ async def test_no_summary_when_reviews_fail(
     assert "Frigate frigate:5000 couldn't give its reviews: Connection refused" in caplog.text
 
 
-async def test_no_summary_made_logged(hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture):
+async def test_no_summary_made_logged(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+):
     client = loaded_frigate(hass)
     client.async_review_summarize.return_value = {"success": False, "message": "Failed to create summary."}
     calls = mock_supernotify(hass)
@@ -453,7 +462,9 @@ async def test_not_warned_when_summary_off(hass: HomeAssistant):
     assert result["type"] == "create_entry"
 
 
-async def test_no_summary_without_email(hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture):
+async def test_no_summary_without_email(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+):
     client = loaded_frigate(hass)
     calls = mock_supernotify(hass)
     async_mock_service(

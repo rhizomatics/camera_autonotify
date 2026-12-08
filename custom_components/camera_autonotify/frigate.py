@@ -69,7 +69,9 @@ class FrigateApiClient(Protocol):
     # only from Frigate 0.17, and the Frigate integration's releases for it
     async def async_review_summarize(self, start_time: float, end_time: float) -> dict[str, Any] | str: ...
 
-    async def async_get_reviews(self, after: float | None = None, before: float | None = None) -> list[dict[str, Any]]: ...
+    async def async_get_reviews(
+        self, after: float | None = None, before: float | None = None
+    ) -> list[dict[str, Any]]: ...
 
     # for the actions on a notification
     async def async_retain(self, event_id: str, retain: bool) -> dict[str, Any] | str: ...
@@ -331,7 +333,10 @@ def zone_labels(config: dict[str, Any] | None, zone: str) -> list[str]:
     """The labels of every camera a zone is on, the zone as slugified for its device"""
     cameras = ((config or {}).get("cameras") or {}).values()
     return sorted({
-        label for camera in cameras if zone in {slugify(z) for z in camera.get("zones") or {}} for label in _labels(camera)
+        label
+        for camera in cameras
+        if zone in {slugify(z) for z in camera.get("zones") or {}}
+        for label in _labels(camera)
     })
 
 
@@ -342,14 +347,18 @@ def _genai(camera: dict[str, Any]) -> tuple[bool, bool]:
     )
 
 
-def genai_features(config: dict[str, Any] | None, camera: str | None = None, zone: str | None = None) -> tuple[bool, bool]:
+def genai_features(
+    config: dict[str, Any] | None, camera: str | None = None, zone: str | None = None
+) -> tuple[bool, bool]:
     """Whether Frigate makes review summaries, and object descriptions, for a camera, or for any camera a zone is on,
     the zone as slugified for its device"""
     cameras = (config or {}).get("cameras") or {}
     if camera is not None:
         chosen = [cameras.get(camera) or {}]
     else:
-        chosen = [settings for settings in cameras.values() if zone in {slugify(z) for z in settings.get("zones") or {}}]
+        chosen = [
+            settings for settings in cameras.values() if zone in {slugify(z) for z in settings.get("zones") or {}}
+        ]
     found = [_genai(settings) for settings in chosen]
     return any(summaries for summaries, _ in found), any(descriptions for _, descriptions in found)
 

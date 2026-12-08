@@ -49,7 +49,8 @@ async def test_repair_gone_once_set_up(hass: HomeAssistant):
 
 
 @pytest.mark.parametrize(
-    ("action", "data"), [("add_plate", {"category": "Family", "plate": "AB12CDE"}), ("remove_plate", {"plate": "AB12CDE"})]
+    ("action", "data"),
+    [("add_plate", {"category": "Family", "plate": "AB12CDE"}), ("remove_plate", {"plate": "AB12CDE"})],
 )
 async def test_plates_need_global_settings(hass: HomeAssistant, action: str, data: dict[str, str]):
     add_frigate(hass)

@@ -47,7 +47,11 @@ if TYPE_CHECKING:
 
 CAMERA_DOMAIN = "camera"
 # where each kind of entry is from, a Frigate camera or zone otherwise
-SOURCES = {TYPE_ANPR: SOURCE_ANPR2MQTT, TYPE_ANPR_EVENT: SOURCE_ANPR2MQTT, TYPE_IMAGE_PROCESSING: SOURCE_IMAGE_PROCESSING}
+SOURCES = {
+    TYPE_ANPR: SOURCE_ANPR2MQTT,
+    TYPE_ANPR_EVENT: SOURCE_ANPR2MQTT,
+    TYPE_IMAGE_PROCESSING: SOURCE_IMAGE_PROCESSING,
+}
 # the unique id the Frigate integration gives a camera's entity, `{entry_id}:camera:{name}`, the name as in Frigate
 CAMERA_UNIQUE_ID = ":camera:"
 
@@ -128,10 +132,16 @@ def find_anpr(hass: HomeAssistant) -> list[Found]:
         if entity.platform != MQTT_DOMAIN or entity.domain not in ANPR_TYPES or entity.disabled or not entity.device_id:
             continue
         device = device_registry.async_get(entity.device_id)
-        if not isinstance(device, dr.DeviceEntry) or device.manufacturer != "Rhizomatics" or device.model != "anpr2mqtt":
+        if (
+            not isinstance(device, dr.DeviceEntry)
+            or device.manufacturer != "Rhizomatics"
+            or device.model != "anpr2mqtt"
+        ):
             continue
         name = entity.name or entity.original_name or entity.entity_id
-        found.append(Found(device.id, str(name), ANPR_TYPES[entity.domain], entity.config_entry_id or "", entity.unique_id))
+        found.append(
+            Found(device.id, str(name), ANPR_TYPES[entity.domain], entity.config_entry_id or "", entity.unique_id)
+        )
     return found
 
 
@@ -174,7 +184,8 @@ def discovery_settings(options: Mapping[str, Any]) -> dict[str, SourceDiscovery]
             bool(options.get(CONF_ANPR2MQTT_DISCOVER, True)), bool(options.get(CONF_ANPR2MQTT_SILENT, False))
         ),
         IMAGE_PROCESSING: SourceDiscovery(
-            bool(options.get(CONF_IMAGE_PROCESSING_DISCOVER, True)), bool(options.get(CONF_IMAGE_PROCESSING_SILENT, legacy))
+            bool(options.get(CONF_IMAGE_PROCESSING_DISCOVER, True)),
+            bool(options.get(CONF_IMAGE_PROCESSING_SILENT, legacy)),
         ),
     }
 

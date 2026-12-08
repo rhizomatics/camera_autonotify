@@ -367,7 +367,9 @@ async def test_silenced_without_supernotify(hass: HomeAssistant):
     add_rules(hass, {"name": "No risk", "match": "starts_with", "pattern": "no risk", "silence": True})
     calls = async_mock_service(hass, "notify", "send_message")
     options = {CONF_TARGETS: ["notify.phone"]}
-    first = Decision(Review(REVIEW_ID, "courtyard", "alert", (), (), (), (), ended=False), Reason.NEW, 0, False, "NO RISK")
+    first = Decision(
+        Review(REVIEW_ID, "courtyard", "alert", (), (), (), (), ended=False), Reason.NEW, 0, False, "NO RISK"
+    )
     await notifier(hass, options=options).async_notify(first, Context())
     assert calls == []
 
@@ -408,7 +410,9 @@ async def test_preview_without_frigate_config(hass: HomeAssistant, external_url:
 
 
 def global_image(hass: HomeAssistant, image: str) -> None:
-    MockConfigEntry(domain=DOMAIN, data={CONF_TYPE: TYPE_DISCOVERY}, options={CONF_GENAI_IMAGE: image}).add_to_hass(hass)
+    MockConfigEntry(domain=DOMAIN, data={CONF_TYPE: TYPE_DISCOVERY}, options={CONF_GENAI_IMAGE: image}).add_to_hass(
+        hass
+    )
 
 
 @pytest.mark.parametrize("reason", [Reason.SUMMARY, Reason.DESCRIPTION])
@@ -453,14 +457,18 @@ def loaded_supernotify(version: str | None) -> AbstractContextManager[object]:
     return patch(f"{SUPERNOTIFY_API}.async_get_loaded_integration", return_value=SimpleNamespace(version=version))
 
 
-@pytest.mark.parametrize(("version", "fallback"), [("2.19.0b3", True), ("2.20.1", True), ("2.18.4", False), (None, False)])
+@pytest.mark.parametrize(
+    ("version", "fallback"), [("2.19.0b3", True), ("2.20.1", True), ("2.18.4", False), (None, False)]
+)
 async def test_fallback_urls_from_supernotify_2_19(hass: HomeAssistant, version: str | None, fallback: bool):
     """Its betas included, which are what's tested before it's released"""
     with loaded_supernotify(version):
         assert fallback_urls(hass) is fallback
 
 
-@pytest.mark.parametrize(("version", "taken"), [("2.20.0-beta1", True), ("2.21.0", True), ("2.19.1", False), (None, False)])
+@pytest.mark.parametrize(
+    ("version", "taken"), [("2.20.0-beta1", True), ("2.21.0", True), ("2.19.1", False), (None, False)]
+)
 async def test_media_list_from_supernotify_2_20(hass: HomeAssistant, version: str | None, taken: bool):
     with loaded_supernotify(version):
         assert media_list(hass) is taken

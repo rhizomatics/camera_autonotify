@@ -132,7 +132,9 @@ async def test_facts_from_mqtt_said_under_headline(hass: HomeAssistant, fake_mqt
     await async_load_texts(hass)
     fake_mqtt.publish("frigate/events", event(current_estimated_speed=48.4, recognized_license_plate=["AB12CDE", 0.97]))
     fake_mqtt.publish("frigate/events", event(attributes={"royal_mail": 0.8}, stationary=True))
-    fake_mqtt.publish("frigate/tracked_object_update", {"type": "face", "id": DETECTION, "name": "unknown", "score": 0.2})
+    fake_mqtt.publish(
+        "frigate/tracked_object_update", {"type": "face", "id": DETECTION, "name": "unknown", "score": 0.2}
+    )
     fake_mqtt.publish("frigate/courtyard/classification/gate", "open")
     assert fact_stores(hass)["frigate"].object(DETECTION) is not None
     title, outcome = notifier(hass).ruled(decision())
@@ -163,7 +165,9 @@ async def test_speed_in_preferred_unit(
     await hass.config.async_update(country=country)
     await set_up_discovery(hass)
     if chosen:
-        settings = next(e for e in hass.config_entries.async_entries("camera_autonotify") if e.data.get("type") == "discovery")
+        settings = next(
+            e for e in hass.config_entries.async_entries("camera_autonotify") if e.data.get("type") == "discovery"
+        )
         hass.config_entries.async_update_entry(settings, options={**settings.options, "speed_unit": chosen})
     await async_load_texts(hass)
     speed = 30.2 if frigate_units == "imperial" else 48.4
@@ -225,7 +229,10 @@ async def test_delivery_van_announced(hass: HomeAssistant, fake_mqtt: FakeMQTT):
     fake_mqtt.publish(
         "frigate/events",
         event(
-            current_estimated_speed=33.8, recognized_license_plate=["MF98VNA", 0.95], attributes={"dpd": 0.8}, stationary=True
+            current_estimated_speed=33.8,
+            recognized_license_plate=["MF98VNA", 0.95],
+            attributes={"dpd": 0.8},
+            stationary=True,
         ),
     )
     found = decision()

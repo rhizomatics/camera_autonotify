@@ -122,7 +122,11 @@ async def test_settings_shown_as_saved(hass: HomeAssistant):
     result = await open_settings(hass)
     suggested: dict[str, Any] = {}
     for key, value in result["data_schema"].schema.items():
-        keys = {f"{key}.{inner}": inner for inner in value.schema.schema} if isinstance(value, section) else {str(key): key}
+        keys = (
+            {f"{key}.{inner}": inner for inner in value.schema.schema}
+            if isinstance(value, section)
+            else {str(key): key}
+        )
         for name, marker in keys.items():
             if marker.description and "suggested_value" in marker.description:
                 suggested[name] = marker.description["suggested_value"]

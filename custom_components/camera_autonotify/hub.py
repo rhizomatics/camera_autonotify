@@ -51,7 +51,11 @@ class ReviewWatcher:
 
         def severity(camera: str, label: str, zones: tuple[str, ...]) -> str | None:
             # by Frigate's config as it now is
-            return review_severity(frigate_config(hass, source_entry_id), camera, label, zones) if source_entry_id else None
+            return (
+                review_severity(frigate_config(hass, source_entry_id), camera, label, zones)
+                if source_entry_id
+                else None
+            )
 
         if entry.data.get(CONF_TYPE) == TYPE_ZONE:
             self.tracker = ReviewTracker(settings, zone=name, severity=severity)
@@ -149,7 +153,9 @@ def _is_summary(payload: str | bytes | bytearray) -> bool:
     return isinstance(message, dict) and message.get("type") == TYPE_GENAI
 
 
-def _safely(handle: Callable[[Any, float], None], message: ReceiveMessage, parsed: dict[str, Any] | None = None) -> None:
+def _safely(
+    handle: Callable[[Any, float], None], message: ReceiveMessage, parsed: dict[str, Any] | None = None
+) -> None:
     """A message kept as facts, one not understood logged, and not passed on"""
     try:
         handle(parsed if parsed is not None else message.payload, time.time())

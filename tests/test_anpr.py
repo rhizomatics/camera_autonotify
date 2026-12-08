@@ -233,7 +233,9 @@ def test_dvla():
         ({"ignore": True}, {CONF_KIND_PRIORITIES["ignored"]: "low"}, "low"),
     ],
 )
-async def test_priority_by_kind(hass: HomeAssistant, given: dict[str, Any], options: dict[str, Any], priority: str | None):
+async def test_priority_by_kind(
+    hass: HomeAssistant, given: dict[str, Any], options: dict[str, Any], priority: str | None
+):
     notifier = AnprNotifier(hass, await anpr_entry(hass, **options))
     assert notifier.priority(Sighting.from_state(state(**given))) == priority
 
@@ -354,7 +356,9 @@ async def test_not_linked_when_unsure(hass: HomeAssistant):
 
 async def test_linked_as_chosen(hass: HomeAssistant):
     add_anpr(hass)
-    chosen = AnprNotifier(hass, await anpr_entry(hass, **{CONF_LINKED_CAMERA_AUTO: False, CONF_LINKED_CAMERA: "camera.x"}))
+    chosen = AnprNotifier(
+        hass, await anpr_entry(hass, **{CONF_LINKED_CAMERA_AUTO: False, CONF_LINKED_CAMERA: "camera.x"})
+    )
     assert chosen.linked_camera() == "camera.x"
     none = AnprNotifier(hass, await anpr_entry(hass, **{CONF_LINKED_CAMERA_AUTO: False}))
     assert none.linked_camera() is None

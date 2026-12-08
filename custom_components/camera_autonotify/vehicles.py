@@ -395,13 +395,17 @@ class Vehicles:
             parsed = [seen for seen in (dt_util.parse_datetime(str(t)) for t in times or []) if seen is not None]
             # anpr2mqtt's may have no time zone, being its own local time
             moved += tracker.merge_key(
-                key, KIND_PLATE, [Sighting(round((s if s.tzinfo else s.replace(tzinfo=zone)).timestamp())) for s in parsed]
+                key,
+                KIND_PLATE,
+                [Sighting(round((s if s.tzinfo else s.replace(tzinfo=zone)).timestamp())) for s in parsed],
             )
         await self._store.async_save(tracker.as_dict())
         await history_store.async_remove()
         await Store[dict[str, Any]](self.hass, STORE_VERSION, f"{DOMAIN}.{BETA_LOOKUP}").async_remove()
         _LOGGER.info(
-            "CAMERA_AUTONOTIFY Visit history of %s plates, %s sightings, moved to the object tracker", len(history), moved
+            "CAMERA_AUTONOTIFY Visit history of %s plates, %s sightings, moved to the object tracker",
+            len(history),
+            moved,
         )
 
     def _prune(self) -> None:
@@ -427,7 +431,8 @@ class Vehicles:
         if self._tracker is None:
             return []
         return [
-            dt_util.as_local(dt_util.utc_from_timestamp(s.at)) for s in self._tracker.sightings(KIND_PLATE, normalised(plate))
+            dt_util.as_local(dt_util.utc_from_timestamp(s.at))
+            for s in self._tracker.sightings(KIND_PLATE, normalised(plate))
         ]
 
     async def async_classify(
@@ -495,7 +500,9 @@ class Vehicles:
             if now - when <= ttl and good != match.plate and distance(good, match.plate) <= 1:
                 _LOGGER.debug("CAMERA_AUTONOTIFY Correcting %s to %s, last confirmed on %s", match.plate, good, camera)
                 corrected = register.match(good)
-                return await self._async_cached_lookup(provider, good, now, options), replace(corrected, read=match.read)
+                return await self._async_cached_lookup(provider, good, now, options), replace(
+                    corrected, read=match.read
+                )
         if lookup.found is not None and camera:
             self._confirmed[camera] = (match.plate, now)
         return lookup, match
@@ -540,7 +547,11 @@ class Vehicles:
                 KIND_PLATE,
                 plate,
                 round(now.timestamp()),
-                {"found": result.found.as_dict() if result.found else None, "status": result.status, "error": result.error},
+                {
+                    "found": result.found.as_dict() if result.found else None,
+                    "status": result.status,
+                    "error": result.error,
+                },
             )
             self._save()
         return result
@@ -584,7 +595,9 @@ class Vehicles:
         plates = list(existing.data.get("plates") or [])
         if any(normalised(str(p.get("plate") if isinstance(p, dict) else p)) == normalised(plate) for p in plates):
             return False
-        self.hass.config_entries.async_update_subentry(entry, existing, data={**existing.data, "plates": [*plates, item]})
+        self.hass.config_entries.async_update_subentry(
+            entry, existing, data={**existing.data, "plates": [*plates, item]}
+        )
         return True
 
     @callback
@@ -598,7 +611,9 @@ class Vehicles:
             if subentry.subentry_type != SUBENTRY_PLATES or (category and subentry.title != category):
                 continue
             plates = list(subentry.data.get("plates") or [])
-            kept = [p for p in plates if normalised(str(p.get("plate") if isinstance(p, dict) else p)) != normalised(plate)]
+            kept = [
+                p for p in plates if normalised(str(p.get("plate") if isinstance(p, dict) else p)) != normalised(plate)
+            ]
             if len(kept) != len(plates):
                 removed += 1
                 self.hass.config_entries.async_update_subentry(entry, subentry, data={**subentry.data, "plates": kept})
@@ -643,7 +658,8 @@ class Vehicles:
             # anpr2mqtt's may have no time zone, being its own local time
             parsed = [seen for seen in (dt_util.parse_datetime(t) for t in times) if seen is not None]
             found = [
-                Sighting(round((s if s.tzinfo else s.replace(tzinfo=zone)).timestamp()), source="anpr2mqtt") for s in parsed
+                Sighting(round((s if s.tzinfo else s.replace(tzinfo=zone)).timestamp()), source="anpr2mqtt")
+                for s in parsed
             ]
             added += tracker.merge(KIND_PLATE, normalised(plate), found)
         self._save()

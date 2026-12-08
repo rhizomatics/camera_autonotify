@@ -1,8 +1,13 @@
+ ---
+ icon: material/road-variant
+ description: Future plans and ideas for Camera Autonotify
+---
+
 # Roadmap
 
 ## Major Changes
 
-See [RFCs](rfcs/index.md)
+See [RFCs](../developer/rfcs/index.md)
 
 ## Wish list
 

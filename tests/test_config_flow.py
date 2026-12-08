@@ -80,7 +80,9 @@ async def test_deliveries_by_transport(hass: HomeAssistant):
 
 async def test_proxy_warnings(hass: HomeAssistant):
     add_frigate(hass, title="House", options={"notification_proxy_enable": False})
-    add_frigate(hass, cameras={}, entry_id="02FRIGATE", title="Barn", options={"notification_proxy_expire_after_seconds": 60})
+    add_frigate(
+        hass, cameras={}, entry_id="02FRIGATE", title="Barn", options={"notification_proxy_expire_after_seconds": 60}
+    )
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert (result.get("description_placeholders") or {}).get("proxy") == (
         f"\n\n{english('proxy_off', server='House')}\n\n{english('proxy_expires', server='Barn', seconds=60)}"
@@ -157,7 +159,8 @@ async def test_rule_changed(hass: HomeAssistant):
         (entry.entry_id, SUBENTRY_RULE), context={"source": config_entries.SOURCE_USER}
     )
     await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {"name": "Birds", "match": "starts_with", "pattern": "bird", "silence": True, "remove": False}
+        result["flow_id"],
+        {"name": "Birds", "match": "starts_with", "pattern": "bird", "silence": True, "remove": False},
     )
     (subentry,) = entry.subentries.values()
     result = await hass.config_entries.subentries.async_init(

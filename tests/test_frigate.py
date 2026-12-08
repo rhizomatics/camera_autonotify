@@ -90,7 +90,9 @@ async def test_proxy_problems(hass: HomeAssistant):
     add_frigate(hass, title="House")
     assert proxy_problems(hass) == []
     add_frigate(hass, cameras={}, entry_id="02FRIGATE", title="Barn", options={"notification_proxy_enable": False})
-    add_frigate(hass, cameras={}, entry_id="03FRIGATE", title="Gate", options={"notification_proxy_expire_after_seconds": 300})
+    add_frigate(
+        hass, cameras={}, entry_id="03FRIGATE", title="Gate", options={"notification_proxy_expire_after_seconds": 300}
+    )
     assert proxy_problems(hass) == [("Barn", 0), ("Gate", 300)]
     assert proxy_problems(hass, "03FRIGATE") == [("Gate", 300)]
     assert proxy_problems(hass, FRIGATE_ENTRY_ID) == []

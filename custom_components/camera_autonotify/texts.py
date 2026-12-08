@@ -183,11 +183,16 @@ def said_duration(hass: HomeAssistant, seconds: float) -> str:
     if not minutes:
         return said
     return text(
-        hass, HOURS_MINUTES, hours=said, minutes=text(hass, MINUTES_ONE if minutes == 1 else MINUTES_OTHER, count=minutes)
+        hass,
+        HOURS_MINUTES,
+        hours=said,
+        minutes=text(hass, MINUTES_ONE if minutes == 1 else MINUTES_OTHER, count=minutes),
     )
 
 
 @callback
 def said_day(hass: HomeAssistant, day: date) -> str:
     """A day by its name, date and month, `Sunday 1 November`"""
-    return text(hass, DAY, weekday=text(hass, WEEKDAYS[day.weekday()]), day=day.day, month=text(hass, MONTHS[day.month - 1]))
+    return text(
+        hass, DAY, weekday=text(hass, WEEKDAYS[day.weekday()]), day=day.day, month=text(hass, MONTHS[day.month - 1])
+    )

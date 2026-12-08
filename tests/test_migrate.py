@@ -75,7 +75,9 @@ def test_from_anpr2mqtt_older_style_details():
         "targets": {
             "plate": {
                 "known": {"MY13CAR": {"entity_id": "my_truck", "description": "Ramzi's Land Rover"}, "AB12CDE": None},
-                "groups": [{"name": "Vans", "entity_id": "vans", "members": [{"id": "VN01VAN", "correction": ["VN0IVAN"]}]}],
+                "groups": [
+                    {"name": "Vans", "entity_id": "vans", "members": [{"id": "VN01VAN", "correction": ["VN0IVAN"]}]}
+                ],
                 "correction": {"VN01VAN": ["VN0IVAN", "VNO1VAN"], "LD71HVF": ["D71HVF"], "XX11XXX": ["X11XXX"]},
             }
         }

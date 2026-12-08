@@ -27,7 +27,9 @@ SNAPSHOT = f"http://10.0.0.2:8123/api/frigate/notifications/{DETECTION}/snapshot
 
 
 async def test_reads_notified_snapshot(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker):
-    await async_process_ha_core_config(hass, {"internal_url": "http://10.0.0.2:8123", "external_url": "https://x.example"})
+    await async_process_ha_core_config(
+        hass, {"internal_url": "http://10.0.0.2:8123", "external_url": "https://x.example"}
+    )
     add_frigate(hass)
     found = notifier(hass, options={"last_snapshot": True})
     camera = LastSnapshotCamera(hass, found.entry, found, f"{ENTRY_ID}_last_snapshot")
