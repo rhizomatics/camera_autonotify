@@ -11,7 +11,7 @@ it yet, and let the review carry on that same notification once it comes. Review
 while Frigate has no review. A camera's *Notify from* setting can switch this off, for reviews only.
 
 The Frigate blueprint triggers only on `frigate/reviews`, so this is something it doesn't do, and a line for
-[Migrating](../../../migrating.md#whats-new).
+[Migrating](../../configuration/migrating.md#whats-new).
 
 ## Motivation
 

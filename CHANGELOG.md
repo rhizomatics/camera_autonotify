@@ -4,7 +4,7 @@ title: What's New
 
 # 1.3.0
 ## ✨ Enhancements
-- **Plate image**: with Supernotify v2.20.0 or later, e-mail has a close-up of an unknown plate Frigate is less sure of than *Plate image below*, in the *Vehicles* section of *Global Settings*, 95% to begin with, after the snapshot, so the read can be checked. Needs a Frigate model with `license_plate` as an attribute, such as Frigate+'s. Phones show only the snapshot, as before. See [How it Works](vehicles.md#how-it-works)
+- **Plate image**: with Supernotify v2.20.0 or later, e-mail has a close-up of an unknown plate Frigate is less sure of than *Plate image below*, in the *Vehicles* section of *Global Settings*, 95% to begin with, after the snapshot, so the read can be checked. Needs a Frigate model with `license_plate` as an attribute, such as Frigate+'s. Phones show only the snapshot, as before. See [How it Works](usage/vehicles.md#how-it-works)
 
 # 1.2.2
 ## 🐞 Fixes
@@ -18,18 +18,18 @@ title: What's New
 
 # 1.2.0
 ## ✨ Enhancements
-- **Home Assistant quality scale: Platinum** (self-assessed). An entry whose Frigate server, or anpr2mqtt entity, has been removed is now a repair rather than retrying forever, the plate actions say when Global Settings are missing, the Last notification snapshot camera is unavailable while Frigate is, with a [Troubleshooting](index.md#troubleshooting) section, icons for the actions, and strict typing
-- **anpr2mqtt's other events**, such as a face or a scene change, from anpr2mqtt 1.4.0, each found and set up as a source of its own, notified as *Face at Front* with the event's image, and its own priority, quiet period and Supernotify scenarios ([#45](https://github.com/rhizomatics/camera_autonotify/issues/45)). See [Other Events](vehicles.md#other-events)
+- **Home Assistant quality scale: Platinum** (self-assessed). An entry whose Frigate server, or anpr2mqtt entity, has been removed is now a repair rather than retrying forever, the plate actions say when Global Settings are missing, the Last notification snapshot camera is unavailable while Frigate is, with a [Troubleshooting](help/troubleshooting.md) section, icons for the actions, and strict typing
+- **anpr2mqtt's other events**, such as a face or a scene change, from anpr2mqtt 1.4.0, each found and set up as a source of its own, notified as *Face at Front* with the event's image, and its own priority, quiet period and Supernotify scenarios ([#45](https://github.com/rhizomatics/camera_autonotify/issues/45)). See [Other Events](usage/vehicles.md#other-events)
 
 # 1.1.0
 ## ✨ Enhancements
 - **Slow Frigate Reviews**
   - Occasionally Frigate may delay the `review` message for 10s of seconds after the initial `event` is posted. AutoNotify can now use both, and will use the event if there's more than a configurable delay for the review
   - An object Frigate hasn't reviewed yet is notified as soon as it's in a zone, such as a car that stops as it comes into view, which Frigate leaves out of reviews until it moves, and the review takes over the notification when it comes. - *Notify from*, in a camera's or zone's new *Advanced* settings, can be set to *Reviews only*, as the Frigate blueprint does, to switch off this behaviour.
-  - See [Objects Not Yet Reviewed](how_it_works.md#objects-not-yet-reviewed)
+  - See [Objects Not Yet Reviewed](usage/how_it_works.md#objects-not-yet-reviewed)
 - **Late GenAI**
   - Frigate's GenAI summaries and descriptions come a minute or two after what they describe has ended, and now and then more, which can read as though it's happening now. Once they're late enough, they start with how long ago, such as *Ended 3 minutes ago*
-  - Late ones can be given a priority of their own, or not sent, and Supernotify scenarios, so whether a late one is heard can depend on who's home or the alarm. See [When GenAI Is Late](genai.md#when-genai-is-late)
+  - Late ones can be given a priority of their own, or not sent, and Supernotify scenarios, so whether a late one is heard can depend on who's home or the alarm. See [When GenAI Is Late](usage/genai.md#when-genai-is-late)
 
 # 1.0.1
 ## 🐞 Fixes
@@ -70,7 +70,7 @@ Features from `anpr2mqtt` are now brought directly into this plugin, so classify
   - `reset_sightings` - clear the sightings data for one, or all objects
 - **New Mobile Notification Actions**
   - A *Known vehicle* button on a notification of an unknown plate, with a description typed on the phone
-- **Image processing** integrations, such as *OpenALPR*, as a source of their own, each plate or face they find in their own camera's images notified, by Home Assistant's `found_plate` and `detect_face` events, found and set up by itself by its device class. See [Image Processing](./image_processing.md)
+- **Image processing** integrations, such as *OpenALPR*, as a source of their own, each plate or face they find in their own camera's images notified, by Home Assistant's `found_plate` and `detect_face` events, found and set up by itself by its device class. See [Image Processing](./usage/image_processing.md)
 - A *Last notification snapshot* camera entity, an option of any camera, for a dashboard
 - A `camera_autonotify_vehicle` event for each sighting, with OpenALPR's `plate`, `entity_id` and `confidence`, with *Fire vehicle events* on
 - For `anpr2mqtt` users
@@ -116,10 +116,10 @@ Features from `anpr2mqtt` are now brought directly into this plugin, so classify
 - With Supernotify v2.19.0 or later:
   - the animated preview goes with the camera's still image behind it, tried in turn, so in e-mail and the other deliveries Supernotify fetches the image for, a preview Frigate can't make is replaced by the still image of the event, rather than no picture
   - an image that can't be fetched at all raises a Home Assistant repair, saying which images failed and why, linking to the camera's or zone's settings to choose another *Image*
-  - Supernotify also takes the camera's live view as a last resort, which isn't the event, as [When the Image Can't Be Fetched](./how_it_works.md#when-the-image-cant-be-fetched) explains
+  - Supernotify also takes the camera's live view as a last resort, which isn't the event, as [When the Image Can't Be Fetched](./usage/how_it_works.md#when-the-image-cant-be-fetched) explains
 - Earlier versions of Supernotify are sent the image as before
 ## 📚 Documentation
-- [Migrating from Frigate Blueprint](./migrating.md) lists what's been added since, among the things the blueprint doesn't do
+- [Migrating from Frigate Blueprint](./configuration/migrating.md) lists what's been added since, among the things the blueprint doesn't do
 - The languages supported, each in its own name, at the top of the README
 
 # 0.10.0
@@ -170,7 +170,7 @@ New design docs
 - The wording of every notification, the notes on the setup screens, and the reasons a camera waits to be set up are translatable, notifications following the language set for Home Assistant
 - French, German and Italian translations
 ## 📚 Documentation
-- New [Migrating from Frigate Blueprint](https://camera-autonotify.rhizomatics.org.uk/migrating/) page, with the steps, where each input of the blueprint's latest release is now, the defaults that differ, what isn't offered yet, and what's new
+- New [Migrating from Frigate Blueprint](https://camera-autonotify.rhizomatics.org.uk/configuration/migrating/) page, with the steps, where each input of the blueprint's latest release is now, the defaults that differ, what isn't offered yet, and what's new
 - New RFCs for improved Frigate integration, and text matching for priority setting, and start on design principles
 
 # 0.7.2
@@ -193,7 +193,7 @@ New design docs
 ## 🐞 Fixes
 - A camera part way through its retries when its Frigate server stops answering starts them over once the server is back, rather than being notified as offline after fewer retries, with its time offline counted from before the server went down
 ## 📚 Documentation
-- The health check, and keeping cameras switched off on purpose quiet, moved to a [Health Check](https://camera-autonotify.rhizomatics.org.uk/health/) page of its own
+- The health check, and keeping cameras switched off on purpose quiet, moved to a [Health Check](https://camera-autonotify.rhizomatics.org.uk/usage/health/) page of its own
 - Added hints on using Supernotify's occupancy and alarm panel mode to control notification delivery, and using Auto Arm to manage alarm panels and Frigate profiles
 
 # 0.6.0

@@ -3,7 +3,7 @@ icon: material/cancel
 description: Guidance on removing Camera AutoNotify from Home Assistant
 ---
 
-### Removing Camera AutoNotify
+# Removing Camera AutoNotify
 
 1. In *Settings*, *Devices & services*, open *Camera AutoNotify* and delete *Global Settings* first, so the cameras aren't offered again, then delete each camera and zone
 2. Remove *Camera AutoNotify* in Marketplace and restart Home Assistant

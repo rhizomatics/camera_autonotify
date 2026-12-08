@@ -1,4 +1,5 @@
 ---
+icon: material/cogs
 description: Details of how notifications are sourced and sent on.
 ---
 # How It Works
@@ -19,17 +20,17 @@ What a voice assistant or speaker says, by Supernotify's spoken message, is the 
 | The review of that object comes | An update, taking the place of the object's notification, with the review's clip | Nothing |
 | Something new is seen in the review, or a new zone entered, or a face or plate recognised | An update, taking the place of the last notification for that review, silently unless *Sound only the first* is off | Nothing |
 | The review ends, with *Notify when over* on | A last update, its title ending "now ended" | Nothing |
-| Frigate describes an object in the review | An update with the description, after [rules](https://camera-autonotify.rhizomatics.org.uk/genai/#rules) | Nothing |
+| Frigate describes an object in the review | An update with the description, after [rules](genai.md#rules) | Nothing |
 | Frigate summarises the review | An update with its title and summary, at its threat level's priority | Nothing |
 
 With Supernotify, each notification:
 
 - shows the snapshot of the review, or the *Image* chosen instead, and opens the clip when tapped, played from Frigate as HLS. See [When the Image Can't Be Fetched](#when-the-image-cant-be-fetched)
-- has a *View snapshot* button, and the buttons of the [*Actions*](index.md#actions) chosen, such as *Keep clip* and *Mark reviewed*
+- has a *View snapshot* button, and the buttons of the [*Actions*](../index.md#actions) chosen, such as *Keep clip* and *Mark reviewed*
 - is grouped with the others of the same camera
 - passes the camera entity, so Supernotify's camera snooze works
 
-Rules, added under *Global Settings*, can change the priority of any notification by what it says, silence it, or apply Supernotify scenarios. See [GenAI Notifications](https://camera-autonotify.rhizomatics.org.uk/genai/#rules).
+Rules, added under *Global Settings*, can change the priority of any notification by what it says, silence it, or apply Supernotify scenarios. See [GenAI Notifications](genai.md#rules).
 
 Priority, critical alerts, sounds, who is told, snoozing, the archive and scenarios are all Supernotify's, so set them up there once rather than per camera.
 
@@ -138,4 +139,4 @@ since deleted, Frigate not answering, or the proxy switched off or its links exp
       camera's or zone's settings, to choose another *Image*. It goes once an image can be had again
 
 Camera AutoNotify already avoids the commonest case itself, showing the snapshot until the animated preview is ready,
-and always for a camera Frigate doesn't record. See *Image* in [Settings](index.md#settings).
+and always for a camera Frigate doesn't record. See *Image* in [Settings](../index.md#settings).

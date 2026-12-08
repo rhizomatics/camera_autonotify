@@ -1,4 +1,5 @@
 ---
+icon: material/creation-outline
 description: Notifications from what Frigate's generative AI says about a review, by its threat level, reports of the day or of anything suspicious every few hours, and rules to set the priority of any notification by what it says.
 ---
 # GenAI Notifications
@@ -15,7 +16,7 @@ Frigate has two GenAI features, and both are used if Frigate has them on:
 
 Nothing needs setting up in Home Assistant beyond Frigate itself. The *GenAI* section of a camera's or zone's settings appears once Frigate has either feature on for it.
 
-![Main GenAI Options for Camera](assets/screenshots/camera_genai_options.png){width=400}
+![Main GenAI Options for Camera](../assets/screenshots/camera_genai_options.png){width=400}
 
 ## Review Summaries
 

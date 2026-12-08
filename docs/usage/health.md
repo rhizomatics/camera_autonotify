@@ -1,4 +1,5 @@
 ---
+icon: material/heart-pulse
 description: Notifications when a Frigate server stops responding or a camera stops sending video, with retries before anything is said, and how to keep cameras switched off on purpose quiet.
 ---
 # Health Checks

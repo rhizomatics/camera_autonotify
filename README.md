@@ -4,7 +4,7 @@
 [![CI](https://github.com/rhizomatics/camera_autonotify/actions/workflows/ci.yml/badge.svg)](https://github.com/rhizomatics/camera_autonotify/actions/workflows/ci.yml)
 [![Github Deploy](https://github.com/rhizomatics/camera_autonotify/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/rhizomatics/camera_autonotify/actions/workflows/deploy.yml)
 
-![Logo](https://camera-autonotify.rhizomatics.org.uk/assets/images/icon.png)
+<img src="https://camera-autonotify.rhizomatics.org.uk/assets/images/icon.png" width="128" height="128" alt="Camera AutoNotify logo">
 Notifications for what your security cameras see in Home Assistant, sent through
 [Supernotify](https://supernotify.rhizomatics.org.uk), with no blueprint, automations or YAML. Supports Frigate's GenAI features, has rich licence plate functionality, and can notify when cameras are down.
 
@@ -18,11 +18,11 @@ So far there are three supported image sources to drive notifications:
 
 - [anpr2mqtt](https://anpr2mqtt.rhizomatics.org.uk) images detected on FTP or NAS "landing zones" when images uploaded by cameras, usually for ANPR/ALPR, but can be for any reason. Can also OCR into images, for example detecting `forward` or `backward` on an ANPR camera image. Images are picked up from MQTT, and some of the advanced `anpr2mqtt` features like plate tracking, DVLA lookup, known plate patterns are available now inside Camera Auto Notify.
 
-- [Home Assistant Image Processing](https://www.home-assistant.io/integrations/image_processing/) integrations, such as OpenALPR, scanning any Home Assistant camera, a Frigate one included: plates by `found_plate` events, faces by `detect_face`. See [Image Processing](./image_processing.md).
+- [Home Assistant Image Processing](https://www.home-assistant.io/integrations/image_processing/) integrations, such as OpenALPR, scanning any Home Assistant camera, a Frigate one included: plates by `found_plate` events, faces by `detect_face`. See [Image Processing](./usage/image_processing.md).
 
 Other camera integrations may follow, possibly UniFi Protect or Viseron.
 
-Whatever the source, the same set of options are available for configuring notifications, checking cameras are up, and [detecting vehicles](./vehicles.md)
+Whatever the source, the same set of options are available for configuring notifications, checking cameras are up, and [detecting vehicles](usage/vehicles.md)
 
 ## What You Need
 
@@ -75,26 +75,26 @@ Nothing needs changing for notifications to work. Each camera or zone on the int
 | Zones          | Anywhere    | Only notify when one of these zones is entered. Cameras only                         |
 | Every zone     | Off         | Only notify once every zone chosen has been entered, rather than any of them         |
 | Zones in order | Off         | Only notify when the zones chosen are entered in the order listed, such as from the gate to the door |
-| Notify when offline | On     | Notify when Frigate has no video from the camera, and again when it's back. Cameras only. See [Health Check](https://camera-autonotify.rhizomatics.org.uk/health/) |
-| Powered by     | None        | What powers the camera, such as its PoE port or smart plug, or a schedule of when it's meant to be on. It isn't notified as offline while that's off. Cameras only. See [Cameras Switched Off on Purpose](https://camera-autonotify.rhizomatics.org.uk/health/#cameras-switched-off-on-purpose) |
+| Notify when offline | On     | Notify when Frigate has no video from the camera, and again when it's back. Cameras only. See [Health Check](https://camera-autonotify.rhizomatics.org.uk/usage/health/) |
+| Powered by     | None        | What powers the camera, such as its PoE port or smart plug, or a schedule of when it's meant to be on. It isn't notified as offline while that's off. Cameras only. See [Cameras Switched Off on Purpose](https://camera-autonotify.rhizomatics.org.uk/usage/health/#cameras-switched-off-on-purpose) |
 | Time to start up | 3 minutes | How long after *Powered by* comes on before the camera is checked, for it to start up |
 
 | Section              | What it does                                                                           |
 | -------------------- | -------------------------------------------------------------------------------------- |
 | Timing               | *Cooldown*, 30 seconds, is the time after a notification before another is sent for something new, though updates of one already sent aren't held back. *Initial delay*, none, holds back the first notification for a better snapshot. *Notify when over*, off, sends one more once Frigate has finished, after *Delay when over*. *Stop updates after*, 10 minutes, ends the updates however long a review goes on. *Sound only the first*, on, has updates replace the first notification silently. *Notify recognised faces and plates*, on, sends an update when Frigate recognises a face or number plate |
-| GenAI                | Shown once Frigate has review summaries or object descriptions on for the camera. *Review summaries*, on, *Object descriptions*, on, and *Descriptions without a review*, off, choose what's used. *Lowest threat level*, 0, leaves out summaries below it, and the priority of each threat level is `medium`, `high` and `critical` to begin with. *Wait for GenAI*, 2 minutes, is how long an ended review is kept for what GenAI adds. *GenAI image*, as in *Global Settings*, where it's the animated preview to begin with, is the picture shown with what GenAI adds. See [GenAI Notifications](https://camera-autonotify.rhizomatics.org.uk/genai/) |
+| GenAI                | Shown once Frigate has review summaries or object descriptions on for the camera. *Review summaries*, on, *Object descriptions*, on, and *Descriptions without a review*, off, choose what's used. *Lowest threat level*, 0, leaves out summaries below it, and the priority of each threat level is `medium`, `high` and `critical` to begin with. *Wait for GenAI*, 2 minutes, is how long an ended review is kept for what GenAI adds. *GenAI image*, as in *Global Settings*, where it's the animated preview to begin with, is the picture shown with what GenAI adds. See [GenAI Notifications](https://camera-autonotify.rhizomatics.org.uk/usage/genai/) |
 | Image and targets    | *Image*, the snapshot with the object's bounding box drawn on, is the picture shown in each notification: the snapshot, the snapshot with the bounding box, the snapshot cropped to the object, Frigate's smaller thumbnail, or an animated GIF preview of the first 20 seconds. The preview has no bounding box or crop, and is made from the camera's recordings, so the first notification shows the snapshot with its box until Frigate has the frames for it, and a camera that doesn't record always shows it. The *View snapshot* button always shows the whole snapshot. With Supernotify, *Targets* is the same choice of entities, devices, areas, floors and labels as any Supernotify notification, *Custom targets* is for those outside Home Assistant, such as e-mail addresses or phone numbers, and *Deliveries* limits notifications to those chosen. Leave them empty for Supernotify to choose. Without Supernotify, *Targets* is a choice of notify entities, and left empty means every phone with the Home Assistant app. *Actions as Global Settings*, on, gives the camera the *Actions* of *Global Settings*. Switch it off to choose the camera's own *Actions* instead, or none |
-| Advanced             | *Notify from*, *Reviews and events*, also uses Frigate's events, the objects it tracks, to notify an object Frigate hasn't reviewed yet, as soon as it's in a zone, since Frigate leaves an object out of reviews until it has moved, so a car that stops as it comes into view can wait minutes for one. The review takes over its notification when it comes. *Reviews only* waits for the review, as the Frigate blueprint does. *Wait for a review*, 2 seconds, is how long an object waits for its review before it's notified by itself. See [Objects Not Yet Reviewed](https://camera-autonotify.rhizomatics.org.uk/how_it_works/#objects-not-yet-reviewed) |
+| Advanced             | *Notify from*, *Reviews and events*, also uses Frigate's events, the objects it tracks, to notify an object Frigate hasn't reviewed yet, as soon as it's in a zone, since Frigate leaves an object out of reviews until it has moved, so a car that stops as it comes into view can wait minutes for one. The review takes over its notification when it comes. *Reviews only* waits for the review, as the Frigate blueprint does. *Wait for a review*, 2 seconds, is how long an object waits for its review before it's notified by itself. See [Objects Not Yet Reviewed](https://camera-autonotify.rhizomatics.org.uk/usage/how_it_works/#objects-not-yet-reviewed) |
 
 ![Camera Image Options](./assets/screenshots/camera_image_options.png){width=400}
 
 ### Frigate Health Checks
 
-The integration also notifies when a Frigate server stops responding, and when a camera stops sending Frigate video, once a few retries have failed, and again when it's back. Both are on to begin with, set in the *Frigate health check* section of *Global Settings*, and each camera's *Notify when offline*. Cameras switched off on purpose, by their PoE port, a smart plug or a schedule, can be kept quiet with *Powered by*. See [Health Check](https://camera-autonotify.rhizomatics.org.uk/health/).
+The integration also notifies when a Frigate server stops responding, and when a camera stops sending Frigate video, once a few retries have failed, and again when it's back. Both are on to begin with, set in the *Frigate health check* section of *Global Settings*, and each camera's *Notify when offline*. Cameras switched off on purpose, by their PoE port, a smart plug or a schedule, can be kept quiet with *Powered by*. See [Health Check](https://camera-autonotify.rhizomatics.org.uk/usage/health/).
 
 ### Object Names
 
-*Object names*, in *Advanced - Frigate* in *Global Settings*, gives any of Frigate's objects a name of its own in every notification, such as `car` as "Vehicle", or a translation into your own language. Objects given the same name are said once, and objects not named keep Frigate's name. See [Object Names](https://camera-autonotify.rhizomatics.org.uk/migrating/#object-names).
+*Object names*, in *Advanced - Frigate* in *Global Settings*, gives any of Frigate's objects a name of its own in every notification, such as `car` as "Vehicle", or a translation into your own language. Objects given the same name are said once, and objects not named keep Frigate's name. See [Object Names](https://camera-autonotify.rhizomatics.org.uk/configuration/migrating/#object-names).
 
 ### Actions
 
@@ -102,7 +102,7 @@ With Supernotify, each notification on a phone has buttons for what Frigate can 
 
 ### GenAI Periodic Reports
 
-Where Frigate makes GenAI review summaries, a report of the day before is also sent each day, written by Frigate's GenAI from that day's reviews. It can instead be sent every few hours, and only when GenAI saw something suspicious in those hours. It needs Supernotify, and goes by e-mail, or whichever Supernotify deliveries you choose instead, such as Telegram, being too long for a phone's notification or a voice assistant. It's set in the *Frigate GenAI Periodic Report* section of *Global Settings*. Each report is written by Frigate's GenAI provider, so is subject to its charges and limits. See [Periodic Reports](https://camera-autonotify.rhizomatics.org.uk/genai/#periodic-reports).
+Where Frigate makes GenAI review summaries, a report of the day before is also sent each day, written by Frigate's GenAI from that day's reviews. It can instead be sent every few hours, and only when GenAI saw something suspicious in those hours. It needs Supernotify, and goes by e-mail, or whichever Supernotify deliveries you choose instead, such as Telegram, being too long for a phone's notification or a voice assistant. It's set in the *Frigate GenAI Periodic Report* section of *Global Settings*. Each report is written by Frigate's GenAI provider, so is subject to its charges and limits. See [Periodic Reports](https://camera-autonotify.rhizomatics.org.uk/usage/genai/#periodic-reports).
 
 
 ## Moving From the Frigate Blueprint
@@ -110,7 +110,7 @@ Where Frigate makes GenAI review summaries, a report of the day before is also s
 Camera AutoNotify can replace the
 [Frigate Notifications blueprint](https://github.com/SgtBatten/HA_blueprints/tree/main/Frigate_Camera_Notifications) for review notifications. Every camera is set up for you, so there's nothing to copy across camera by camera, though any filters changed from the blueprint's defaults need setting again, and some of its defaults differ here. Disable the blueprint's automations once the cameras are set up, or you'll be told twice.
 
-See [Migrating from Frigate Blueprint](https://camera-autonotify.rhizomatics.org.uk/migrating/) for the steps, where each blueprint input is now, the defaults that differ, what isn't offered yet, and what's new.
+See [Migrating from Frigate Blueprint](https://camera-autonotify.rhizomatics.org.uk/configuration/migrating/) for the steps, where each blueprint input is now, the defaults that differ, what isn't offered yet, and what's new.
 
 ## Other Notification Tools
 

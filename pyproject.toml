@@ -41,7 +41,8 @@ docs=[
     "mkdocs-material-extensions",
     "mkdocs-homepage-copier",
     "mkdocs-llmstxt>=0.5.0",
-    "bs4" # llmsgen doc hook
+    "bs4", # llmsgen doc hook
+    "mkdocs-redirects>=1.2.3,<2.0.0",
 ]
 
 

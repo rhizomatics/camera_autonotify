@@ -57,7 +57,7 @@ rules:
 
   docs-actions:
     status: done
-    comment: docs/vehicles.md, How it Works, Actions.
+    comment: docs/usage/vehicles.md, How it Works, Actions.
 
   docs-conditions:
     status: exempt
@@ -196,7 +196,7 @@ rules:
   docs-examples:
     status: exempt
     comment: |
-      Needs no automations; notifications are sent with no YAML. docs/migrating.md maps each
+      Needs no automations; notifications are sent with no YAML. docs/configuration/migrating.md maps each
       blueprint input to where it is now.
 
   docs-known-limitations:

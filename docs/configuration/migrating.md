@@ -1,4 +1,5 @@
 ---
+icon: material/swap-horizontal
 description: How to move from the Frigate Notifications blueprint to Camera AutoNotify, where each blueprint input is now, the defaults that differ, what isn't offered yet, and what's new.
 ---
 # Migrating from Frigate Blueprint
@@ -50,11 +51,11 @@ and deliveries in Supernotify itself, once, for every camera.
 | `group`, `tag` | Set by camera and by review, nothing to set |
 | `attachment` | *Image*, under *Image and targets*: the snapshot, the snapshot with its bounding box, the snapshot cropped to the object, the thumbnail, or an animated GIF preview, which has no bounding box or crop, and shows the snapshot until it's ready |
 | `attachment_2` | The same *Image* for the first notification and its updates, and *GenAI image* for what GenAI adds, the animated preview to begin with |
-| `video`, `ios_live_view` | Not attached, see [Video on iPhones](how_it_works.md#video-on-iphones). Tapping the notification plays the clip |
-| `tap_action`, `button_1` to `button_3` | Tap for the clip, a *View snapshot* button, and the buttons of *Actions*, such as *Keep clip* and *Mark reviewed*. See [Actions](index.md#actions) |
+| `video`, `ios_live_view` | Not attached, see [Video on iPhones](../usage/how_it_works.md#video-on-iphones). Tapping the notification plays the clip |
+| `tap_action`, `button_1` to `button_3` | Tap for the clip, a *View snapshot* button, and the buttons of *Actions*, such as *Keep clip* and *Mark reviewed*. See [Actions](../index.md#actions) |
 | `button_3` silence, `silence_timer` | Supernotify's camera snooze |
 | `title`, `message`, `subtitle` | Fixed wording, not editable, translated into Home Assistant's language where there's a translation |
-| `genai_notification_title` | Frigate's own title for a GenAI review summary, with no prefix, since the threat level sets the notification's priority instead. See [GenAI Notifications](genai.md) |
+| `genai_notification_title` | Frigate's own title for a GenAI review summary, with no prefix, since the threat level sets the notification's priority instead. See [GenAI Notifications](../usage/genai.md) |
 | `color`, `icon`, `sticky`, `channel`, `android_auto` | Supernotify's mobile push delivery, where it has them |
 | `presence_filter`, `state_filter`, `disable_times`, `master_condition`, `custom_filter` | Not offered yet. Supernotify's scenarios and snoozing cover some of these |
 | `loiter_timer` | Not needed, since the blueprint no longer uses it for reviews |
@@ -96,7 +97,7 @@ The rest of the wording, such as "detected at", is translated into the language 
   [scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/) cover most of what these were
   used for, such as more urgent notifications when everyone's out or the alarm is set, and its snoozing covers
   quiet times
-- Editable title and message. The wording is fixed, though [rules](genai.md#rules) can change a notification's priority, silence it, or apply scenarios by what it says
+- Editable title and message. The wording is fixed, though [rules](../usage/genai.md#rules) can change a notification's priority, silence it, or apply scenarios by what it says
 - Custom actions run with each notification
 - Video attached to the notification, and iOS live view. The clip plays when the notification is tapped instead
 - Telegram and TV notifications of the integration's own, though both are built into Supernotify, so can be easily switched on
@@ -107,25 +108,25 @@ The rest of the wording, such as "detected at", is translated into the language 
 Things AutoNotify does that the blueprint doesn't:
 
 - **Cameras set up by themselves**, including any added to Frigate later, with no automation per camera
-- **Zones of their own**, each notifying for reviews from any camera it's on. See [Zones](index.md#zones)
+- **Zones of their own**, each notifying for reviews from any camera it's on. See [Zones](../index.md#zones)
 - **Nothing late for want of a review**: a car that stops as it comes into view, which Frigate doesn't review until
-  it moves, is notified as soon as it's in a zone. See [Objects Not Yet Reviewed](how_it_works.md#objects-not-yet-reviewed)
-- **GenAI review summaries and object descriptions**, each updating the review's notification, with the priority set by the threat level Frigate's GenAI gives. See [GenAI Notifications](genai.md)
+  it moves, is notified as soon as it's in a zone. See [Objects Not Yet Reviewed](../usage/how_it_works.md#objects-not-yet-reviewed)
+- **GenAI review summaries and object descriptions**, each updating the review's notification, with the priority set by the threat level Frigate's GenAI gives. See [GenAI Notifications](../usage/genai.md)
 - **Rules** on what any notification says, to raise its priority, silence it, or apply Supernotify scenarios
 - **LPR** for vehicle recognition, and prioritizing notifications based on known vehicles
 - **Buttons for what Frigate can do**: *Keep clip* from Frigate's retention, *Mark reviewed* in Frigate,
   *Submit to Frigate+* the snapshot, or *Export recording*, each offered only where Frigate can do it, and chosen
-  for every camera or each one. See [Actions](index.md#actions)
+  for every camera or each one. See [Actions](../index.md#actions)
 - **What Frigate knows, beyond the review**, said under the headline: the speed through a speed zone, a plate read
   that Frigate doesn't know, a delivery company's logo, a face seen but not recognised, a car that has stopped, or a
-  gate left open. See [What Frigate Knows](how_it_works.md#what-frigate-knows)
+  gate left open. See [What Frigate Knows](../usage/how_it_works.md#what-frigate-knows)
 - **More images**: the snapshot with the object's box, to begin with, or cropped to it, or Frigate's animated preview
   of the event, the same GIF Frigate's own review shows, which is also the image of what GenAI adds, to begin with,
   since it's what GenAI looked at. Where Frigate can't make the preview, the still image is shown instead, and with
   Supernotify v2.19.0 or later, an image that can't be fetched at all raises a Home Assistant repair linking to the
-  camera's settings. See [When the Image Can't Be Fetched](how_it_works.md#when-the-image-cant-be-fetched)
-- **Periodic GenAI reports**, of the day, or of anything suspicious every few hours, by e-mail or another delivery, asked for again when Frigate fails to write one, and its failure notified, with why and where to look. See [Periodic Reports](genai.md#periodic-reports)
-- **Health checks**, telling you when a Frigate server stops responding, or a camera stops sending video, and when it's back, with cameras switched off on purpose kept quiet. See [Health Check](health.md)
+  camera's settings. See [When the Image Can't Be Fetched](../usage/how_it_works.md#when-the-image-cant-be-fetched)
+- **Periodic GenAI reports**, of the day, or of anything suspicious every few hours, by e-mail or another delivery, asked for again when Frigate fails to write one, and its failure notified, with why and where to look. See [Periodic Reports](../usage/genai.md#periodic-reports)
+- **Health checks**, telling you when a Frigate server stops responding, or a camera stops sending video, and when it's back, with cameras switched off on purpose kept quiet. See [Health Check](../usage/health.md)
 - **Supernotify** for every notification
   - priority, critical alerts and sounds set once for every camera
   - delivery by phone, e-mail, chime, speaker or anything else it has

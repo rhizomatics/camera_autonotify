@@ -1,6 +1,6 @@
- ---
- icon: material/road-variant
- description: Future plans and ideas for Camera Autonotify
+---
+icon: material/road-variant
+description: Future plans and ideas for Camera Autonotify
 ---
 
 # Roadmap
@@ -23,7 +23,7 @@ See [RFCs](../developer/rfcs/index.md)
     - Supernotify changes: every transport that can show rich HTML, not just e-mail, honouring `message_html`, and its HTML templates extended beyond e-mail
     - Not Frigate's `preview.mp4` for the report's hours (Frigate integration v5.15.7 preview proxy): it needs a Home Assistant login, is per camera, and Frigate only uses the first hourly preview file of the range
 - Say in the docs that Frigate behind an authenticating reverse proxy (Basic or Bearer, Frigate integration v5.15.7 on) works, once tested, since the health check uses the Frigate integration's own client
-- Minor items left over from [RFC 0004](rfcs/rfc0004_richer_frigate.md) - smaller than its scope, and not moved to another RFC:
+- Minor items left over from [RFC 0004](../developer/rfcs/rfc0004_richer_frigate.md) - smaller than its scope, and not moved to another RFC:
     - GenAI review summaries carry `observations`, a list of short sentences, and a `confidence`, neither used. `observations` could make a better message than `shortSummary` for a long review, and `confidence` could quieten a summary GenAI wasn't sure of
     - A floor on Frigate's detection confidence, the tracked object's `top_score`, below which a review isn't notified, or is quieter
     - Pass RFC 0004's facts on to Supernotify as data, in Camera AutoNotify's own schema, once Supernotify has a field that isn't passed on to transports (as `source`, Supernotify #293)

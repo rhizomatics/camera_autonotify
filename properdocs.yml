@@ -1,6 +1,6 @@
 site_name: Camera AutoNotify for Home Assistant
 site_url: https://camera-autonotify.rhizomatics.org.uk
-site_description: Automatic camera notifications through Supernotify, starting with Frigate, with no blueprint or YAML
+site_description: Automatic camera notifications through Supernotify, with Frigate, ANPR2MQTT and others, with no blueprint or YAML
 
 repo_name: rhizomatics/camera_autonotify
 repo_url: https://github.com/rhizomatics/camera_autonotify
@@ -46,6 +46,15 @@ plugins:
   # no optimize plugin: PNGs are compressed as they're committed, by the optimize-png hook, so the build needs no pngquant
   - meta-descriptions
   - tags
+  # pages moved into usage/ and configuration/, for links from outside the site
+  - redirects:
+      redirect_maps:
+        genai.md: usage/genai.md
+        health.md: usage/health.md
+        how_it_works.md: usage/how_it_works.md
+        image_processing.md: usage/image_processing.md
+        vehicles.md: usage/vehicles.md
+        migrating.md: configuration/migrating.md
   - htmlproofer:
       skip_downloads: True
   - mkdocs-homepage-copier:
@@ -59,17 +68,27 @@ plugins:
       markdown_description: >-
         Camera AutoNotify is a Home Assistant custom integration (installed via Marketplace) that
         sends notifications for what security cameras see through Supernotify, with no
-        blueprint, automations or YAML. It starts with Frigate review events, and cameras are
-        discovered and added automatically, each with the same filters as the Frigate
-        notifications blueprint.
+        blueprint, automations or YAML. Its sources are Frigate reviews, anpr2mqtt and Home
+        Assistant image processing integrations such as OpenALPR, each discovered and added
+        automatically. Frigate cameras have the same filters as the Frigate notifications
+        blueprint, and licence plates can be looked up, categorised and tracked.
       full_output: llms-full.txt
       sections:
         Start here:
-          - index.md: What it does, requirements, installation, settings, what gets sent, known limits and issues
-          - genai.md: Notifications from Frigate's GenAI review summaries and object descriptions, summaries of the day or of anything suspicious, and rules on any notification's message
-          - health.md: Notifications when a Frigate server stops responding or a camera stops sending video, retries, and cameras switched off on purpose
-          - migrating.md: Moving from the Frigate Notifications blueprint, where each blueprint input is now, defaults that differ, object names, what isn't offered yet and what's new
+          - index.md: What it does, requirements, installation, settings, health checks, object names, actions and periodic reports in brief
+        Usage:
+          - usage/how_it_works.md: What gets sent when, objects not yet reviewed, what Frigate knows, who's home and the alarm, video on iPhones, and when the image can't be fetched
+          - usage/genai.md: Notifications from Frigate's GenAI review summaries and object descriptions, when GenAI is late, summaries of the day or of anything suspicious, and rules on any notification's message
+          - usage/health.md: Notifications when a Frigate server stops responding or a camera stops sending video, retries, and cameras switched off on purpose
+          - usage/vehicles.md: Licence plates from Frigate, anpr2mqtt or image processing, DVLA lookup, categories, corrections, plate actions, anpr2mqtt's other events, and privacy
+          - usage/image_processing.md: Home Assistant image processing integrations, such as OpenALPR, as a source of plate and face notifications
+        Configuration:
+          - configuration/migrating.md: Moving from the Frigate Notifications blueprint, where each blueprint input is now, defaults that differ, object names, what isn't offered yet and what's new
+        Help:
+          - help/troubleshooting.md: Repair issues, debug logging, a guide to common problems, and known limitations
+          - help/removal.md: Removing the integration
         Optional:
+          - help/roadmap.md: Planned changes and wish list, for whether something not supported yet is coming
           - changelog.md: Release history
         # developer pages left out - coverage reports are no use to an agent
   - minify:

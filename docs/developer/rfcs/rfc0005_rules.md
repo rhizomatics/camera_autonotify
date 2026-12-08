@@ -53,7 +53,7 @@ hold for every source, so rules that use it belong where it is, by the [design p
 | Where | Matches | Can do | Applies to |
 |-------|---------|--------|------------|
 | Supernotify scenario conditions | Any Home Assistant condition, so a template with a regular expression on `notification_message` or `notification_title` | Priority, deliveries, and anything else a scenario changes | Every notification, from any source |
-| Camera AutoNotify [rules](https://camera-autonotify.rhizomatics.org.uk/genai/#rules) | The message, or the headline when there's nothing more, by starts with, contains or regular expression, ignoring case | Priority, silence, remove the text matched, apply scenarios | Camera AutoNotify's own notifications only |
+| Camera AutoNotify [rules](../../usage/genai.md#rules) | The message, or the headline when there's nothing more, by starts with, contains or regular expression, ignoring case | Priority, silence, remove the text matched, apply scenarios | Camera AutoNotify's own notifications only |
 
 ### What's awkward
 

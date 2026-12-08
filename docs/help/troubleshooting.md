@@ -29,9 +29,9 @@ logger:
 | Nothing is notified | Frigate's MQTT on the same broker as Home Assistant's. The camera's *Severity*, *Objects* and *Zones*, which only alerts pass to begin with. Without Supernotify, a warning in the log, *Nothing to notify*, means there are no targets and no phones with the app |
 | A camera stays *Retrying setup* | Frigate's integration not set up yet, or MQTT not connected, each said in its status |
 | A repair, *The source of … has gone* | Its Frigate server, or anpr2mqtt's entity for it, has been removed. Remove the entry, or set the source up again |
-| A notification with no picture | The Frigate integration's *notification proxy* switched off or expired, warned of in Global Settings, or Home Assistant's external URL not set. See [When the Image Can't Be Fetched](https://camera-autonotify.rhizomatics.org.uk/how_it_works/#when-the-image-cant-be-fetched) |
+| A notification with no picture | The Frigate integration's *notification proxy* switched off or expired, warned of in Global Settings, or Home Assistant's external URL not set. See [When the Image Can't Be Fetched](../usage/how_it_works.md#when-the-image-cant-be-fetched) |
 | Frigate's own entities unavailable | Frigate's retained `online` on `frigate/available` missing from the MQTT broker, such as after it restarts with retained messages kept only in memory. Restart Frigate to publish it again |
-| Late, or no, GenAI summaries | See [When GenAI Is Late](https://camera-autonotify.rhizomatics.org.uk/genai/#when-genai-is-late) |
+| Late, or no, GenAI summaries | See [When GenAI Is Late](../usage/genai.md#when-genai-is-late) |
 
 
 ## Known Limitations

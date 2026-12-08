@@ -6,7 +6,7 @@
 ## Summary
 
 A periodic check of Frigate's config and logs, and of how Camera AutoNotify is set up against them, written up by an AI Task entity the user chooses, and sent by e-mail through Supernotify, like the
-[periodic GenAI report](https://camera-autonotify.rhizomatics.org.uk/genai/#periodic-reports). Off to begin with.
+[periodic GenAI report](../../usage/genai.md#periodic-reports). Off to begin with.
 The user can choose to hear nothing when there's nothing wrong.
 
 ## Motivation
