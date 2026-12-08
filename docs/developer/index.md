@@ -1,15 +1,5 @@
 # Development
 
-
-## Running Locally
-
-```shell
-uv sync
-uv run pytest
-uv run ruff check --fix && uv run ruff format
-uv run mypy custom_components/camera_autonotify
-```
-
 ## Design
 
 See the [implementation plan](https://github.com/rhizomatics/camera_autonotify/blob/main/docs/developer/rfcs/rfc0001_initiation.md). This component is an implementation of
