@@ -2,7 +2,9 @@
 icon: material/creation-outline
 description: Notifications from what Frigate's generative AI says about a review, by its threat level, reports of the day or of anything suspicious every few hours, and rules to set the priority of any notification by what it says.
 ---
-# GenAI Notifications
+# Frigate GenAI
+
+## Notifications
 
 Frigate can have a generative AI model look at what its cameras saw. Camera AutoNotify uses what comes back to update the review's notification, so the phone ends up with a short account of what happened rather than only
 "Person detected".
@@ -114,19 +116,18 @@ quiet_when_late:
 
 See Supernotify's [Scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/).
 
-## Periodic Reports
+### Periodic Reports
 
-Frigate's GenAI can also write a report of everything its cameras saw over a period, from the reviews in it, as the
-`frigate.review_summarize` action does. Camera AutoNotify sends one once a day to begin with, a little after
-midnight, of the day before, titled such as "Frigate report for Tuesday 10 November". It can instead be sent every
-few hours, and kept for when something in those hours was worth worrying about, as a regular check for suspicious
-activity. The Frigate server's name is in the title too when there's more than one.
+Where Frigate makes GenAI review summaries, a periodic report can be generated, written by Frigate's GenAI from reviews in that period, which could be a day, or every few hours, and only when GenAI saw something suspicious in those hours. Frigate needs to be 0.17 or later.
+
+It needs Supernotify, and goes by e-mail, or whichever Supernotify deliveries you choose instead, such as Telegram, being too long for a phone's notification or a voice assistant. Set it in the *Frigate GenAI Periodic Report* section of *Global Settings*. Each report is written by Frigate's GenAI provider, so is subject to its charges and limits.
+
+This is the same report as available from the `frigate.review_summarize` action. Camera AutoNotify sends one once a day to begin with, a little after midnight, of the day before, titled such as "Frigate report for Tuesday 10 November". The Frigate server's name is in the title too when there's more than one.
 
 A report is too long for a phone's notification or a voice assistant, so it needs
-[Supernotify](https://supernotify.rhizomatics.org.uk), and goes by e-mail unless you choose otherwise. Without
-Supernotify it isn't sent, and its section of *Global Settings* only says Supernotify is needed to switch it on.
+[Supernotify](https://supernotify.rhizomatics.org.uk), and goes by e-mail unless you choose otherwise. Without Supernotify it isn't sent, and its section of *Global Settings* only says Supernotify is needed to switch it on.
 
-It's in the *Frigate GenAI* section of *Global Settings*:
+Find it in the *Frigate GenAI* section of *Global Settings*:
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
@@ -137,68 +138,42 @@ It's in the *Frigate GenAI* section of *Global Settings*:
 | Retries | 3 | How many more times Frigate is asked for a report it failed to write, a quarter of an hour apart |
 | Deliveries | Supernotify's e-mail delivery | Choose others to send it by instead, such as Telegram. Left empty, it goes by Supernotify's e-mail delivery, the one called `email` if there's more than one, such as one for HTML too, so it's only sent once, and isn't sent at all if Supernotify has none, which Global Settings warns of when saved |
 
-Frigate is asked for the report every time it's due, whatever reviews came over MQTT. Whether it's then sent, with
-*Only when there's a concern* on, is read from the threat level and other concerns Frigate's GenAI already gave each
-review in those hours, counting a review that began before them and went on into them, as Frigate's report does, but
-not one still going on. When nothing in those hours was of concern, Frigate writes no report, and with *Only when
-there's a concern* off, a single line saying so is sent instead, in Home Assistant's language. Each report goes at
-`medium` priority, and rules apply to it as to
-any other notification. Frigate needs to be 0.17 or later.
+Frigate is asked for the report every time it's due, whatever reviews came over MQTT. Whether it's then sent, with *Only when there's a concern* on, is read from the threat level and other concerns Frigate's GenAI already gave each review in those hours, counting a review that began before them and went on into them, as Frigate's report does, but not one still going on. When nothing in those hours was of concern, Frigate writes no report, and with *Only when there's a concern* off, a single line saying so is sent instead, in Home Assistant's language. Each report goes at `medium` priority, and rules apply to it as to
+any other notification.
 
-When Frigate fails to write a report, by an error or by answering without one, it's asked again a quarter of an hour
-later, as many times as *Retries* is set to. If it still fails, a notification takes the report's place, by the same
-deliveries, and is sent even with *Only when there's a concern* on, since a missing report can't say there was nothing
-to worry about. It says why as far as can be told, such as Frigate taking more than the 60 seconds the Frigate
-integration waits for it, or answering with an error, and links to Home Assistant's logs, the Frigate integration's
-page, to download its diagnostics, and Frigate's own [GenAI troubleshooting](https://docs.frigate.video/configuration/genai/genai_config#how-do-i-debug-genai-issues).
+When Frigate fails to write a report, by an error or by answering without one, it's asked again a quarter of an hour later, as many times as *Retries* is set to. If it still fails, a notification takes the report's place, by the same deliveries, and is sent even with *Only when there's a concern* on, since a missing report can't say there was nothing
+to worry about. It says why as far as can be told, such as Frigate taking more than the 60 seconds the Frigate integration waits for it, or answering with an error, and links to Home Assistant's logs, the Frigate integration's page, to download its diagnostics, and Frigate's own [GenAI troubleshooting](https://docs.frigate.video/configuration/genai/genai_config#how-do-i-debug-genai-issues).
 Frigate's own logs usually say most, since that's where its GenAI provider's errors go.
 
 ### Two Ways to Use It
 
-**A daily account, always sent.** Leave *How often* at once a day and *Only when there's a concern* off, and choose
-an e-mail delivery. Every morning there's a report of the day before, worrying or not, to read when convenient.
-Choose a later *Starting at* to have it arrive later in the morning, such as 08:30, and each report then covers
-08:00 to 08:00.
+**A daily account, always sent.** Leave *How often* at once a day and *Only when there's a concern* off, and choose an e-mail delivery. Every morning there's a report of the day before, worrying or not, to read when convenient.
+Choose a later *Starting at* to have it arrive later in the morning, such as 08:30, and each report then covers 08:00 to 08:00.
 
 | How often | Starting at | Only when there's a concern | Deliveries |
 |-----------|-------------|-----------------------------|------------|
 | Once a day | 00:05 | Off | `email` |
 
-**A regular check that only speaks up when needed.** Set *How often* to every 4 hours, say, and switch on *Only when
-there's a concern*, with a delivery that's seen sooner than e-mail, such as Telegram. Most of the time nothing is
-sent, and when something suspicious was seen, the report puts it in the context of everything else in those hours,
-such as a delivery van on another camera at the same time.
+**A regular check that only speaks up when needed.** Set *How often* to every 4 hours, say, and switch on *Only when there's a concern*, with a delivery that's seen sooner than e-mail, such as Telegram. Most of the time nothing is sent, and when something suspicious was seen, the report puts it in the context of everything else in those hours, such as a delivery van on another camera at the same time.
 
 | How often | Starting at | Only when there's a concern | Deliveries |
 |-----------|-------------|-----------------------------|------------|
 | Every 4 hours | 00:05 | On | `telegram` |
 
-Only one of these can be set at a time. The review's own notification already says when GenAI finds something
-suspicious as it happens, so the regular check suits keeping a record that's easier to read, or being told by a
-delivery the review notifications don't go to.
+Only one of these can be set at a time. The review's own notification already says when GenAI finds something suspicious as it happens, so the regular check suits keeping a record that's easier to read, or being told by a delivery the review notifications don't go to.
 
 !!! tip "Keeping the reports in a file"
-    To keep each report on Home Assistant's file system, as well as or instead of e-mailing it, set up the
-    [File](https://www.home-assistant.io/integrations/file/#notifications) integration's notifications, which give a
-    notify entity that adds each message to a file. Supernotify supports notify entities directly, so make a delivery
-    for it, and choose that delivery in *Deliveries*, with the e-mail delivery too if both are wanted.
+    To keep each report on Home Assistant's file system, as well as or instead of e-mailing it, set up the [File](https://www.home-assistant.io/integrations/file/#notifications) integration's notifications, which give a notify entity that adds each message to a file. Supernotify supports notify entities directly, so make a delivery for it, and choose that delivery in *Deliveries*, with the e-mail delivery too if both are wanted.
 
 !!! note "Your GenAI provider"
-    Every report is written by the GenAI provider Frigate is set up with, as each review's own summary is, so it's
-    subject to whatever that provider charges or limits, and a report every hour or two asks for more of them than
-    one a day. See Frigate's [GenAI configuration](https://docs.frigate.video/configuration/genai/genai_config) and [review summaries](https://docs.frigate.video/configuration/genai/genai_review). A report Frigate can't
-    write is logged as a warning, and nothing is sent. If reports are missing, see Frigate's
-    [How do I debug GenAI issues?](https://docs.frigate.video/configuration/genai/genai_config#how-do-i-debug-genai-issues).
+    Every report is written by the GenAI provider Frigate is set up with, as each review's own summary is, so it's subject to whatever that provider charges or limits, and a report every hour or two asks for more of them than one a day. See Frigate's [GenAI configuration](https://docs.frigate.video/configuration/genai/genai_config) and [review summaries](https://docs.frigate.video/configuration/genai/genai_review). A report Frigate can't write is logged as a warning, and nothing is sent. If reports are missing, see Frigate's [How do I debug GenAI issues?](https://docs.frigate.video/configuration/genai/genai_config#how-do-i-debug-genai-issues).
 
 !!! tip "Reports in your own language"
-    Frigate writes its summaries in English unless its `review.genai.preferred_language` is set, such as to
-    `Spanish`, which applies both to each review's summary and to these reports of the hours before. See Frigate's
-    [Preferred Language](https://docs.frigate.video/configuration/genai/genai_review/#preferred-language).
+    Frigate writes its summaries in English unless its `review.genai.preferred_language` is set, such as to `Spanish`, which applies both to each review's summary and to these reports of the hours before. See Frigate's [Preferred Language](https://docs.frigate.video/configuration/genai/genai_review/#preferred-language).
 
 ### Moving From an Automation
 
-An automation that calls `frigate.review_summarize` each night and sends what it answers can be switched off once
-the report is set up, with its deliveries chosen, or the report will be sent twice.
+An automation that calls `frigate.review_summarize` each night and sends what it answers can be switched off once the report is set up, with its deliveries chosen, or the report will be sent twice.
 
 ## Rules
 

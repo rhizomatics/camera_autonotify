@@ -44,6 +44,8 @@ logger:
 - Links use Home Assistant's external URL, or its internal one if there's none, so away from home a phone only shows the snapshot where the external URL is reachable, such as through Home Assistant Cloud
 - Without Supernotify, only the first notification of each review is sent, with no image, since there's nothing an update could take the place of
 - Reviews are followed in memory, so one under way when Home Assistant restarts is treated as new if Frigate updates it afterwards
+- At least v2.17.1 of Supernotify is required to announce camera notifications properly on Alexa
+- At least v2.19.0 of Supernotify is required to send the still image as a fallback when the animated preview can't be had, in e-mail and other deliveries Supernotify fetches the image for, and raises a repair, linking to the camera's settings, when no image can be had at all
 
 ### Python and Home Assistant Compatibility
 

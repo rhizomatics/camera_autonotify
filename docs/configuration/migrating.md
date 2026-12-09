@@ -52,7 +52,7 @@ and deliveries in Supernotify itself, once, for every camera.
 | `attachment` | *Image*, under *Image and targets*: the snapshot, the snapshot with its bounding box, the snapshot cropped to the object, the thumbnail, or an animated GIF preview, which has no bounding box or crop, and shows the snapshot until it's ready |
 | `attachment_2` | The same *Image* for the first notification and its updates, and *GenAI image* for what GenAI adds, the animated preview to begin with |
 | `video`, `ios_live_view` | Not attached, see [Video on iPhones](../usage/how_it_works.md#video-on-iphones). Tapping the notification plays the clip |
-| `tap_action`, `button_1` to `button_3` | Tap for the clip, a *View snapshot* button, and the buttons of *Actions*, such as *Keep clip* and *Mark reviewed*. See [Actions](../index.md#actions) |
+| `tap_action`, `button_1` to `button_3` | Tap for the clip, a *View snapshot* button, and the buttons of *Actions*, such as *Keep clip* and *Mark reviewed*. See [Actions](../usage/mobile_notifications.md#actions) |
 | `button_3` silence, `silence_timer` | Supernotify's camera snooze |
 | `title`, `message`, `subtitle` | Fixed wording, not editable, translated into Home Assistant's language where there's a translation |
 | `genai_notification_title` | Frigate's own title for a GenAI review summary, with no prefix, since the threat level sets the notification's priority instead. See [GenAI Notifications](../usage/genai.md) |
@@ -108,7 +108,7 @@ The rest of the wording, such as "detected at", is translated into the language 
 Things AutoNotify does that the blueprint doesn't:
 
 - **Cameras set up by themselves**, including any added to Frigate later, with no automation per camera
-- **Zones of their own**, each notifying for reviews from any camera it's on. See [Zones](../index.md#zones)
+- **Zones of their own**, each notifying for reviews from any camera it's on. See [Zones](../configuration/settings.md#zones)
 - **Nothing late for want of a review**: a car that stops as it comes into view, which Frigate doesn't review until
   it moves, is notified as soon as it's in a zone. See [Objects Not Yet Reviewed](../usage/how_it_works.md#objects-not-yet-reviewed)
 - **GenAI review summaries and object descriptions**, each updating the review's notification, with the priority set by the threat level Frigate's GenAI gives. See [GenAI Notifications](../usage/genai.md)
@@ -116,7 +116,7 @@ Things AutoNotify does that the blueprint doesn't:
 - **LPR** for vehicle recognition, and prioritizing notifications based on known vehicles
 - **Buttons for what Frigate can do**: *Keep clip* from Frigate's retention, *Mark reviewed* in Frigate,
   *Submit to Frigate+* the snapshot, or *Export recording*, each offered only where Frigate can do it, and chosen
-  for every camera or each one. See [Actions](../index.md#actions)
+  for every camera or each one. See [Actions](../usage/mobile_notifications.md#actions)
 - **What Frigate knows, beyond the review**, said under the headline: the speed through a speed zone, a plate read
   that Frigate doesn't know, a delivery company's logo, a face seen but not recognised, a car that has stopped, or a
   gate left open. See [What Frigate Knows](../usage/how_it_works.md#what-frigate-knows)

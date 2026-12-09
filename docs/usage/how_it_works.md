@@ -26,7 +26,7 @@ What a voice assistant or speaker says, by Supernotify's spoken message, is the 
 With Supernotify, each notification:
 
 - shows the snapshot of the review, or the *Image* chosen instead, and opens the clip when tapped, played from Frigate as HLS. See [When the Image Can't Be Fetched](#when-the-image-cant-be-fetched)
-- has a *View snapshot* button, and the buttons of the [*Actions*](../index.md#actions) chosen, such as *Keep clip* and *Mark reviewed*
+- has a *View snapshot* button, and the buttons of the [*Actions*](../usage/mobile_notifications.md#actions) chosen, such as *Keep clip* and *Mark reviewed*
 - is grouped with the others of the same camera
 - passes the camera entity, so Supernotify's camera snooze works
 
@@ -138,5 +138,4 @@ since deleted, Frigate not answering, or the proxy switched off or its links exp
     - and Supernotify raises a Home Assistant repair, saying which images failed and why, with a link to the
       camera's or zone's settings, to choose another *Image*. It goes once an image can be had again
 
-Camera AutoNotify already avoids the commonest case itself, showing the snapshot until the animated preview is ready,
-and always for a camera Frigate doesn't record. See *Image* in [Settings](../index.md#settings).
+Camera AutoNotify already avoids the commonest case itself, showing the snapshot until the animated preview is ready, and always for a camera Frigate doesn't record. See *Image* in [Settings](../configuration/settings.md).
