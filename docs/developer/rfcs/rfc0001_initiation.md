@@ -237,7 +237,7 @@ at its default isn't stored.
   - collapsed *Notify* section: `target`, `custom_target` and `deliveries`. Without
     Supernotify, this section is only a notify entity select
 - Conditions such as presence, state and time aren't offered for now. They may suit the proposed quick selectors
-  ([Supernotify RFC 0007](https://supernotify.rhizomatics.org.uk/dev/developer/design/rfcs/0007-selectors/));
+  ([Supernotify RFC 0007](https://supernotify.rhizomatics.org.uk/latest/developer/rfcs/0007-selectors/));
   noted only, not planned here
 
 ### Built (2026-10-22)
