@@ -41,30 +41,16 @@ repos:
         args:
           - --quiet
         files: ^(custom_components)/.+\.py$
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: 'v2.4.1'
+  - repo: local
     hooks:
+      # the project's own environment, so mypy sees the Home Assistant and test packages in uv.lock
       - id: mypy
-        args:
-          - --pretty
-          - --explicit-package-bases
-          - --show-error-codes
-          - --show-error-context
+        name: mypy
+        entry: uv run --frozen mypy --pretty --explicit-package-bases --show-error-codes --show-error-context
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
         exclude: docgen/.*\.py
-        additional_dependencies:
-          - pytest-homeassistant>=2026.11.0
-          - types-python-slugify>=8.0.2.20240310
-          - voluptuous-stubs>=0.1.1
-          - pytest
-          - types-cachetools
-          - types-requests
-          - types-Pillow
-          - types-PyYAML
-          - types-aiofiles
-          - types-beautifulsoup4
-          - pytest_unordered
-          - pytest_mock
-          - pytest_httpserver
   - repo: https://github.com/astral-sh/ty-pre-commit
     rev: v0.0.110
     hooks:
