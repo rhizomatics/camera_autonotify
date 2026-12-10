@@ -5,7 +5,7 @@ tags:
   - ha-repl
   - repl
 icon: lucide/terminal
-description: Using the ha-repl developer shell to inspect a running Camerta Autonotify
+description: Using the ha-repl developer shell to inspect a running Camera Autonotify
 ---
 # Developer Shell
 
