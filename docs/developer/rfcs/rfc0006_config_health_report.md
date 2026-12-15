@@ -5,7 +5,7 @@
 
 ## Summary
 
-A periodic check of Frigate's config and logs, and of how Camera AutoNotify is set up against them, written up by an AI Task entity the user chooses, and sent by e-mail through Supernotify, like the
+A periodic check of Frigate's config and logs, and of how Camera Auto Notify is set up against them, written up by an AI Task entity the user chooses, and sent by e-mail through Supernotify, like the
 [periodic GenAI report](../../usage/genai.md#periodic-reports). Off to begin with.
 The user can choose to hear nothing when there's nothing wrong.
 
@@ -16,7 +16,7 @@ Spiking [RFC 0004](rfc0004_richer_frigate.md) on the live install turned up conf
 - an old `model.labelmap` override, from before a Frigate+ model, had turned the model's `package` class into `car`, so packages were reported as cars
 - cameras' own `objects.track` replaced the global one, leaving out the logo attributes the model offers, and on one camera `person`
 - a zone drawn in pixels for one camera's resolution made Frigate's profile manager fail to reset another camera's `detect` section on every profile change, logged as an error and nothing more
-- the Frigate integration's copy of the config stayed stale until it was reloaded, so anything reading it, Camera AutoNotify's settings included, saw the old config
+- the Frigate integration's copy of the config stayed stale until it was reloaded, so anything reading it, Camera Auto Notify's settings included, saw the old config
 - cars stopping as they came into view of the doorbell camera were left out of reviews until they moved off, a
   tyre fitter's van for 45 minutes, as [RFC 0012](rfc0012_events_first.md) found
 
@@ -33,7 +33,7 @@ pattern:
 | AI Task | None | The `ai_task` entity that writes the report, needed to switch it on |
 | How often | Once a week | Daily or weekly, from a time of day |
 | Starting at | | When it runs |
-| Review config | On | Send Frigate's config and Camera AutoNotify's settings to the model |
+| Review config | On | Send Frigate's config and Camera Auto Notify's settings to the model |
 | Review logs | 1 day | Send a digest of the logs to the model: *Off*, *1 day*, *1 week* or *All*, everything Frigate still holds since it last started |
 | Only when there's an issue | On | Nothing is sent when the check finds nothing worth saying |
 | Deliveries | Supernotify's e-mail | As the GenAI report, too long for a phone |
@@ -75,9 +75,9 @@ Two layers, so the model's work is the part only a model can do.
 - with *Review logs*, Frigate's warnings and errors from `/api/logs/frigate` and `/api/logs/go2rtc`, as a digest:
   each distinct message once, with how often and when first and last, over the period chosen
 - Frigate's stats, from the integration's coordinator
-- with *Review logs*, Home Assistant's own warnings and errors from the Frigate, MQTT and Camera AutoNotify
+- with *Review logs*, Home Assistant's own warnings and errors from the Frigate, MQTT and Camera Auto Notify
   integrations, from `system_log`
-- with *Review config*, Camera AutoNotify's settings for each camera and zone, with targets left out
+- with *Review config*, Camera Auto Notify's settings for each camera and zone, with targets left out
 - the findings of the checks in code, with each camera's `detect` and `motion` config beside check 10's, so the
   model can suggest what would get objects reviewed sooner, such as the detect area or motion masks where cars
   stop as they come into view
@@ -92,7 +92,7 @@ Nothing is changed in Frigate or Home Assistant. The report only suggests.
 
 ### Sending
 
-The issues are formatted as e-mail by Camera AutoNotify, not by the model, so its layout is stable: critical first,
+The issues are formatted as e-mail by Camera Auto Notify, not by the model, so its layout is stable: critical first,
 each with its camera and fix. With *Only when there's an issue* on, a report with no issues, or only `info`, isn't
 sent. Rules apply to it like any other notification.
 

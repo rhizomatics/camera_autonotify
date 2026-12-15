@@ -58,7 +58,7 @@ Every licence plate read, by Frigate's plate recognition (ANPR/ALPR), an image p
 [anpr2mqtt] does three things:
 
 1. **Plates from ANPR/ALPR cameras**: it listens for the images an ANPR/ALPR camera uploads by FTP, or to a NAS, and reads the plate from each, with optional OCR to read some of the camera's own analysis, like direction or speed.
-2. **Frigate's plates, enhanced**: it can listen for Frigate plate messages, and enrich them. Not needed when using Camera AutoNotify
+2. **Frigate's plates, enhanced**: it can listen for Frigate plate messages, and enrich them. Not needed when using Camera Auto Notify
 3. **Any other detection** a camera can make that results in an image sent by FTP or to a NAS, such as a face, or a line crossed
 
 - **What you need**: anpr2mqtt 1.3.0 or later, 1.4.0 for other events, with its Home Assistant devices on (`device_creation`, as it comes). Each anpr2mqtt camera is then found and offered as *Discovered*, so its setup can import from anpr2mqtt, unless *Set up without asking* is on in *Advanced - anpr2mqtt*. Frigate isn't needed

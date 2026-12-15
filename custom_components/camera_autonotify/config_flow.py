@@ -1,4 +1,4 @@
-"""Config flow for Camera AutoNotify, one config entry per camera, or zone"""
+"""Config flow for Camera Auto Notify, one config entry per camera, or zone"""
 
 from __future__ import annotations
 

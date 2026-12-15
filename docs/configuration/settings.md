@@ -1,6 +1,6 @@
 ---
 icon: material/application-settings
-description: All of the ways to tune AutoNotify if the automatic settings don't quite suit your needs
+description: All of the ways to tune Auto Notify if the automatic settings don't quite suit your needs
 ---
 # Settings
 
@@ -41,4 +41,4 @@ Frigate gives each of its zones a device too. Turn on *Find zones too* in *Advan
 
 ## The Camera's Device
 
-From Home Assistant 2026.8, each camera or zone gets a device of its own, sharing the identifiers of the device Frigate gave it, so each shows the other under *Linked devices*, and Camera AutoNotify shows as one more integration on that device. Earlier releases go without it, and notifications are the same either way.
+From Home Assistant 2026.8, each camera or zone gets a device of its own, sharing the identifiers of the device Frigate gave it, so each shows the other under *Linked devices*, and Camera Auto Notify shows as one more integration on that device. Earlier releases go without it, and notifications are the same either way.

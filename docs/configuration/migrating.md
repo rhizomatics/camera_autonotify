@@ -1,10 +1,10 @@
 ---
 icon: material/swap-horizontal
-description: How to move from the Frigate Notifications blueprint to Camera AutoNotify, where each blueprint input is now, the defaults that differ, what isn't offered yet, and what's new.
+description: How to move from the Frigate Notifications blueprint to Camera Auto Notify, where each blueprint input is now, the defaults that differ, what isn't offered yet, and what's new.
 ---
 # Migrating from Frigate Blueprint
 
-Camera AutoNotify can replace the [Frigate Notifications blueprint](https://github.com/SgtBatten/HA_blueprints/tree/main/Frigate_Camera_Notifications). There are no automations to keep up to date: every Frigate camera is found and set up by itself, with settings that work as they come, and the notifications go through [Supernotify](https://supernotify.rhizomatics.org.uk), which handles phones, sounds, emails with image attachments, spoken announcements, priority and who's told.
+Camera Auto Notify can replace the [Frigate Notifications blueprint](https://github.com/SgtBatten/HA_blueprints/tree/main/Frigate_Camera_Notifications). There are no automations to keep up to date: every Frigate camera is found and set up by itself, with settings that work as they come, and the notifications go through [Supernotify](https://supernotify.rhizomatics.org.uk), which handles phones, sounds, emails with image attachments, spoken announcements, priority and who's told.
 
 Most blueprint automations need nothing copied across at all. Only the filters and timing you changed from the blueprint's defaults need setting again, and a few of those defaults differ here, so check the [defaults that differ](#defaults-that-differ) before you start.
 
@@ -23,7 +23,7 @@ You need the same things as the blueprint, apart from the automations:
 
 1. **Write down what you changed.** For each of the blueprint's automations, open it in *Settings*,
    *Automations & scenes*, choose *Edit in YAML* from its menu, and copy the `use_blueprint` `input` section somewhere. Only the inputs listed there differ from the blueprint's defaults. One automation may cover more than one camera, so note which.
-2. **Install Camera AutoNotify** from the Home Assistant Marketplace, and restart.
+2. **Install Camera Auto Notify** from the Home Assistant Marketplace, and restart.
 3. **Add the integration** in *Settings*, *Devices & services*. Each camera is offered as *Discovered*, to add when you're ready, so you can disable the blueprint's automation for it at the same time.
 4. **Disable the blueprint's automations** once the cameras are set up, or you'll be told twice. Disable rather than delete them until you're happy, so you can go back.
 5. **Set each camera's settings** from what you wrote down, using the [table](#where-each-input-is-now) below. A camera's settings are under its entry on the integration's page. Watch the units, since the blueprint's *Timeout* is in minutes and *Stop updates after* is in seconds.
@@ -105,7 +105,7 @@ The rest of the wording, such as "detected at", is translated into the language 
 
 ## What's New
 
-Things AutoNotify does that the blueprint doesn't:
+Things Auto Notify does that the blueprint doesn't:
 
 - **Cameras set up by themselves**, including any added to Frigate later, with no automation per camera
 - **Zones of their own**, each notifying for reviews from any camera it's on. See [Zones](../configuration/settings.md#zones)
@@ -143,4 +143,4 @@ Things AutoNotify does that the blueprint doesn't:
 
 ## Going Back
 
-Delete *Global Settings* first, so the cameras aren't found and set up again, then each camera and zone, and re-enable the blueprint's automations. Camera AutoNotify adds no automations, scripts or YAML of its own, and changes nothing in Frigate, so there's nothing else to undo.
+Delete *Global Settings* first, so the cameras aren't found and set up again, then each camera and zone, and re-enable the blueprint's automations. Camera Auto Notify adds no automations, scripts or YAML of its own, and changes nothing in Frigate, so there's nothing else to undo.

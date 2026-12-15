@@ -30,7 +30,7 @@ its entities and devices, and the last populated states of `sensor.anpr_driveway
 
 On 2026-11-09 at 14:25:03, `PX19TVD` arrived at the driveway, and was reported four times:
 
-1. a Frigate review, notified by Camera AutoNotify as *Car detected at Driveway*
+1. a Frigate review, notified by Camera Auto Notify as *Car detected at Driveway*
 2. Frigate's own licence plate recognition (ANPR/ALPR), which knows the car as `joe_pickup`, updating the review with a sub
    label
 3. anpr2mqtt, `source: filesystem`, from the Hikvision camera's FTP upload, at `14:25:03.000`
@@ -68,7 +68,7 @@ live install, not a theoretical one.
 From the review of the findings above.
 
 1. **Recognition is made certain upstream.** anpr2mqtt says that it's anpr2mqtt, and gives its camera's details,
-   rather than Camera AutoNotify guessing. See [Upstream changes](#upstream-changes-to-anpr2mqtt).
+   rather than Camera Auto Notify guessing. See [Upstream changes](#upstream-changes-to-anpr2mqtt).
 2. **Only a new plate is notified**, whether or not the DVLA has added to it. A later sighting of the same plate in
    the same visit, or the same sighting with DVLA details added, isn't notified again.
 3. **Cameras aren't assumed to be named the same in each product.** anpr2mqtt is *supplementary*: it adds plates to
@@ -99,14 +99,14 @@ From the review of the findings above.
     Duplicate detection at a higher level, which Supernotify is too low in the stack to do, goes on the roadmap.
 
 14. **Frigate's plates don't go through anpr2mqtt.** Frigate to MQTT, to anpr2mqtt, back to MQTT and on to Home
-    Assistant is a round trip for no gain, now that Camera AutoNotify reads Frigate's plates itself
+    Assistant is a round trip for no gain, now that Camera Auto Notify reads Frigate's plates itself
     ([RFC 0004](rfc0004_richer_frigate.md)). The DVLA lookup anpr2mqtt does for them is done here instead, so a plate
     Frigate reads is enriched directly. anpr2mqtt stays for ANPR/ALPR cameras sending images by FTP or to a NAS, and for
     its other kinds of detection
 15. **anpr2mqtt keeps its Frigate listener and its vehicle classification**, for those not using Home Assistant, or
-    not using Camera AutoNotify. Its docs recommend Camera AutoNotify's own instead with Home Assistant: the DVLA
+    not using Camera Auto Notify. Its docs recommend Camera Auto Notify's own instead with Home Assistant: the DVLA
     lookup below, and rules for known, dangerous and unknown vehicles in [RFC 0005](rfc0005_rules.md#vehicles)
-16. **Vehicles are registered in Camera AutoNotify**, modelled on anpr2mqtt's targets and groups, with its
+16. **Vehicles are registered in Camera Auto Notify**, modelled on anpr2mqtt's targets and groups, with its
     corrections, ignores and visit history, since the much bigger opportunity is Frigate users wanting the
     enrichment, who have no anpr2mqtt. There are few anpr2mqtt installs, so its vehicle settings aren't migrated on
     upgrade: a *Known vehicle* button lets plates be registered as they arrive instead. It needn't be done exactly as
@@ -227,7 +227,7 @@ does.
 
 A collapsed section, the same as AutoArm's: targets, custom targets and deliveries, a priority for each kind of
 vehicle, and a choice of scenarios for each, from those Supernotify has. Shared with the camera settings once it's
-built, so Camera AutoNotify and AutoArm look alike.
+built, so Camera Auto Notify and AutoArm look alike.
 
 ### Health
 
@@ -236,7 +236,7 @@ entity's state, with nothing polled.
 
 ## DVLA enrichment of Frigate's plates
 
-Per decision 14, the same lookup anpr2mqtt does, done by Camera AutoNotify for each plate Frigate reads. The DVLA, for
+Per decision 14, the same lookup anpr2mqtt does, done by Camera Auto Notify for each plate Frigate reads. The DVLA, for
 UK plates, is the first lookup provider, per decision 17, and the one described here. See
 [Other countries](#other-countries) for the rest.
 
@@ -299,7 +299,7 @@ Per decision 17, a lookup is a provider, with the DVLA only the first:
 - [Joining to Frigate reviews](#phases), phase 3, is then only for an ANPR/ALPR camera's own sightings, matched to a
   Frigate review by time, since Frigate's own plates no longer arrive by anpr2mqtt
 
-## Vehicles in Camera AutoNotify
+## Vehicles in Camera Auto Notify
 
 Per decision 16, what anpr2mqtt knows of vehicles, kept here, for every plate, from Frigate or anpr2mqtt. At least
 what anpr2mqtt does, not a copy of it, so where Home Assistant has a way of its own, that's used:
@@ -369,7 +369,7 @@ rather than typing plates in. A plate added this way is matched from its next si
 For those moving vehicles, lookup and history from anpr2mqtt, by an *Import from anpr2mqtt* step in *Global
 Settings*, given an uploaded archive of anpr2mqtt's config file and, optionally, its tracker's `data_dir/plate` folder:
 
-| anpr2mqtt | Camera AutoNotify |
+| anpr2mqtt | Camera Auto Notify |
 |-----------|-------------------|
 | `targets.plate.groups`, with `name`, `icon` and `members` | A category each, the `dangerous` group with the dangerous rule |
 | A member's `id`, `description` and `correction` | A plate of the category, with its corrections |
@@ -393,7 +393,7 @@ giving its config's vehicles and the history in one file, for those who'd rather
 
 1. **Tidy the settings forms** (decision 10), and release the **upstream changes**, made but not yet released, before anything here relies on them.
 2. **anpr2mqtt cameras by themselves**: discovery, the entry with its linked camera, when to notify, content, images, vehicles, the notification box, health and documentation, with the recommended Supernotify scenarios. Done when the example automation can be deleted on the live install.
-3. **Vehicles in Camera AutoNotify**, next: categories, with their corrections and ignore, the visit history, the [DVLA lookup](#dvla-enrichment-of-frigates-plates), RFC 0005's [pre-defined vehicle rules](rfc0005_rules.md#vehicles), and [migrating from anpr2mqtt](#migrating-from-anpr2mqtt), per decisions 14 and 16.
+3. **Vehicles in Camera Auto Notify**, next: categories, with their corrections and ignore, the visit history, the [DVLA lookup](#dvla-enrichment-of-frigates-plates), RFC 0005's [pre-defined vehicle rules](rfc0005_rules.md#vehicles), and [migrating from anpr2mqtt](#migrating-from-anpr2mqtt), per decisions 14 and 16.
 4. **The *Known vehicle* button**, and RFC 0005's simple and advanced rules over vehicles.
 5. **Joined to Frigate reviews**: a filesystem sighting matched to a Frigate review by time, and a Frigate sighting from anpr2mqtt, for those still using its listener, updating its review's notification, and the semantic levels, so a sighting at a lower level than what's already been sent isn't sent. The level and the review's key go in `extra_data`, for Supernotify or anything else to use.
 

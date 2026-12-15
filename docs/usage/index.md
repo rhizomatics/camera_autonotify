@@ -1,5 +1,5 @@
 ---
-description: Guidance on using Camera AutoNotify, including integrating with Frigate, anpr2mqtt, OpenALPR.
+description: Guidance on using Camera Auto Notify, including integrating with Frigate, anpr2mqtt, OpenALPR.
 ---
 
 # Usage

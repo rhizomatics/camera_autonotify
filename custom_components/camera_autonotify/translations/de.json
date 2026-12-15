@@ -4,7 +4,7 @@
         "abort": {
             "already_configured": "Dies ist bereits eingerichtet",
             "already_in_progress": "Die Einrichtung läuft bereits",
-            "global_settings_missing": "Richten Sie zuerst die globalen Einstellungen von Camera AutoNotify ein"
+            "global_settings_missing": "Richten Sie zuerst die globalen Einstellungen von Camera Auto Notify ein"
         },
         "step": {
             "user": {
@@ -679,7 +679,7 @@
             "message": "MQTT ist nicht verfügbar, daher können Frigates Reviews erst verfolgt werden, wenn es verfügbar ist"
         },
         "global_settings_missing": {
-            "message": "Richten Sie zuerst die globalen Einstellungen von Camera AutoNotify ein"
+            "message": "Richten Sie zuerst die globalen Einstellungen von Camera Auto Notify ein"
         },
         "source_gone": {
             "message": "Die Quelle von {name} ist weg"
@@ -801,11 +801,11 @@
     "issues": {
         "lookup_refused": {
             "title": "Fahrzeugabfrage abgelehnt",
-            "description": "{provider} hat den API-Schlüssel abgelehnt, daher werden keine Kennzeichen nachgeschlagen. Den Schlüssel im Abschnitt Fahrzeugabfrage der globalen Einstellungen von Camera AutoNotify prüfen."
+            "description": "{provider} hat den API-Schlüssel abgelehnt, daher werden keine Kennzeichen nachgeschlagen. Den Schlüssel im Abschnitt Fahrzeugabfrage der globalen Einstellungen von Camera Auto Notify prüfen."
         },
         "source_gone": {
             "title": "Die Quelle von {name} ist weg",
-            "description": "Sein Frigate-Server oder die Entität von anpr2mqtt dafür wurde entfernt, daher kann {name} nichts melden. Entfernen Sie {name} aus den Einträgen von Camera AutoNotify oder richten Sie die Quelle erneut ein."
+            "description": "Sein Frigate-Server oder die Entität von anpr2mqtt dafür wurde entfernt, daher kann {name} nichts melden. Entfernen Sie {name} aus den Einträgen von Camera Auto Notify oder richten Sie die Quelle erneut ein."
         }
     },
     "services": {
