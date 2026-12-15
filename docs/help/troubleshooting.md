@@ -1,20 +1,20 @@
 ---
 icon: material/wrench-outline
 title: Troubleshooting
-description: Where to look and what to check when Camera AutoNotify doesn't notify as expected, and its known limitations
+description: Where to look and what to check when Camera Auto Notify doesn't notify as expected, and its known limitations
 ---
 
 # Troubleshooting
 
 ## Repair Issues
 
-Camera AutoNotify uses the Home Assistant repair system to report configuration problems, in *Settings*, *System*, *Repairs*.
+Camera Auto Notify uses the Home Assistant repair system to report configuration problems, in *Settings*, *System*, *Repairs*.
 
 ## Logging
 
 Camera Auto Notify logs a warning, starting `CAMERA_AUTONOTIFY`, whenever something stops a notification being sent. Look in *Settings*, *System*, *Logs*, and search for `CAMERA_AUTONOTIFY`.
 
-Enable debug logging for Camera AutoNotify to see more detailed operation logs:
+Enable debug logging for Camera Auto Notify to see more detailed operation logs:
 
 ```yaml
 logger:

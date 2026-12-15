@@ -4,7 +4,7 @@
         "abort": {
             "already_configured": "Isto já está configurado",
             "already_in_progress": "A configuração disto já está em curso",
-            "global_settings_missing": "Configure primeiro as Definições globais do Camera AutoNotify"
+            "global_settings_missing": "Configure primeiro as Definições globais do Camera Auto Notify"
         },
         "step": {
             "user": {
@@ -679,7 +679,7 @@
             "message": "O MQTT não está disponível, por isso as revisões do Frigate não podem ser seguidas até que esteja"
         },
         "global_settings_missing": {
-            "message": "Configure primeiro as Definições globais do Camera AutoNotify"
+            "message": "Configure primeiro as Definições globais do Camera Auto Notify"
         },
         "source_gone": {
             "message": "A origem de {name} desapareceu"
@@ -801,11 +801,11 @@
     "issues": {
         "lookup_refused": {
             "title": "Consulta de veículo recusada",
-            "description": "{provider} recusou a chave API, por isso as matrículas não estão a ser consultadas. Verifique a chave na secção Consulta de veículo das Definições globais do Camera AutoNotify."
+            "description": "{provider} recusou a chave API, por isso as matrículas não estão a ser consultadas. Verifique a chave na secção Consulta de veículo das Definições globais do Camera Auto Notify."
         },
         "source_gone": {
             "title": "A origem de {name} desapareceu",
-            "description": "O seu servidor Frigate, ou a entidade do anpr2mqtt para ela, foi removido, por isso {name} não pode notificar nada. Remova {name} das entradas do Camera AutoNotify, ou configure a origem de novo."
+            "description": "O seu servidor Frigate, ou a entidade do anpr2mqtt para ela, foi removido, por isso {name} não pode notificar nada. Remova {name} das entradas do Camera Auto Notify, ou configure a origem de novo."
         }
     },
     "services": {

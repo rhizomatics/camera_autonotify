@@ -23,7 +23,7 @@ description: Quickly install and get operational
 [![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=rhizomatics&repository=camera_autonotify&category=integration)
 
 1. Use the button above, or look for **Camera Autonotify** in the Home Assistant Marketplace (its one of the default repositories), install it and restart Home Assistant
-2. In *Settings*, *Devices & services*, choose *Add integration* and pick *Camera AutoNotify*
+2. In *Settings*, *Devices & services*, choose *Add integration* and pick *Camera Auto Notify*
 3. Submit, and each supported camera is offered as *Discovered* on the *Devices & services* page, as any device found is, and so is any you add later. Choose *Add* on each you want, or *Ignore*
 
 Each camera added is listed on the integration's page, alongside *Global Settings*, and notifies with no further settings.

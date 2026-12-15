@@ -4,7 +4,7 @@
 
 [Unifi Protect](https://www.home-assistant.io/integrations/unifiprotect/) is used by 4.5% of Home Assistant installs, which makes it relatively popular.
 
-Auto discover Camera devices and set up a Camera AutoNotify linked device.
+Auto discover Camera devices and set up a Camera Auto Notify linked device.
 
 ## Events
 

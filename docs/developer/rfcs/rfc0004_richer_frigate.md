@@ -70,7 +70,7 @@ Where it shows:
 - **Message**: a short line of the facts worth saying, such as speed, the plate read, or a logo, under the headline,
   where there's no GenAI description or summary to say more. With one, the facts could go after it, or be left out
 - **Facts passed on**: every attribute kept is also passed to Supernotify as `data`, by the
-  [design principles](../design_principles.md#pass-the-facts-on), in a schema of Camera AutoNotify's own rather than
+  [design principles](../design_principles.md#pass-the-facts-on), in a schema of Camera Auto Notify's own rather than
   Frigate's raw payload, so the same facts can come from another source later, such as anpr2mqtt or UniFi Protect,
   and Supernotify's scenario conditions don't change when they do
 - **Rules**: matching facts such as speed, or a score, as recognition does above
@@ -158,7 +158,7 @@ enrichment here gives that RFC's semantic richness levels something to compare.
    confidence of each, which rules matching what's recognised in RFC 0005 need for their "not recognised" case
 3. **Enriching the message**: speed first, then the plate read, attributes, stationary and confidence, from
    `{prefix}/events`, and state classification, such as a gate open, from the same camera, in the message and as
-   facts passed on in Camera AutoNotify's own schema
+   facts passed on in Camera Auto Notify's own schema
 4. **Autotracking**: the settings warning only
 5. **Version gating**: faces and plates from Frigate 0.16, classification and state classification from 0.17, read
    from Frigate's config, as the GenAI settings already are, so nothing is offered that the server can't do, and
@@ -209,7 +209,7 @@ descriptions. Plates and anything else identifying are left out here.
   - the van peaked at about 40 km/h on its way in, but by its `end`, `current_estimated_speed` was `0.0` and
     `average_estimated_speed`, being of the last ten readings only, about 9 km/h as it slowed to stop
   - so neither field at the end says how fast it came: the notification needs the **highest** speed seen over the
-    object's updates, kept by Camera AutoNotify, not either of Frigate's values at any one moment
+    object's updates, kept by Camera Auto Notify, not either of Frigate's values at any one moment
 - **Direction**: `velocity_angle` was steady while moving fast, and swung through 30° to 340° while slow or turning,
   so it's only worth reading above a speed
 - **Plate read**: `recognized_license_plate` came as `[plate, score]`, first misread at 0.90, then corrected at

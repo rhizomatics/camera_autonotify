@@ -1,6 +1,6 @@
 {
     "domain": "camera_autonotify",
-    "name": "Camera AutoNotify",
+    "name": "Camera Auto Notify",
     "after_dependencies": [
         "frigate",
         "mqtt",
