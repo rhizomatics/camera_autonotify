@@ -6,7 +6,7 @@ description: Notifications from what Frigate's generative AI says about a review
 
 ## Notifications
 
-Frigate can have a generative AI model look at what its cameras saw. Camera AutoNotify uses what comes back to update the review's notification, so the phone ends up with a short account of what happened rather than only
+Frigate can have a generative AI model look at what its cameras saw. Camera Auto Notify uses what comes back to update the review's notification, so the phone ends up with a short account of what happened rather than only
 "Person detected".
 
 Frigate has two GenAI features, and both are used if Frigate has them on:
@@ -122,7 +122,7 @@ Where Frigate makes GenAI review summaries, a periodic report can be generated, 
 
 It needs Supernotify, and goes by e-mail, or whichever Supernotify deliveries you choose instead, such as Telegram, being too long for a phone's notification or a voice assistant. Set it in the *Frigate GenAI Periodic Report* section of *Global Settings*. Each report is written by Frigate's GenAI provider, so is subject to its charges and limits.
 
-This is the same report as available from the `frigate.review_summarize` action. Camera AutoNotify sends one once a day to begin with, a little after midnight, of the day before, titled such as "Frigate report for Tuesday 10 November". The Frigate server's name is in the title too when there's more than one.
+This is the same report as available from the `frigate.review_summarize` action. Camera Auto Notify sends one once a day to begin with, a little after midnight, of the day before, titled such as "Frigate report for Tuesday 10 November". The Frigate server's name is in the title too when there's more than one.
 
 A report is too long for a phone's notification or a voice assistant, so it needs
 [Supernotify](https://supernotify.rhizomatics.org.uk), and goes by e-mail unless you choose otherwise. Without Supernotify it isn't sent, and its section of *Global Settings* only says Supernotify is needed to switch it on.

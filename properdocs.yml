@@ -1,4 +1,4 @@
-site_name: Camera AutoNotify for Home Assistant
+site_name: Camera Auto Notify for Home Assistant
 site_url: https://camera-autonotify.rhizomatics.org.uk
 site_description: Automatic camera notifications through Supernotify, with Frigate, ANPR2MQTT and others, with no blueprint or YAML
 
@@ -66,7 +66,7 @@ plugins:
       base_url: https://camera-autonotify.rhizomatics.org.uk/
       preprocess: docgen/llms_preprocess.py
       markdown_description: >-
-        Camera AutoNotify is a Home Assistant custom integration (installed via Marketplace) that
+        Camera Auto Notify is a Home Assistant custom integration (installed via Marketplace) that
         sends notifications for what security cameras see through Supernotify, with no
         blueprint, automations or YAML. Its sources are Frigate reviews, anpr2mqtt and Home
         Assistant image processing integrations such as OpenALPR, each discovered and added

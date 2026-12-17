@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository. `CLAUDE.md` imports this 
 
 ## Project Context
 
-Camera AutoNotify is a Home Assistant custom integration, from the Home Assistant Marketplace, for security camera
+Camera Auto Notify is a Home Assistant custom integration, from the Home Assistant Marketplace, for security camera
 notifications with no blueprint, automations or YAML, starting with Frigate (including its GenAI features), with licence
 plate tracking and camera health alerts. It sends through Supernotify where installed.
 
@@ -33,7 +33,7 @@ CI still tests.
 
 ## Checking against a running Home Assistant
 
-Check how Camera AutoNotify really behaves on a running instance rather than guessing from source, with `ha-repl`
+Check how Camera Auto Notify really behaves on a running instance rather than guessing from source, with `ha-repl`
 (the `ha-repl` skill, from the `homeassistant-repl` plugin in the rhizomatics/agent-plugins marketplace; set-up in
 `docs/developer/ha_repl.md`). Use a development instance with `ha_repl_server` installed. Use any other instance only
 when the user asks, and read-only unless told otherwise.

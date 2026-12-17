@@ -21,7 +21,7 @@ describes for a single car reported four times.
 
 Supernotify's duplicate detection works on the message, which GenAI words differently for each camera, so it doesn't
 see these as the same. Knowing which events belong together is camera domain logic, so by the
-[design principles](../design_principles.md) it's for Camera AutoNotify, across every camera source it supports.
+[design principles](../design_principles.md) it's for Camera Auto Notify, across every camera source it supports.
 
 ## Design
 
@@ -68,7 +68,7 @@ up, rather than nine.
 
 ## Depends on
 
-- **Several sources**: Camera AutoNotify supporting a source other than Frigate, such as anpr2mqtt, see
+- **Several sources**: Camera Auto Notify supporting a source other than Frigate, such as anpr2mqtt, see
   [RFC 0003](rfc0003_anpr2mqtt.md), for a visit to span them. Frigate alone is enough to begin with
 - **Richness to compare**: RFC 0004's enrichment and recognition, and the facts schema shared by camera sources in
   [RFC 0005](rfc0005_rules.md), so an event from any source can be placed on the richness levels

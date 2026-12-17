@@ -1,4 +1,4 @@
-"""Constants for Camera AutoNotify"""
+"""Constants for Camera Auto Notify"""
 
 from typing import Final
 

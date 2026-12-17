@@ -8,7 +8,7 @@ description: Mobile notifications for camera alerts
 One of the Home Assistant [Companion Application](https://companion.home-assistant.io) is required for mobile push notifications.
 
 !!! info
-    Despite being *mobile* notifications, the Companion app and mobile notifications also work on macOS laptops and desktops. There is also [Apple Watch](https://companion.home-assistant.io/docs/apple-watch/), which supports Camera AutoNotify notifications, although there is not yet any specific watch support, nor for Carplay.
+    Despite being *mobile* notifications, the Companion app and mobile notifications also work on macOS laptops and desktops. There is also [Apple Watch](https://companion.home-assistant.io/docs/apple-watch/), which supports Camera Auto Notify notifications, although there is not yet any specific watch support, nor for Carplay.
 
 ## Actions
 

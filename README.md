@@ -1,4 +1,4 @@
-# Camera AutoNotify
+# Camera Auto Notify
 
 [![Rhizomatics Open Source](https://img.shields.io/badge/rhizomatics%20open%20source-lightseagreen)](https://github.com/rhizomatics) [![managed by hq](https://raw.githubusercontent.com/rhizomatics/hq/main/assets/badge-managed-by-hq.svg)](https://hq.rhizomatics.org.uk/) [![Home Assistant Marketplace][marketplacebadge]][marketplace] [![Quality scale: Platinum (self-assessed)](https://img.shields.io/badge/quality%20scale-platinum%20(self--assessed)-8fa3ad)](https://github.com/rhizomatics/camera_autonotify/blob/main/custom_components/camera_autonotify/quality_scale.yaml)
 <!-- ha-marketplace:exclude-start -->
@@ -6,7 +6,7 @@
 [![Github Deploy](https://github.com/rhizomatics/camera_autonotify/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/rhizomatics/camera_autonotify/actions/workflows/deploy.yml)
 <!-- ha-marketplace:exclude-end -->
 
-<img src="https://camera-autonotify.rhizomatics.org.uk/assets/images/icon.png" width="128" height="128" alt="Camera AutoNotify logo">
+<img src="https://camera-autonotify.rhizomatics.org.uk/assets/images/icon.png" width="128" height="128" alt="Camera Auto Notify logo">
 Easy security camera notifications see in Home Assistant, with no blueprint, automations or YAML. Supports Frigate's GenAI features, has rich licence plate functionality, and can notify when cameras are down. Best paired with [Supernotify](https://supernotify.rhizomatics.org.uk) for all the features.
 
 > 🌐 **Deutsch · English · Español · Français · हिन्दी · Italiano · Português · Português (Brasil)**
@@ -36,14 +36,14 @@ The integration also notifies when a Frigate server stops responding, and when a
 
 ## Moving From the Frigate Blueprint
 
-Camera AutoNotify can replace the
+Camera Auto Notify can replace the
 [Frigate Notifications blueprint](https://github.com/SgtBatten/HA_blueprints/tree/main/Frigate_Camera_Notifications) for review notifications. Every camera is set up for you, so there's nothing to copy across camera by camera, though any filters changed from the blueprint's defaults need setting again, and some of its defaults differ here. Disable the blueprint's automations once the cameras are set up, or you'll be told twice.
 
 See [Migrating from Frigate Blueprint](https://camera-autonotify.rhizomatics.org.uk/configuration/migrating/) for the steps, where each blueprint input is now, the defaults that differ, what isn't offered yet, and what's new.
 
 ## Other Notification Tools
 
-If you liked this try [Appliance AutoNotify](https://appliance-autonotify.rhizomatics.org.uk) - Live activities on your phone for dishwashers, robot vacuums, power monitors etc with no config, no YAML, no blueprints, no automations.
+If you liked this try [Appliance Auto Notify](https://appliance-autonotify.rhizomatics.org.uk) - Live activities on your phone for dishwashers, robot vacuums, power monitors etc with no config, no YAML, no blueprints, no automations.
 
 [marketplace]: https://www.home-assistant.io/integrations/marketplace
 [marketplacebadge]: https://img.shields.io/badge/Home%20Assistant-Marketplace-blue.svg

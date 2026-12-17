@@ -4,7 +4,7 @@ description: Notifications when a Frigate server stops responding or a camera st
 ---
 # Health Checks
 
-Camera AutoNotify also notifies when a Frigate server stops responding, and when a camera stops sending Frigate video. Neither adds anything to Frigate's load: both are read from what the Frigate integration already asks Frigate for every few seconds, its stats, and only where those aren't there to read is Frigate asked for its version, as its own container health check does.
+Camera Auto Notify also notifies when a Frigate server stops responding, and when a camera stops sending Frigate video. Neither adds anything to Frigate's load: both are read from what the Frigate integration already asks Frigate for every few seconds, its stats, and only where those aren't there to read is Frigate asked for its version, as its own container health check does.
 
 - **Frigate Server**: *Frigate is not responding* once the Frigate integration can't get its stats, or can't connect to it at all
 - **Camera**: *Courtyard camera is offline* once Frigate has had no frames from the camera. A camera disabled in Frigate is taken as meant to be, and not notified. See [Cameras Switched Off on Purpose](#cameras-switched-off-on-purpose)

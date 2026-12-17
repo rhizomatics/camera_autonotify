@@ -3,5 +3,18 @@
         "tests"
     ],
     "python.testing.unittestEnabled": false,
-    "python.testing.pytestEnabled": true
+    "python.testing.pytestEnabled": true,
+    "debug.javascript.defaultRuntimeExecutable": {
+        "pwa-node": "/home/dev/.local/share/mise/shims/node"
+    },
+    "ty.path": [
+        "/home/dev/.local/share/mise/shims/ty"
+    ],
+    "ruff.path": [
+        "/home/dev/.local/share/mise/shims/ruff"
+    ],
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "ruff.interpreter": [
+        "/home/dev/.local/share/mise/shims/python"
+    ]
 }

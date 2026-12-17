@@ -67,7 +67,7 @@ passed. Rules still match the headline, not these.
 ### Who's Home, and the Alarm
 
 How much a camera notification matters depends on who's home and whether the alarm is set: a person at the door is
-routine in the afternoon with everyone in, and urgent at night with the house armed. Camera AutoNotify sends every
+routine in the afternoon with everyone in, and urgent at night with the house armed. Camera Auto Notify sends every
 notification through Supernotify, so this can be decided there, once, for every camera, with no automations.
 
 - **Scenarios** in Supernotify apply when their conditions are met, checked as each notification is sent. A condition
@@ -138,4 +138,4 @@ since deleted, Frigate not answering, or the proxy switched off or its links exp
     - and Supernotify raises a Home Assistant repair, saying which images failed and why, with a link to the
       camera's or zone's settings, to choose another *Image*. It goes once an image can be had again
 
-Camera AutoNotify already avoids the commonest case itself, showing the snapshot until the animated preview is ready, and always for a camera Frigate doesn't record. See *Image* in [Settings](../configuration/settings.md).
+Camera Auto Notify already avoids the commonest case itself, showing the snapshot until the animated preview is ready, and always for a camera Frigate doesn't record. See *Image* in [Settings](../configuration/settings.md).
