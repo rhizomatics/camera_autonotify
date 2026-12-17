@@ -9,11 +9,11 @@ Camera Auto Notify also notifies when a Frigate server stops responding, and whe
 - **Frigate Server**: *Frigate is not responding* once the Frigate integration can't get its stats, or can't connect to it at all
 - **Camera**: *Courtyard camera is offline* once Frigate has had no frames from the camera. A camera disabled in Frigate is taken as meant to be, and not notified. See [Cameras Switched Off on Purpose](#cameras-switched-off-on-purpose)
 
-Once it's back, *Frigate is back* or *Courtyard camera is back* takes the place of that notification, saying how long it was gone.
+Once it's back, *Frigate is back* or *Courtyard camera is back* takes the place of that notification, saying how long it was gone. What's down is remembered across a restart of Home Assistant, or saving the settings, so it's still said to be back after either.
 
 ## Retries
 
-When a check fails it's tried again, after 10 seconds, then 20, then 40, each retry waiting twice as long as the one before, and only once every retry has failed is it notified, so a restart passes without a word.
+When a check fails it's tried again, after 30 seconds, then 60, then 120, each retry waiting twice as long as the one before, and only once every retry has failed is it notified, about 3½ minutes after the first failure, so a restart or an upgrade of Frigate passes without a word.
 
 ## While Frigate Is Down
 
@@ -34,7 +34,7 @@ of *Global Settings*:
 | Check Frigate's health | On         | Switch off for no notifications about the Frigate server                      |
 | Check every            | 60 seconds | How often each Frigate server, and each camera, is checked                    |
 | Retries                | 3          | How many more times a failed check is tried before it's notified. 0 notifies the first failure |
-| First retry after      | 10 seconds | How long before the first retry, doubling for each after it                   |
+| First retry after      | 30 seconds | How long before the first retry, doubling for each after it                   |
 
 Each camera has its own, in its settings:
 
@@ -49,7 +49,7 @@ server isn't answering.
 
 ## Who Is Told
 
-These notifications go at `high` priority, and `low` for the recovery. A server's go to whoever Supernotify chooses, or without Supernotify, every phone with the Home Assistant app, and a camera's to the same targets and deliveries as
+These notifications go at `high` priority, and `medium` for the recovery. A server's go to whoever Supernotify chooses, or without Supernotify, every phone with the Home Assistant app, and a camera's to the same targets and deliveries as
 its other notifications. Rules apply to them as to any other, so they can change their priority or silence them, matching text such as *failed its health check*, *no video* or *again*. See [Rules](genai.md#rules).
 
 ## Cameras Switched Off on Purpose

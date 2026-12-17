@@ -31,6 +31,16 @@ def test_highest_speed_kept():
     assert store.of_review("courtyard", (DETECTION,)).speed == pytest.approx(40.2)
 
 
+def test_speed_of_vehicles_only():
+    """A person walking through a speed zone isn't said to be going at walking pace (#69)"""
+    store = FactStore()
+    store.on_event(event("person", label="person", current_estimated_speed=5.0), 1.0)
+    store.on_event(event("dog", label="dog", current_estimated_speed=12.0), 1.0)
+    assert not store.of_review("courtyard", ("person", "dog")).speed
+    store.on_event(event(current_estimated_speed=30.0), 1.0)
+    assert store.of_review("courtyard", ("person", "dog", DETECTION)).speed == pytest.approx(30.0)
+
+
 def test_best_plate_kept():
     store = FactStore()
     store.on_event(event(recognized_license_plate=["AB12CDF", 0.90]), 1.0)

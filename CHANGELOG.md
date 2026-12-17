@@ -7,6 +7,9 @@ title: What's New
 - **Where a notification came from**: with Supernotify v2.22.0 or later, each notification says where it came from, as Supernotify's `source`: Camera Auto Notify, the camera, and for Frigate the review, or the object for a description or an object not yet reviewed, or the object a plate was read from, and for anpr2mqtt 1.5.0 or later, its own id for the sighting or event. It's kept in Supernotify's archive, and given by `enquire_archive` and Assist, so a notification can be traced back to Frigate. See [How it Works](usage/how_it_works.md)
 ## 🐞 Fixes
 - A GenAI description or summary whose priority a rule chose, such as *HIGH RISK* at `high`, now sounds at that priority with *Sound only the first* on. It was sent silently at `low` whenever the rule's priority was no higher than the review's own, as for *HIGH RISK* at `high` on an alert, which is `high` already
+- Speed is said only for a vehicle, a car, motorcycle, bus, truck or van, not for a person or animal walking through a speed zone ([#69](https://github.com/rhizomatics/camera_autonotify/issues/69))
+- *Frigate is back* and *camera is back* are now sent after Home Assistant restarts, or the settings are saved, while Frigate or a camera is down, what's down being remembered, and at `medium` priority rather than `low`, so they sound rather than silently replacing the failure's notification ([#67](https://github.com/rhizomatics/camera_autonotify/issues/67))
+- A health check's first retry is now after 30 seconds rather than 10, so a failure is notified about 3½ minutes after it starts rather than about a minute, long enough for Frigate to restart. Global settings saved with *First retry after* at 10 seconds keep it ([#67](https://github.com/rhizomatics/camera_autonotify/issues/67))
 
 # 1.3.0
 ## ✨ Enhancements

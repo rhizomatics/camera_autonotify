@@ -35,6 +35,7 @@ from custom_components.camera_autonotify.const import (
 )
 from custom_components.camera_autonotify.diagnostics import async_get_config_entry_diagnostics
 from custom_components.camera_autonotify.health import (
+    STORE_KEY,
     Change,
     Health,
     HealthMonitor,
@@ -103,7 +104,7 @@ async def test_duration(hass: HomeAssistant, seconds: float, said: str):
 
 
 def test_settings_from_options():
-    assert HealthSettings.from_options({}) == HealthSettings(enabled=True, interval=60, retries=3, backoff=10)
+    assert HealthSettings.from_options({}) == HealthSettings(enabled=True, interval=60, retries=3, backoff=30)
     # numbers come from the form as floats
     assert HealthSettings.from_options({
         CONF_HEALTH_CHECK: False,
@@ -144,12 +145,12 @@ def add_camera_entry(hass: HomeAssistant, name: str = "courtyard", **options: An
 async def set_up(
     hass: HomeAssistant, options: dict[str, Any] | None = None, title: str = DISCOVERY_TITLE
 ) -> config_entries.ConfigEntry:
-    """The global settings entry, with the health check settings given"""
+    """The global settings entry, with the health check settings given, the first retry after 10 seconds"""
     entry = MockConfigEntry(
         domain=DOMAIN,
         title=title,
         data={CONF_TYPE: TYPE_DISCOVERY},
-        options={CONF_AUTO_DISCOVER: False, **(options or {})},
+        options={CONF_AUTO_DISCOVER: False, CONF_HEALTH_BACKOFF: 10, **(options or {})},
         unique_id=TYPE_DISCOVERY,
     )
     entry.add_to_hass(hass)
@@ -210,7 +211,8 @@ async def test_server_failure_and_recovery_notified(hass: HomeAssistant, freezer
     assert calls[1].data["title"] == HEALTH_UP_TITLE
     assert calls[1].data["message"] == "Frigate (frigate:5000) is responding again, after 3 minutes."
     assert calls[1].data["spoken_message"] == "Frigate is back. Frigate is responding again, after 3 minutes."
-    assert calls[1].data["priority"] == "low"
+    # sounding, so it's seen, rather than silently taking the place of the failure's notification (#67)
+    assert calls[1].data["priority"] == "medium"
     # taking the place of the failure's notification
     assert calls[1].data["extra_data"]["mobile_push_notification_tag"] == TAG
     # read from what the Frigate integration polls, with nothing asked of Frigate itself
@@ -218,6 +220,68 @@ async def test_server_failure_and_recovery_notified(hass: HomeAssistant, freezer
 
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     assert diagnostics["health"] == {FRIGATE: {"kind": "server", "name": "Frigate", "failures": 0, "down": False}}
+
+
+async def test_default_retries_outlast_a_restart(hass: HomeAssistant, freezer: FrozenDateTimeFactory):
+    """Retried after 30, 60 then 120 seconds, so a Frigate restart of a few minutes passes without a word (#67)"""
+    _, stats, _ = loaded_frigate(hass)
+    calls = mock_supernotify(hass)
+    await set_up(hass, {CONF_HEALTH_BACKOFF: HealthSettings().backoff})
+    stats.last_update_success = False
+    await advance(hass, freezer, 60)
+    for wait in (30, 60, 119):
+        await advance(hass, freezer, wait)
+        assert calls == []
+    await advance(hass, freezer, 1)
+    assert [call.data["title"] for call in calls] == [HEALTH_DOWN_TITLE]
+
+
+@pytest.mark.parametrize("restart", [False, True])
+async def test_back_notified_after_reload_or_restart(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, hass_storage: dict[str, Any], restart: bool
+):
+    """What's down is kept, so it's still said to be back after the settings are saved, which reloads, or Home
+    Assistant restarts, and not said to be down again (#67)"""
+    _, stats, _ = loaded_frigate(hass)
+    calls = mock_supernotify(hass)
+    entry = await set_up(hass, {CONF_HEALTH_RETRIES: 0})
+    stats.last_update_success = False
+    await advance(hass, freezer, 60)
+    assert [call.data["title"] for call in calls] == [HEALTH_DOWN_TITLE]
+    assert FRIGATE in hass_storage[STORE_KEY]["data"]["down"]
+
+    if restart:
+        # as a restart finds it, only what was stored
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    else:
+        assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert monitor(entry).states[FRIGATE].down
+
+    # still down, with nothing more said
+    await advance(hass, freezer, 60)
+    assert len(calls) == 1
+    stats.last_update_success = True
+    await advance(hass, freezer, 60)
+    assert [call.data["title"] for call in calls] == [HEALTH_DOWN_TITLE, HEALTH_UP_TITLE]
+    # how long since the failure before the reload, not since it
+    assert calls[1].data["message"] == "Frigate (frigate:5000) is responding again, after 2 minutes."
+    await hass.async_block_till_done()
+    assert hass_storage[STORE_KEY]["data"]["down"] == {}
+
+
+async def test_restored_down_forgotten_once_gone(hass: HomeAssistant, hass_storage: dict[str, Any]):
+    """A Frigate server stored as down that's since been removed isn't kept"""
+    hass_storage[STORE_KEY] = {"version": 1, "key": STORE_KEY, "data": {"down": {"removed": 1.0, "bad": "x"}}}
+    entry = await set_up(hass)
+    await hass.async_block_till_done()
+    assert "bad" not in monitor(entry).states
+    monitor(entry)._due()
+    await hass.async_block_till_done()
+    assert monitor(entry).states == {}
+    assert hass_storage[STORE_KEY]["data"]["down"] == {}
 
 
 async def test_server_asked_without_coordinator(hass: HomeAssistant, freezer: FrozenDateTimeFactory):

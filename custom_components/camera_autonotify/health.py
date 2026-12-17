@@ -10,7 +10,7 @@ nothing to tell from its stats.
 Each is checked once a period. A failed check is tried again after the backoff, then after twice that, and so on,
 and only once every retry has failed too is it notified, so a restart or a moment's trouble passes without a word.
 Once notified, it's checked once a period again, and notified as back when it recovers, that notification taking the
-place of the first.
+place of the first. What's down is kept across a restart or a reload, so it's still notified as back after either.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from homeassistant.const import CONF_TYPE, STATE_OFF, STATE_ON
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -81,7 +82,11 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 PRIORITY_DOWN = "high"
-PRIORITY_UP = "low"
+# sounding, rather than silently taking the place of the failure's notification
+PRIORITY_UP = "medium"
+STORE_VERSION = 1
+# what's down, by config entry, and since when, so a restart or a reload still says when it's back
+STORE_KEY = f"{DOMAIN}.health"
 # a Frigate entry that can't be set up is as good as a failed check, the Frigate integration having failed to reach it
 _FAILED_SETUP = (ConfigEntryState.SETUP_RETRY, ConfigEntryState.SETUP_ERROR)
 # where Frigate says whether each camera is enabled, as `ON` or `OFF`, as it's switched
@@ -93,7 +98,8 @@ class HealthSettings:
     enabled: bool = True
     interval: int = 60
     retries: int = 3
-    backoff: int = 10
+    # 30, 60 then 120 seconds, so a Frigate restart or upgrade passes without a word
+    backoff: int = 30
 
     @classmethod
     def from_options(cls, options: Mapping[str, Any]) -> HealthSettings:
@@ -200,6 +206,7 @@ class HealthMonitor:
     _subscribed: dict[str, CALLBACK_TYPE] = field(default_factory=dict)
     _subscribing: bool = False
     _stop_interval: CALLBACK_TYPE | None = None
+    _store: Store[dict[str, Any]] | None = None
 
     @callback
     def async_start(self) -> CALLBACK_TYPE:
@@ -207,8 +214,29 @@ class HealthMonitor:
         self._stop_interval = async_track_time_interval(
             self.hass, self._due, timedelta(seconds=self.settings.interval), name=f"{DOMAIN} health check"
         )
+        self._store = Store(self.hass, STORE_VERSION, STORE_KEY)
+        self.entry.async_create_background_task(self.hass, self._async_restore(), f"{DOMAIN} health restore")
         self._subscribe()
         return self.async_stop
+
+    async def _async_restore(self) -> None:
+        """What was down before a restart or a reload, so it's notified as back, and not as down again"""
+        if self._store is None or not isinstance(stored := await self._store.async_load(), dict):
+            return
+        for key, since in (stored.get("down") or {}).items():
+            if isinstance(since, (int, float)) and key not in self.states:
+                self.states[key] = Health(
+                    self.settings, failures=self.settings.retries + 1, down=True, failing_since=float(since)
+                )
+
+    @callback
+    def _save(self) -> None:
+        if self._store is None:
+            return
+        down = {key: health.failing_since for key, health in self.states.items() if health.down}
+        self.entry.async_create_background_task(
+            self.hass, self._store.async_save({"down": down}), f"{DOMAIN} health save"
+        )
 
     @callback
     def async_stop(self) -> None:
@@ -249,8 +277,10 @@ class HealthMonitor:
     def _due(self, now: datetime | None = None) -> None:
         """Each check of the period, but for one already under way or waiting on a retry"""
         self.subjects = self._wanted()
-        for gone in set(self.states) - set(self.subjects):
-            del self.states[gone]
+        if gone := set(self.states) - set(self.subjects):
+            for key in gone:
+                del self.states[key]
+            self._save()
         for key in set(self.subjects) - set(self._retries) - self._checking:
             self._check(key)
         self._subscribe()
@@ -269,7 +299,8 @@ class HealthMonitor:
                 power = self._power(subject)
                 if power is Power.OFF or not self._camera_enabled(subject):
                     # switched off on purpose, so neither offline nor back
-                    self.states.pop(key, None)
+                    if (was := self.states.pop(key, None)) is not None and was.down:
+                        self._save()
                     return
                 if power is Power.STARTING:
                     # still starting up, so no telling yet, and whatever was known kept
@@ -298,6 +329,7 @@ class HealthMonitor:
 
             self._retries[key] = async_call_later(self.hass, retry_in, retry)
         if change is not None:
+            self._save()
             await self._async_notify(key, subject, health, change, now)
 
     async def _async_probe(self, subject: Subject) -> bool | None:
