@@ -16,6 +16,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from .const import VEHICLE_OBJECTS
+
 TYPE_FACE = "face"
 TYPE_LPR = "lpr"
 TYPE_CLASSIFICATION = "classification"
@@ -222,7 +224,8 @@ class FactStore:
         faces = [facts for facts in objects if facts.face is not None]
         plates = [facts.plate for facts in objects if facts.plate and not facts.plate_name]
         return ReviewFacts(
-            speed=max((facts.speed for facts in objects), default=0.0),
+            # a vehicle's only, a person or an animal walking through a speed zone having no speed worth saying
+            speed=max((facts.speed for facts in objects if facts.label in VEHICLE_OBJECTS), default=0.0),
             plates=tuple(dict.fromkeys(plate for plate in plates if plate)),
             face_unknown=bool(faces)
             and all(facts.face == FACE_UNKNOWN or facts.face_score < face_threshold for facts in faces),
