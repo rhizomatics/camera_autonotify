@@ -192,6 +192,10 @@ Every rule that matches applies, so their order doesn't matter. Silence wins ove
 priority of those that match is used, and their scenarios are combined. A rule can raise a summary's priority, but
 never lower it below what its threat level gives.
 
+With *Sound only the first* on, a description or summary whose priority a rule chose sounds, even at the review's
+own priority or below, so HIGH RISK sounds at `high` on an alert. One no rule matches replaces the notification
+silently, as does one whose rule only matched the headline.
+
 ### Rules for the Suggested Prompt
 
 | Name | Match | Text | Does |

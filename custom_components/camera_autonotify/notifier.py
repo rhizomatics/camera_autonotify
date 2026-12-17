@@ -36,6 +36,9 @@ from .const import (
     DEFAULT_LATE_SAID_AFTER,
     DEFAULT_PLATE_IMAGE_BELOW,
     DOMAIN,
+    FRIGATE_DOMAIN,
+    FRIGATE_EVENT,
+    FRIGATE_REVIEW,
     GENAI_IMAGE_GLOBAL,
     IMAGE_PREVIEW,
     LATE_NO_DELIVERY,
@@ -64,7 +67,7 @@ from .frigate import (
     speed_unit,
 )
 from .rules import Outcome, Rule, apply_rules, rank
-from .supernotify_api import fallback_urls, media_list, supernotify_available
+from .supernotify_api import fallback_urls, media_list, source, supernotify_available
 from .texts import (
     ACTION_VIEW_SNAPSHOT,
     ENDED_AGO,
@@ -208,6 +211,8 @@ async def async_notify_message(
             for key in (CONF_TARGET, CONF_CUSTOM_TARGET):
                 if value := options.get(key):
                     data[key] = value
+            camera = ((extra or {}).get("media") or {}).get("camera_entity_id")
+            data.update(source(hass, camera if isinstance(camera, str) else None))
             data.update(extra or {})
             if outcome.scenarios:
                 data["apply_scenarios"] = [*data.get("apply_scenarios", []), *outcome.scenarios]
@@ -358,7 +363,8 @@ class Notifier:
 
     def priority(self, decision: Decision, outcome: Outcome) -> str:
         """By the review's severity, or a summary's threat level, raised by a rule, and only sounding again for an
-        update with alert once when raised"""
+        update with alert once when raised, or when a rule matching what GenAI said chose the priority, such as
+        HIGH RISK at `high` on an alert, which is `high` already"""
         review = decision.review
         own = PRIORITY_ALERT if review.severity == SEVERITY_ALERT else PRIORITY_DETECTION
         priority = own
@@ -371,7 +377,9 @@ class Notifier:
             priority = late
         if rank(outcome.priority) > rank(priority) or (outcome.priority and summary is None):
             priority = outcome.priority or priority
-        raised = raised or rank(priority) > rank(own)
+        # a rule matching GenAI's text, not the headline, which every update has
+        ruled = outcome.rule_priority if self.message(decision) else None
+        raised = raised or rank(priority) > rank(own) or (ruled is not None and rank(ruled) >= rank(priority))
         if decision.silent and not raised:
             # a late priority chosen lower than that kept
             return priority if late in PRIORITIES and rank(priority) < rank(PRIORITY_SILENT) else PRIORITY_SILENT
@@ -485,6 +493,15 @@ class Notifier:
             "desc": text(self.hass, PLATE_IMAGE, plate=facts.plate, score=score),
         }
 
+    def frigate_event(self, decision: Decision) -> tuple[str, str]:
+        """What in Frigate the notification is of, by its type and id: the object for its description, or one Frigate
+        hasn't reviewed, or else the review"""
+        if decision.reason is Reason.DESCRIPTION and decision.described_id:
+            return FRIGATE_EVENT, decision.described_id
+        if decision.review.standalone:
+            return FRIGATE_EVENT, decision.review.id
+        return FRIGATE_REVIEW, decision.review.id
+
     def spoken(self, decision: Decision, title: str, outcome: Outcome) -> str:
         """What a voice assistant or speaker says: the headline, and GenAI's summary or description where there's
         one, being written to be read, but never the facts under the headline, which are for reading, not hearing"""
@@ -556,6 +573,7 @@ class Notifier:
         for key in (CONF_TARGET, CONF_CUSTOM_TARGET):
             if value := self.entry.options.get(key):
                 data[key] = value
+        data.update(source(self.hass, camera, FRIGATE_DOMAIN, *self.frigate_event(decision)))
         scenarios = list(outcome.scenarios)
         if self.late(decision):
             scenarios.extend(s for s in self.entry.options.get(CONF_LATE_SCENARIOS) or [] if s not in scenarios)

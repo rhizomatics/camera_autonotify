@@ -29,9 +29,9 @@ from custom_components.camera_autonotify.const import (
     TYPE_DISCOVERY,
     TYPE_ZONE,
 )
-from custom_components.camera_autonotify.notifier import Notifier, notification_rules
-from custom_components.camera_autonotify.supernotify_api import fallback_urls, media_list, parsed_version
-from custom_components.camera_autonotify.tracker import Decision, Reason, Review, Summary
+from custom_components.camera_autonotify.notifier import Notifier, async_notify_message, notification_rules
+from custom_components.camera_autonotify.supernotify_api import fallback_urls, media_list, parsed_version, takes_source
+from custom_components.camera_autonotify.tracker import Decision, Description, Event, Reason, Review, Summary
 from tests.ha_testing import MockConfigEntry, async_mock_service
 
 from .conftest import FRIGATE_ENTRY_ID, add_frigate, mock_supernotify
@@ -311,6 +311,46 @@ async def test_description_ruled(hass: HomeAssistant):
     assert data["apply_scenarios"] == ["high_alert", "noisy"]
 
 
+@pytest.mark.parametrize(
+    ("severity", "rule", "priority"),
+    [
+        # a rule at the alert's own priority still sounds the update
+        ("alert", "high", "high"),
+        # and one below it, as the suggested Medium risk rule
+        ("alert", "medium", "medium"),
+        ("detection", "medium", "medium"),
+        ("detection", "high", "high"),
+        ("alert", "minimum", "minimum"),
+    ],
+)
+async def test_description_ruled_sounds_despite_alert_once(
+    hass: HomeAssistant, severity: str, rule: str, priority: str
+):
+    """A HIGH RISK description on an alert was sent at `low`, alert once leaving it silent, the rule's `high` being
+    no higher than the alert's own"""
+    add_rules(hass, {"name": "Risk", "match": "regex", "pattern": r"^\w+ risk\W*", "priority": rule, "remove": True})
+    data = notifier(hass).supernotify_data(described("HIGH RISK. A person at the car.", severity=severity))
+    assert data["priority"] == priority
+
+
+async def test_summary_ruled_sounds_despite_alert_once(hass: HomeAssistant):
+    add_rules(hass, {"name": "Barn", "match": "contains", "pattern": "barn", "priority": "high"})
+    assert notifier(hass).supernotify_data(summarised(0))["priority"] == "high"
+
+
+async def test_summary_rule_below_threat_level_stays_silent(hass: HomeAssistant):
+    """A rule that doesn't choose the priority, a summary never going below its threat level's, doesn't sound it"""
+    add_rules(hass, {"name": "Barn", "match": "contains", "pattern": "barn", "priority": "minimum"})
+    assert notifier(hass).supernotify_data(summarised(0))["priority"] == "low"
+
+
+async def test_headline_rule_leaves_updates_silent(hass: HomeAssistant):
+    """A rule matching the headline, which every update has, doesn't sound each update"""
+    add_rules(hass, {"name": "Barn", "match": "contains", "pattern": "barn", "priority": "high"})
+    data = notifier(hass).supernotify_data(decision(reason=Reason.ZONE, previous=1, silent=True))
+    assert data["priority"] == "low"
+
+
 async def test_headline_ruled_without_message(hass: HomeAssistant):
     """With no message, rules read the title"""
     add_rules(
@@ -530,3 +570,70 @@ async def test_sent_as_supernotify_takes_it(hass: HomeAssistant, external_url: N
         with loaded_supernotify(version):
             await notifier(hass, options={CONF_IMAGE: "preview"}).async_notify(decision(Reason.NEW, 1), Context())
         assert isinstance(calls[-1].data["media"]["snapshot_url"], expected)
+
+
+@pytest.mark.parametrize(("version", "taken"), [("2.22.0-beta1", True), ("2.21.0", False), (None, False)])
+async def test_source_from_supernotify_2_22(hass: HomeAssistant, version: str | None, taken: bool):
+    with loaded_supernotify(version):
+        assert takes_source(hass) is taken
+
+
+@pytest.mark.parametrize(
+    ("given", "kind", "event_id"),
+    [
+        # a review, by its id
+        (decision(), "review", REVIEW_ID),
+        (summarised(1), "review", REVIEW_ID),
+        # a description, by the object described
+        (described("HIGH RISK. A person at the car."), "event", "object-1"),
+        # an object Frigate hasn't reviewed, by its own id
+        (
+            Decision(Review.of_object(Description("object-2", "courtyard", "")), Reason.NEW, 0, False),
+            "event",
+            "object-2",
+        ),
+        # an object notified from its event, the review being slow, then the review taking over
+        (
+            Decision(
+                Event("object-3", "courtyard", "car", None, (), ("Barn_Door",), False, False, False).review("alert"),
+                Reason.NEW,
+                0,
+                False,
+            ),
+            "event",
+            "object-3",
+        ),
+        (decision(reason=Reason.REVIEWED, previous=1), "review", REVIEW_ID),
+    ],
+)
+async def test_source_of_frigate_notification(hass: HomeAssistant, given: Decision, kind: str, event_id: str):
+    """The camera, this integration, and the exact event in Frigate, so a notification can be traced to it"""
+    add_frigate(hass)
+    with loaded_supernotify("2.22.0b1"):
+        data = notifier(hass).supernotify_data(given)
+    assert data["source"] == {
+        "integration": DOMAIN,
+        "entity_id": "camera.courtyard",
+        "external_event": {"system": "frigate", "id": event_id, "type": kind},
+    }
+
+
+async def test_no_source_before_supernotify_2_22(hass: HomeAssistant):
+    """An earlier Supernotify would refuse it"""
+    add_frigate(hass)
+    with loaded_supernotify("2.21.0"):
+        assert "source" not in notifier(hass).supernotify_data(decision())
+
+
+async def test_source_of_own_message(hass: HomeAssistant):
+    """A notification of the integration's own, by its camera where it has one"""
+    calls = mock_supernotify(hass)
+    with loaded_supernotify("2.22.0"):
+        await async_notify_message(hass, "Frigate is not responding", "Failed", "high", "tag")
+        await async_notify_message(
+            hass, "Face at Front", "", "high", "tag", extra={"media": {"camera_entity_id": "camera.front"}}
+        )
+    assert [call.data["source"] for call in calls] == [
+        {"integration": DOMAIN},
+        {"integration": DOMAIN, "entity_id": "camera.front"},
+    ]

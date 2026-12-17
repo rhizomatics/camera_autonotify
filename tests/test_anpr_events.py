@@ -23,6 +23,7 @@ from tests.ha_testing import MockConfigEntry
 
 from .conftest import add_frigate, mock_supernotify
 from .test_discovery import set_up_discovery
+from .test_notifier import loaded_supernotify
 from .test_settings import fields_of
 
 EVENT = "event.face_front"
@@ -185,6 +186,25 @@ async def test_linked_camera_scenarios_and_priority(hass: HomeAssistant, freezer
     assert data["priority"] == "high"
     assert data["apply_scenarios"] == ["face_seen"]
     assert data["media"]["camera_entity_id"] == "camera.front"
+
+
+async def test_source_of_event(hass: HomeAssistant, freezer: FrozenDateTimeFactory, external_url: None):
+    """The camera, and anpr2mqtt's own id for the event, from anpr2mqtt 1.5.0"""
+    freezer.move_to(NOW)
+    calls = mock_supernotify(hass)
+    add_events(hass)
+    hass.states.async_set(EVENT, NOW.isoformat(), fired())
+    await set_up_discovery(hass, anpr2mqtt_silent=True)
+    freezer.tick(STARTUP_GRACE + 1)
+    when = dt_util.utcnow()
+    with loaded_supernotify("2.22.0"):
+        hass.states.async_set(EVENT, when.isoformat(), fired(when, event_id="01KEFBQ9M0Z8V5N2C4XJ7RTW3H"))
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert calls[0].data["source"] == {
+        "integration": DOMAIN,
+        "entity_id": FACE,
+        "external_event": {"system": "anpr2mqtt", "id": "01KEFBQ9M0Z8V5N2C4XJ7RTW3H", "type": "face"},
+    }
 
 
 async def test_not_notified_when_chosen(hass: HomeAssistant, freezer: FrozenDateTimeFactory):

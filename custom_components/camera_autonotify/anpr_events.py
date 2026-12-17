@@ -31,9 +31,11 @@ from .const import (
     CONF_SOURCE_NAME,
     DEFAULT_EVENT_QUIET_PERIOD,
     DOMAIN,
+    SOURCE_ANPR2MQTT,
     VEHICLE_NO_DELIVERY,
 )
 from .notifier import async_notify_message
+from .supernotify_api import source
 from .texts import ANPR_TITLE, async_load_texts, text
 
 if TYPE_CHECKING:
@@ -57,6 +59,8 @@ class AnprEvent:
     event_time: str | None = None
     target_type: str | None = None
     image_event: str | None = None
+    # anpr2mqtt's own, a ULID, from 1.5.0
+    event_id: str | None = None
 
     @classmethod
     def from_state(cls, state: State) -> AnprEvent:
@@ -70,6 +74,7 @@ class AnprEvent:
             event_time=str(attributes["event_time"]) if attributes.get("event_time") else None,
             target_type=str(attributes["target_type"]) if attributes.get("target_type") else None,
             image_event=str(attributes["image_event"]) if attributes.get("image_event") else None,
+            event_id=str(attributes["event_id"]) if attributes.get("event_id") else None,
         )
 
     @property
@@ -206,6 +211,9 @@ class AnprEventWatcher:
             extra["media"] = media
         if scenarios := self.entry.options.get(CONF_SCENARIOS):
             extra["apply_scenarios"] = list(scenarios)
+        extra.update(
+            source(self.hass, media.get("camera_entity_id"), SOURCE_ANPR2MQTT, found.event_type or None, found.event_id)
+        )
         return extra
 
     async def async_notify(self, found: AnprEvent) -> None:
