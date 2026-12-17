@@ -35,6 +35,7 @@ from homeassistant.util import slugify
 from .actions import Action, button, chosen
 from .const import (
     ACTION_KNOWN,
+    ANPR2MQTT_SIGHTING,
     CONF_ANPR_OWN_CLASSIFICATION,
     CONF_CUSTOM_TARGET,
     CONF_DELIVERIES,
@@ -48,11 +49,13 @@ from .const import (
     CONF_VEHICLE_SCENARIOS,
     DOMAIN,
     FRIGATE_DOMAIN,
+    FRIGATE_EVENT,
     KIND_DANGEROUS,
     KIND_IGNORED,
     KIND_KNOWN,
     KIND_UNKNOWN,
     KINDS,
+    SOURCE_ANPR2MQTT,
     SUPERNOTIFY_DOMAIN,
     VEHICLE_NO_DELIVERY,
     VEHICLE_PRIORITY_DEFAULTS,
@@ -62,7 +65,7 @@ from .entries import global_settings
 from .frigate import base_url, hls_url, notifications_url, snapshot_url
 from .health import HealthSettings
 from .notifier import async_notify_message, mobile_app_targets
-from .supernotify_api import supernotify_available
+from .supernotify_api import source, supernotify_available
 from .texts import (
     ANPR_DOWN,
     ANPR_DOWN_TITLE,
@@ -129,6 +132,8 @@ class Sighting:
     source: str | None = None
     frigate_event_id: str | None = None
     event_time: str | None = None
+    # anpr2mqtt's own, a ULID, from 1.5.0
+    event_id: str | None = None
 
     @property
     def name(self) -> str | None:
@@ -170,6 +175,7 @@ class Sighting:
             source=str(attributes["source"]) if attributes.get("source") else None,
             frigate_event_id=str(attributes["frigate_event_id"]) if attributes.get("frigate_event_id") else None,
             event_time=str(attributes["event_time"]) if attributes.get("event_time") else None,
+            event_id=str(attributes["event_id"]) if attributes.get("event_id") else None,
         )
 
 
@@ -392,6 +398,16 @@ class AnprNotifier:
             media["camera_entity_id"] = camera or image
         return media, actions
 
+    @staticmethod
+    def external_event(sighting: Sighting) -> tuple[str | None, str | None, str | None]:
+        """The event the sighting is of, as its system, type and id: the object in Frigate its plate was read from, or
+        else anpr2mqtt's own, or nothing from an anpr2mqtt before 1.5.0"""
+        if sighting.source == FRIGATE_DOMAIN and sighting.frigate_event_id:
+            return FRIGATE_DOMAIN, FRIGATE_EVENT, sighting.frigate_event_id
+        if sighting.event_id:
+            return SOURCE_ANPR2MQTT, ANPR2MQTT_SIGHTING, sighting.event_id
+        return None, None, None
+
     def supernotify_data(
         self, sighting: Sighting, priority: str, scenarios: tuple[list[str], list[str]] | None = None
     ) -> dict[str, Any]:
@@ -408,6 +424,7 @@ class AnprNotifier:
                 "group": f"anpr_{slugify(sighting.camera) or self.entry.entry_id}",
             },
         }
+        data.update(source(self.hass, camera, *self.external_event(sighting)))
         own, every = scenarios or self.scenarios(sighting)
         if own:
             data["apply_scenarios"] = own

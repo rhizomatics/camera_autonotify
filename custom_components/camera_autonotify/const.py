@@ -5,6 +5,11 @@ from typing import Final
 DOMAIN: Final[str] = "camera_autonotify"
 SUPERNOTIFY_DOMAIN: Final[str] = "supernotify"
 FRIGATE_DOMAIN: Final[str] = "frigate"
+# Frigate's types of event, for a notification's source
+FRIGATE_REVIEW: Final[str] = "review"
+FRIGATE_EVENT: Final[str] = "event"
+# anpr2mqtt's type of event for a plate read, for a notification's source
+ANPR2MQTT_SIGHTING: Final[str] = "sighting"
 
 # the one entry that isn't a camera, Global Settings, holding what's found of each source, and whether it's set up
 # without asking rather than offered as discovered

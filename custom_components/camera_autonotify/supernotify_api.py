@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
-from .const import SUPERNOTIFY_DOMAIN
+from .const import DOMAIN, SUPERNOTIFY_DOMAIN
 
 
 @callback
@@ -22,6 +22,8 @@ FALLBACK_URLS: tuple[int, int] = (2, 19)
 # the first taking `media` as a list, the first item the notification's own image, the others attached by e-mail
 # after it, each with its own `crop` and `desc`
 MEDIA_LIST: tuple[int, int] = (2, 20)
+# the first taking a `source`, saying what sent a notification and what it's about, kept in its archive
+SOURCE: tuple[int, int] = (2, 22)
 
 
 def parsed_version(version: object) -> tuple[int, int, int] | None:
@@ -58,6 +60,32 @@ def fallback_urls(hass: HomeAssistant) -> bool:
 def media_list(hass: HomeAssistant) -> bool:
     """Whether Supernotify takes more than one image, as a list of `media`, with `crop` and `desc`"""
     return _from(hass, MEDIA_LIST)
+
+
+@callback
+def takes_source(hass: HomeAssistant) -> bool:
+    """Whether Supernotify takes a `source`, which an earlier one would refuse"""
+    return _from(hass, SOURCE)
+
+
+def source(
+    hass: HomeAssistant,
+    entity_id: str | None = None,
+    system: str | None = None,
+    kind: str | None = None,
+    event_id: str | None = None,
+) -> dict[str, Any]:
+    """A notification's `source`, where Supernotify takes it, as `{"source": ...}` to add to its data, or else
+    nothing: this integration, the entity it's about, such as a camera, and the event in another system it's of,
+    such as a Frigate review, for whatever reads the archive to find again"""
+    if not takes_source(hass):
+        return {}
+    found: dict[str, Any] = {"integration": DOMAIN}
+    if entity_id:
+        found["entity_id"] = entity_id
+    if system and event_id:
+        found["external_event"] = {"system": system, "id": event_id, **({"type": kind} if kind else {})}
+    return {"source": found}
 
 
 async def _enquire(hass: HomeAssistant, action: str, context: Context) -> dict[str, Any]:

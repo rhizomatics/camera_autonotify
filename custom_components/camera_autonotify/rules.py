@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .const import (
@@ -86,6 +86,8 @@ class Outcome:
     silence: bool = False
     scenarios: tuple[str, ...] = ()
     matched: tuple[str, ...] = ()
+    # the priority of the rules alone, kept apart from a vehicle's combined into `priority` later
+    rule_priority: str | None = field(default=None, compare=False)
 
 
 def _tidy(message: str) -> str:
@@ -113,4 +115,4 @@ def apply_rules(rules: Iterable[Rule], message: str) -> Outcome:
             text = text.replace(found.group(0), " ", 1)
     if text != message:
         text = _tidy(text)
-    return Outcome(text or message, priority, silence, tuple(scenarios), tuple(matched))
+    return Outcome(text or message, priority, silence, tuple(scenarios), tuple(matched), priority)

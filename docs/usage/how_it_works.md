@@ -29,6 +29,7 @@ With Supernotify, each notification:
 - has a *View snapshot* button, and the buttons of the [*Actions*](../usage/mobile_notifications.md#actions) chosen, such as *Keep clip* and *Mark reviewed*
 - is grouped with the others of the same camera
 - passes the camera entity, so Supernotify's camera snooze works
+- with Supernotify v2.22.0 or later, says where it came from as its [`source`](https://supernotify.rhizomatics.org.uk/latest/usage/notifying/#saying-where-a-notification-came-from): this integration, the camera, and the event in Frigate, the review, or the object for a description or an object not yet reviewed, so a notification in Supernotify's archive can be traced back to Frigate. A plate or other event from anpr2mqtt 1.5.0 or later is traced by anpr2mqtt's own `event_id`, or by Frigate's object where the plate was read through Frigate
 
 Rules, added under *Global Settings*, can change the priority of any notification by what it says, silence it, or apply Supernotify scenarios. See [GenAI Notifications](genai.md#rules).
 

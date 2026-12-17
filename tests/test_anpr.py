@@ -37,6 +37,7 @@ from tests.ha_testing import MockConfigEntry, async_fire_time_changed, async_moc
 
 from .conftest import FRIGATE_ENTRY_ID, add_frigate, mock_supernotify
 from .test_discovery import set_up_discovery
+from .test_notifier import loaded_supernotify
 from .test_settings import fields_of
 
 SENSOR = "sensor.anpr_driveway"
@@ -283,6 +284,41 @@ async def test_frigate_sighting_by_notification_proxy(hass: HomeAssistant):
     proxy = "https://example.ui.nabu.casa/api/frigate/notifications/1792602227.86265-dyoaxn"
     assert data["media"] == {"snapshot_url": f"{proxy}/snapshot.jpg", "camera_entity_id": camera}
     assert data["actions"] == [{"level": "notification", "uri": f"{proxy}/driveway/master.m3u8"}]
+
+
+async def test_source_of_frigate_sighting(hass: HomeAssistant):
+    """The linked camera, and the object in Frigate its plate was read from"""
+    await async_load_texts(hass)
+    add_frigate(hass, cameras={"driveway": []})
+    add_anpr(hass)
+    camera = er.async_get(hass).async_get_entity_id("camera", "frigate", f"{FRIGATE_ENTRY_ID}:camera:driveway")
+    notifier = AnprNotifier(hass, await anpr_entry(hass))
+    found = Sighting.from_state(
+        state(source="frigate", frigate_event_id="1792602227.86265-dyoaxn", linked_cameras={"frigate": "driveway"})
+    )
+    with loaded_supernotify("2.22.0"):
+        data = notifier.supernotify_data(found, "high")
+        plain = notifier.supernotify_data(Sighting.from_state(state()), "high")
+    assert data["source"] == {
+        "integration": DOMAIN,
+        "entity_id": camera,
+        "external_event": {"system": "frigate", "id": "1792602227.86265-dyoaxn", "type": "event"},
+    }
+    assert "external_event" not in plain["source"]
+
+
+async def test_source_of_anpr2mqtt_sighting(hass: HomeAssistant):
+    """anpr2mqtt's own id for a sighting from the camera's images, from anpr2mqtt 1.5.0"""
+    await async_load_texts(hass)
+    notifier = AnprNotifier(hass, await anpr_entry(hass))
+    found = Sighting.from_state(state(event_id="01KEFBQ9M0Z8V5N2C4XJ7RTW3H"))
+    with loaded_supernotify("2.22.0"):
+        data = notifier.supernotify_data(found, "high")
+    assert data["source"]["external_event"] == {
+        "system": "anpr2mqtt",
+        "id": "01KEFBQ9M0Z8V5N2C4XJ7RTW3H",
+        "type": "sighting",
+    }
 
 
 # --- the linked camera

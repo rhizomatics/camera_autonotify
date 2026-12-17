@@ -2,6 +2,12 @@
 title: What's New
 ---
 
+# 1.4.0
+## ✨ Enhancements
+- **Where a notification came from**: with Supernotify v2.22.0 or later, each notification says where it came from, as Supernotify's `source`: Camera Auto Notify, the camera, and for Frigate the review, or the object for a description or an object not yet reviewed, or the object a plate was read from, and for anpr2mqtt 1.5.0 or later, its own id for the sighting or event. It's kept in Supernotify's archive, and given by `enquire_archive` and Assist, so a notification can be traced back to Frigate. See [How it Works](usage/how_it_works.md)
+## 🐞 Fixes
+- A GenAI description or summary whose priority a rule chose, such as *HIGH RISK* at `high`, now sounds at that priority with *Sound only the first* on. It was sent silently at `low` whenever the rule's priority was no higher than the review's own, as for *HIGH RISK* at `high` on an alert, which is `high` already
+
 # 1.3.0
 ## ✨ Enhancements
 - **Plate image**: with Supernotify v2.20.0 or later, e-mail has a close-up of an unknown plate Frigate is less sure of than *Plate image below*, in the *Vehicles* section of *Global Settings*, 95% to begin with, after the snapshot, so the read can be checked. Needs a Frigate model with `license_plate` as an attribute, such as Frigate+'s. Phones show only the snapshot, as before. See [How it Works](usage/vehicles.md#how-it-works)
