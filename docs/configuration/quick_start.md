@@ -8,7 +8,7 @@ description: Quickly install and get operational
 
 ## What You Need
 
-- Home Assistant 2026.6 or later
+- Home Assistant 2026.7 or later
 - One or more of:
   - [Frigate integration](https://docs.frigate.video/integrations/home-assistant/), with MQTT set up in Home Assistant, using the same broker as Frigate
   - OpenALPR or another Image Processing integration
