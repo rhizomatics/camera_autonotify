@@ -11,6 +11,8 @@ Camera Auto Notify also notifies when a Frigate server stops responding, and whe
 
 Once it's back, *Frigate is back* or *Courtyard camera is back* takes the place of that notification, saying how long it was gone. What's down is remembered across a restart of Home Assistant, or saving the settings, so it's still said to be back after either.
 
+An [ONVIF camera](onvif.md) is notified as offline too, when Home Assistant can't reach it, after as many checks as *Global Settings* has retries, each the usual time apart.
+
 ## Retries
 
 When a check fails it's tried again, after 30 seconds, then 60, then 120, each retry waiting twice as long as the one before, and only once every retry has failed is it notified, about 3½ minutes after the first failure, so a restart or an upgrade of Frigate passes without a word.

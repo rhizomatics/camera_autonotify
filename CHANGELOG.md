@@ -4,6 +4,12 @@ title: What's New
 
 # 1.4.0
 ## ✨ Enhancements
+- **ONVIF cameras**
+  - ONVIF support added for event notification. Since ONVIF cameras are often more noisy in what they report without something like Frigate, Shinobi, LLM Vision etc the events are left unselected
+  - Each is offered as *Discovered*, like the other sources. Turn *Find automatically* off in *Advanced - ONVIF* in *Global Settings* to not be offered them
+  - Notified by the events a camera reports itself, such as motion, a person, a line crossed or tampering, through Home Assistant's ONVIF integration, with the camera's image
+  - Each has its own priority, quiet period, Supernotify scenarios and targets, and is notified when offline
+  - See [ONVIF Cameras](usage/onvif.md)
 - **Where a notification came from**
   - with Supernotify v2.22.0 or later, each notification says where it came from, as Supernotify's `source`
   - Provides the integration Camera Auto Notify, the camera

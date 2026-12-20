@@ -101,6 +101,8 @@ from .const import (
     CONF_NOTIFY_FROM,
     CONF_OBJECT,
     CONF_OBJECT_NAMES,
+    CONF_ONVIF_DISCOVER,
+    CONF_ONVIF_EVENTS,
     CONF_PATTERN,
     CONF_PLATE_DESCRIPTION,
     CONF_PLATE_ICON,
@@ -154,6 +156,7 @@ from .const import (
     DEFAULT_LATE_SAID_AFTER,
     DEFAULT_LOOKUP_CACHE_HOURS,
     DEFAULT_MIN_VISIT_GAP,
+    DEFAULT_ONVIF_QUIET_PERIOD,
     DEFAULT_PLATE_IMAGE_BELOW,
     DEFAULT_POWER_GRACE,
     DEFAULT_QUIET_PERIOD,
@@ -177,6 +180,7 @@ from .const import (
     SEVERITIES,
     SOURCE_ANPR2MQTT,
     SOURCE_IMAGE_PROCESSING,
+    SOURCE_ONVIF,
     SPEED_AUTO,
     SPEED_UNITS,
     SUBENTRY_PLATES,
@@ -190,13 +194,25 @@ from .const import (
     TYPE_ANPR_EVENT,
     TYPE_DISCOVERY,
     TYPE_IMAGE_PROCESSING,
+    TYPE_ONVIF,
     TYPE_ZONE,
     VEHICLE_NO_DELIVERY,
     VEHICLE_PRIORITY_DEFAULTS,
     VEHICLE_PRIORITY_SOURCE,
     VEHICLE_RULE_PRIORITIES,
 )
-from .discovery import ANPR2MQTT, FRIGATE, IMAGE_PROCESSING, discovery_settings, find_anpr, find_cameras
+from .discovery import (
+    ANPR2MQTT,
+    FRIGATE,
+    IMAGE_PROCESSING,
+    ONVIF,
+    discovery_settings,
+    event_entities,
+    find_anpr,
+    find_cameras,
+    find_onvif,
+    found_data,
+)
 from .entries import entry_name, entry_title, global_settings, wants_last_snapshot
 from .frigate import (
     all_labels,
@@ -219,6 +235,7 @@ from .migrate import (
     new_plates,
     read_archive,
 )
+from .onvif import linked_camera
 from .plates import KIND_DANGEROUS, KIND_KNOWN, is_pattern
 from .rules import compile_pattern
 from .supernotify_api import (
@@ -272,6 +289,8 @@ STEP_ANPR_EVENT = "anpr_event"
 STEP_CONFIRM_ANPR_EVENT = "confirm_anpr_event"
 STEP_IMAGE_PROCESSING = "image_processing"
 STEP_CONFIRM_IMAGE_PROCESSING = "confirm_image_processing"
+STEP_ONVIF = "onvif"
+STEP_ONVIF_EVENTS = "onvif_events"
 STEP_IMPORT = "import_anpr2mqtt"
 STEP_DVLA_TEST = "dvla_test"
 SECTION_VEHICLES = "vehicles"
@@ -286,6 +305,7 @@ SECTION_FRIGATE_GENAI = "frigate_genai"
 SECTION_FRIGATE = "advanced_frigate"
 SECTION_ANPR2MQTT = "advanced_anpr2mqtt"
 SECTION_IMAGE_PROCESSING = "advanced_image_processing"
+SECTION_ONVIF = "advanced_onvif"
 # the daily summary without Supernotify, with nothing to set, only saying it needs Supernotify
 SECTION_SUMMARY_UNAVAILABLE = "summary_unavailable"
 SECTIONS = (
@@ -301,6 +321,7 @@ SECTIONS = (
     SECTION_FRIGATE,
     SECTION_ANPR2MQTT,
     SECTION_IMAGE_PROCESSING,
+    SECTION_ONVIF,
 )
 # an anpr2mqtt entry's settings as they come, not stored
 ANPR_DEFAULTS: dict[str, Any] = {
@@ -358,6 +379,13 @@ ANPR_EVENT_DEFAULTS: dict[str, Any] = {
     CONF_PRIORITY: "medium",
 }
 
+# an ONVIF camera's settings as they come, not stored
+ONVIF_DEFAULTS: dict[str, Any] = {
+    CONF_QUIET_PERIOD: DEFAULT_ONVIF_QUIET_PERIOD,
+    CONF_PRIORITY: "medium",
+    CONF_STATUS_CHECK: True,
+}
+
 
 async def supernotify_status(hass: HomeAssistant) -> str:
     """In Home Assistant's own language, rather than the browser's, a placeholder not being translated by the
@@ -387,7 +415,7 @@ def discovery_schema(
 ) -> vol.Schema:
     """Global Settings: the buttons of every notification, then a section each, out of the way until wanted, for the
     health check of each Frigate server, what Frigate's GenAI adds, the vehicles, and for each source, Frigate,
-    anpr2mqtt and image processing, what's found and whether it's set up without asking. The GenAI report only to be
+    anpr2mqtt, image processing and ONVIF, what's found and whether it's set up without asking. The GenAI report only to be
     set with Supernotify, whose deliveries are given, and the plate image once it takes more than one image"""
     fields_: dict[vol.Marker, Any] = {}
     if actions is not None:
@@ -435,6 +463,9 @@ def discovery_schema(
             vol.Required(CONF_IMAGE_PROCESSING_SILENT, default=False): BooleanSelector(),
         }),
         {"collapsed": True},
+    )
+    fields_[vol.Required(SECTION_ONVIF)] = section(
+        vol.Schema({vol.Required(CONF_ONVIF_DISCOVER, default=True): BooleanSelector()}), {"collapsed": True}
     )
     return vol.Schema(fields_)
 
@@ -886,6 +917,8 @@ def _unique_id(found: Mapping[str, Any]) -> str:
         return f"{SOURCE_ANPR2MQTT}:event:{found[CONF_SOURCE_NAME]}"
     if found.get(CONF_TYPE) == TYPE_IMAGE_PROCESSING:
         return f"{SOURCE_IMAGE_PROCESSING}:{found[CONF_SOURCE_NAME]}"
+    if found.get(CONF_TYPE) == TYPE_ONVIF:
+        return f"{SOURCE_ONVIF}:{found[CONF_SOURCE_ENTRY_ID]}"
     return str(found[CONF_DEVICE_ID])
 
 
@@ -932,6 +965,36 @@ async def image_processing_schema(hass: HomeAssistant) -> vol.Schema:
     })
 
 
+def onvif_events_selector(hass: HomeAssistant, source_entry_id: str) -> Selector[Any]:
+    """The events an ONVIF camera has an entity for, by name"""
+    options = [
+        SelectOptionDict(value=unique_id, label=entity.name or entity.original_name or entity.entity_id)
+        for unique_id, entity in event_entities(hass, source_entry_id).items()
+    ]
+    options.sort(key=lambda option: option["label"])
+    return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST))
+
+
+async def onvif_schema(hass: HomeAssistant, source_entry_id: str) -> vol.Schema:
+    """An ONVIF camera's settings: the events notified, the camera whose image is, how soon the same again, its
+    priority and Supernotify scenarios, whether it's notified as offline, and who is told"""
+    fields_: dict[vol.Marker, Any] = {
+        vol.Required(CONF_ONVIF_EVENTS): onvif_events_selector(hass, source_entry_id),
+        vol.Optional(CONF_CAMERA_ENTITY): EntitySelector(EntitySelectorConfig(domain="camera")),
+        vol.Required(CONF_QUIET_PERIOD, default=ONVIF_DEFAULTS[CONF_QUIET_PERIOD]): _seconds(86400),
+        vol.Required(CONF_PRIORITY, default=ONVIF_DEFAULTS[CONF_PRIORITY]): _priority(),
+    }
+    if supernotify_available(hass):
+        fields_[vol.Optional(CONF_SCENARIOS)] = SelectSelector(
+            SelectSelectorConfig(
+                options=await scenario_names(hass), multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN
+            )
+        )
+    fields_[vol.Required(CONF_STATUS_CHECK, default=ONVIF_DEFAULTS[CONF_STATUS_CHECK])] = BooleanSelector()
+    fields_[vol.Required(SECTION_NOTIFY)] = section(vol.Schema(await target_fields(hass)), {"collapsed": True})
+    return vol.Schema(fields_)
+
+
 class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
     MINOR_VERSION = 1
@@ -954,13 +1017,16 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
         return {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Global Settings, made with everything as it comes, saying what's found, offered as discovered"""
+        """Global Settings, made with everything as it comes, saying what's found, offered as discovered, and once
+        there, an ONVIF camera by hand, such as with finding them switched off"""
+        if self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, TYPE_DISCOVERY) is not None:
+            return await self.async_step_onvif()
         await self.async_set_unique_id(TYPE_DISCOVERY)
         self._abort_if_unique_id_configured()
         if user_input is not None:
             # everything as it comes, each source's cameras offered as discovered, changed later in Global Settings
             return self.async_create_entry(title=DISCOVERY_TITLE, data={CONF_TYPE: TYPE_DISCOVERY}, options={})
-        found = [camera.name for camera in find_cameras(self.hass) + find_anpr(self.hass)]
+        found = [camera.name for camera in find_cameras(self.hass) + find_anpr(self.hass) + find_onvif(self.hass)]
         await async_load_texts(self.hass)
         if found:
             found_text = text(self.hass, CAMERAS_FOUND) + "\n\n" + "\n".join(f"- {name}" for name in found)
@@ -973,6 +1039,54 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
                 "found": found_text,
                 "supernotify": await supernotify_status(self.hass),
                 "proxy": await proxy_status(self.hass),
+            },
+        )
+
+    async def async_step_onvif(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Which ONVIF camera, of those not yet added"""
+        added = {entry.unique_id for entry in self._async_current_entries()}
+        cameras = {
+            camera.source_entry_id: data
+            for camera in find_onvif(self.hass)
+            if _unique_id(data := found_data(camera)) not in added
+        }
+        if not cameras:
+            return self.async_abort(reason="no_onvif_cameras")
+        errors: dict[str, str] = {}
+        if user_input is not None and (found := cameras.get(user_input[CONF_SOURCE_ENTRY_ID])) is not None:
+            if event_entities(self.hass, found[CONF_SOURCE_ENTRY_ID]):
+                self._found = found
+                # it may be waiting as discovered, which goes once this entry exists
+                await self.async_set_unique_id(_unique_id(found), raise_on_progress=False)
+                self._abort_if_unique_id_configured()
+                return await self.async_step_onvif_events()
+            errors["base"] = "no_onvif_events"
+        options = [SelectOptionDict(value=key, label=data[CONF_NAME]) for key, data in cameras.items()]
+        schema = vol.Schema({
+            vol.Required(CONF_SOURCE_ENTRY_ID): SelectSelector(
+                SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
+            )
+        })
+        return self.async_show_form(
+            step_id=STEP_ONVIF, data_schema=self.add_suggested_values_to_schema(schema, user_input), errors=errors
+        )
+
+    async def async_step_onvif_events(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Which of the ONVIF camera's events to notify, none chosen to begin with"""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if events := user_input.get(CONF_ONVIF_EVENTS):
+                return self._create_found(options={CONF_ONVIF_EVENTS: events})
+            errors[CONF_ONVIF_EVENTS] = "no_events_chosen"
+        return self.async_show_form(
+            step_id=STEP_ONVIF_EVENTS,
+            data_schema=vol.Schema({
+                vol.Required(CONF_ONVIF_EVENTS): onvif_events_selector(self.hass, self._found[CONF_SOURCE_ENTRY_ID])
+            }),
+            errors=errors,
+            description_placeholders={
+                "name": self._found[CONF_NAME],
+                "supernotify": await supernotify_status(self.hass),
             },
         )
 
@@ -1000,12 +1114,15 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self.async_step_confirm_image_processing()
         if discovery_info.get(CONF_TYPE) == TYPE_ANPR_EVENT:
             return await self.async_step_confirm_anpr_event()
+        if discovery_info.get(CONF_TYPE) == TYPE_ONVIF:
+            return await self.async_step_onvif_events()
         return await self.async_step_confirm()
 
-    def _create_found(self, added: Added | None = None) -> ConfigFlowResult:
+    def _create_found(self, added: Added | None = None, options: Mapping[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_create_entry(
             title=entry_title(self._found[CONF_NAME], self._found.get(CONF_TYPE)),
             data={k: v for k, v in self._found.items() if k in ENTRY_DATA},
+            options=options,
             description=IMPORTED if added is not None else None,
             description_placeholders=added_summary(self.hass, added) if added is not None else None,
         )
@@ -1106,7 +1223,38 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
             return await self.async_step_image_processing()
         if self.config_entry.data.get(CONF_TYPE) == TYPE_ANPR_EVENT:
             return await self.async_step_anpr_event()
+        if self.config_entry.data.get(CONF_TYPE) == TYPE_ONVIF:
+            return await self.async_step_onvif()
         return await self.async_step_settings()
+
+    async def async_step_onvif(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """An ONVIF camera's settings"""
+        source_entry_id = self.config_entry.data[CONF_SOURCE_ENTRY_ID]
+        shown = dict(self.config_entry.options)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            shown = flattened(user_input)
+            if shown.get(CONF_ONVIF_EVENTS):
+                settings = {
+                    key: value
+                    for key, value in shown.items()
+                    if (value or value is False or value == 0) and value != ONVIF_DEFAULTS.get(key)
+                }
+                return self.async_create_entry(data=settings)
+            errors[CONF_ONVIF_EVENTS] = "no_events_chosen"
+        # only those with an entity still, so the form can be saved as shown
+        found = event_entities(self.hass, source_entry_id)
+        shown[CONF_ONVIF_EVENTS] = [event for event in shown.get(CONF_ONVIF_EVENTS) or [] if event in found]
+        schema = await onvif_schema(self.hass, source_entry_id)
+        await async_load_texts(self.hass)
+        camera = self.hass.states.get(linked_camera(self.hass, self.config_entry) or "")
+        linked = f"\n\n{text(self.hass, ANPR_LINKED, camera=camera.name)}" if camera is not None else ""
+        return self.async_show_form(
+            step_id=STEP_ONVIF,
+            data_schema=self.add_suggested_values_to_schema(schema, sectioned(schema, shown)),
+            errors=errors,
+            description_placeholders={"name": entry_name(self.config_entry), "linked": linked},
+        )
 
     async def async_step_anpr_event(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Another of anpr2mqtt's events' settings"""
@@ -1248,6 +1396,7 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
             CONF_ANPR2MQTT_SILENT: found[ANPR2MQTT].silent,
             CONF_IMAGE_PROCESSING_DISCOVER: found[IMAGE_PROCESSING].find,
             CONF_IMAGE_PROCESSING_SILENT: found[IMAGE_PROCESSING].silent,
+            CONF_ONVIF_DISCOVER: found[ONVIF].find,
         }
         shown.pop(CONF_AUTO_DISCOVER, None)
         schema = discovery_schema(

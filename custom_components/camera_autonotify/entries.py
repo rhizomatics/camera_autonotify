@@ -13,8 +13,10 @@ from .const import (
     DOMAIN,
     TYPE_ANPR,
     TYPE_ANPR_EVENT,
+    TYPE_CAMERA,
     TYPE_DISCOVERY,
     TYPE_IMAGE_PROCESSING,
+    TYPE_ONVIF,
     TYPE_ZONE,
 )
 
@@ -26,20 +28,22 @@ if TYPE_CHECKING:
 # anpr2mqtt source's name already says
 FRIGATE_SUFFIX = " (Frigate)"
 IMAGE_PROCESSING_SUFFIX = " (Image processing)"
+ONVIF_SUFFIX = " (ONVIF)"
+SUFFIXES = {TYPE_IMAGE_PROCESSING: IMAGE_PROCESSING_SUFFIX, TYPE_ONVIF: ONVIF_SUFFIX}
 
 
 def entry_title(name: str, entry_type: str | None) -> str:
-    """A new entry's title: its name, and for Frigate's cameras and zones, or an image processing entity, where it's
-    from"""
+    """A new entry's title: its name, and for Frigate's cameras and zones, an image processing entity or an ONVIF
+    camera, where it's from"""
     if entry_type in (TYPE_ANPR, TYPE_ANPR_EVENT):
         return name
-    return f"{name}{IMAGE_PROCESSING_SUFFIX if entry_type == TYPE_IMAGE_PROCESSING else FRIGATE_SUFFIX}"
+    return f"{name}{SUFFIXES.get(entry_type or TYPE_CAMERA, FRIGATE_SUFFIX)}"
 
 
 def entry_name(entry: ConfigEntry) -> str:
     """What an entry's camera or zone is called, as notifications say it: its title, renamed or not, without where
     it's from"""
-    return entry.title.removesuffix(FRIGATE_SUFFIX).removesuffix(IMAGE_PROCESSING_SUFFIX)
+    return entry.title.removesuffix(FRIGATE_SUFFIX).removesuffix(IMAGE_PROCESSING_SUFFIX).removesuffix(ONVIF_SUFFIX)
 
 
 @callback

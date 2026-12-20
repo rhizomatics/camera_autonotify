@@ -4,7 +4,8 @@
         "abort": {
             "already_configured": "È già configurato",
             "already_in_progress": "La configurazione è già in corso",
-            "global_settings_missing": "Configura prima le Impostazioni globali di Camera Auto Notify"
+            "global_settings_missing": "Configura prima le Impostazioni globali di Camera Auto Notify",
+            "no_onvif_cameras": "Le Impostazioni globali sono già configurate e non ci sono altre telecamere ONVIF da aggiungere. Le telecamere di Frigate, anpr2mqtt ed elaborazione delle immagini sono offerte come Rilevate. Per una telecamera ONVIF, configurala prima nell'integrazione ONVIF di Home Assistant."
         },
         "step": {
             "user": {
@@ -36,10 +37,32 @@
             "confirm_anpr_event": {
                 "title": "Notifiche per {name}",
                 "description": "Ricevere notifiche quando anpr2mqtt segnala {name}, come un volto o un cambio di scena, dalle immagini della telecamera?\n\n{supernotify}"
+            },
+            "onvif": {
+                "title": "Aggiungi una telecamera ONVIF",
+                "description": "Il rilevamento proprio di una telecamera dà spesso più falsi allarmi, o è meno affidabile, di quello di Frigate, quindi nessuno dei suoi eventi viene notificato finché non è scelto.",
+                "data": {
+                    "source_entry_id": "Telecamera"
+                },
+                "data_description": {
+                    "source_entry_id": "Una telecamera già configurata nell'integrazione ONVIF di Home Assistant."
+                }
+            },
+            "onvif_events": {
+                "title": "Notifiche per {name}",
+                "description": "Di quali eventi di {name} ricevere notifiche?\n\n{supernotify}",
+                "data": {
+                    "onvif_events": "Eventi"
+                },
+                "data_description": {
+                    "onvif_events": "Vengono notificati solo quelli scelti. Uno specifico, come una persona, di solito avvisa meno del movimento. Sono elencati solo gli eventi che la telecamera ha segnalato a Home Assistant e le cui entità sono attivate. Se la telecamera è anche in Frigate, scegli solo ciò che Frigate non può vedere, come il pulsante di un campanello, un ingresso digitale o una manomissione, per non essere avvisato due volte."
+                }
             }
         },
         "error": {
-            "archive_unreadable": "Impossibile leggere l'archivio. Carica un .tar o .tar.gz contenente anpr2mqtt.yaml."
+            "archive_unreadable": "Impossibile leggere l'archivio. Carica un .tar o .tar.gz contenente anpr2mqtt.yaml.",
+            "no_onvif_events": "Questa telecamera non ha eventi attivati in Home Assistant. Alcune telecamere segnalano un evento solo quando accade la prima volta, quindi riprova dopo, e controlla che le sue entità non siano disattivate.",
+            "no_events_chosen": "Scegli almeno un evento"
         },
         "create_entry": {
             "anpr2mqtt_imported": "Importato da anpr2mqtt:\n\n{imported}"
@@ -185,6 +208,16 @@
                         "data_description": {
                             "image_processing_discover": "Trova le entità di elaborazione immagini che leggono targhe o volti, ciascuna offerta come rilevata, da aggiungere o ignorare.",
                             "image_processing_silent": "Configura subito ciascuno trovato, invece di offrirlo come rilevato."
+                        }
+                    },
+                    "advanced_onvif": {
+                        "name": "Avanzate - ONVIF",
+                        "description": "Se le telecamere dell'integrazione ONVIF di Home Assistant vengono trovate.",
+                        "data": {
+                            "onvif_discover": "Trova automaticamente"
+                        },
+                        "data_description": {
+                            "onvif_discover": "Trova le telecamere ONVIF, ciascuna offerta come rilevata, da aggiungere scegliendo quali eventi notificare, o da ignorare. Se disattivato, si possono comunque aggiungere con *Aggiungi voce*."
                         }
                     }
                 }
@@ -433,11 +466,50 @@
                         }
                     }
                 }
+            },
+            "onvif": {
+                "title": "Notifiche per {name}",
+                "description": "Ciò che {name} stessa segnala tramite ONVIF.{linked}",
+                "data": {
+                    "onvif_events": "Eventi",
+                    "camera_entity": "Telecamera",
+                    "quiet_period": "Periodo di silenzio",
+                    "priority": "Priorità",
+                    "scenarios": "Scenari Supernotify",
+                    "status_check": "Notifica quando offline"
+                },
+                "data_description": {
+                    "onvif_events": "Vengono notificati solo quelli scelti. Uno specifico, come una persona, di solito avvisa meno del movimento. Sono elencati solo gli eventi che la telecamera ha segnalato a Home Assistant e le cui entità sono attivate. Se la telecamera è anche in Frigate, scegli solo ciò che Frigate non può vedere, come il pulsante di un campanello, un ingresso digitale o una manomissione, per non essere avvisato due volte.",
+                    "camera_entity": "La telecamera la cui immagine è mostrata in ogni notifica. Lascia vuoto per la stessa telecamera in Frigate, trovata dal suo nome, o altrimenti quella della telecamera ONVIF stessa.",
+                    "quiet_period": "Non notificare di nuovo lo stesso evento entro questo tempo. Ogni tipo di movimento conta come lo stesso.",
+                    "priority": "Per tutti gli eventi scelti.",
+                    "scenarios": "Applica questi scenari Supernotify alla notifica.",
+                    "status_check": "Notifica quando Home Assistant non raggiunge la telecamera tramite ONVIF, e di nuovo quando torna. Con i tempi del controllo dello stato di Frigate nelle impostazioni globali."
+                },
+                "sections": {
+                    "notify": {
+                        "name": "Destinatari",
+                        "description": "Chi e cosa viene notificato. Lascia vuoto per la scelta abituale.",
+                        "data": {
+                            "targets": "Destinazioni",
+                            "target": "Destinazioni",
+                            "custom_target": "Destinazioni personalizzate",
+                            "deliveries": "Delivery"
+                        },
+                        "data_description": {
+                            "targets": "Entità di notifica a cui inviare. Lascia vuoto per tutti i telefoni con l'app Home Assistant.",
+                            "target": "Chi o cosa notificare, come per qualsiasi notifica Supernotify. Lascia vuoto per far scegliere a Supernotify.",
+                            "custom_target": "Destinazioni fuori da Home Assistant, come indirizzi e-mail o numeri di telefono.",
+                            "deliveries": "Limita le notifiche a queste delivery Supernotify. Lascia vuoto per far scegliere a Supernotify."
+                        }
+                    }
+                }
             }
         },
         "error": {
             "summary_undeliverable": "I rapporti periodici non verranno mai consegnati: nessuna delivery è scelta per il rapporto periodico GenAI di Frigate, e Supernotify non ha una delivery e-mail da usare al suo posto. Scegli una delivery, imposta Invia un rapporto su Disattivato, o salva di nuovo per lasciarlo così.",
-            "archive_unreadable": "Impossibile leggere l'archivio. Carica un .tar o .tar.gz contenente anpr2mqtt.yaml."
+            "archive_unreadable": "Impossibile leggere l'archivio. Carica un .tar o .tar.gz contenente anpr2mqtt.yaml.",
+            "no_events_chosen": "Scegli almeno un evento"
         },
         "create_entry": {
             "anpr2mqtt_imported": "Importato da anpr2mqtt:\n\n{imported}"
@@ -796,7 +868,30 @@
         "dvla_test_passed": "La DVLA ha risposto come previsto per {plate}: {said}.",
         "dvla_test_failed": "La DVLA non ha risposto come previsto per {plate}: {said}. Dovrebbe rispondere 200 o 404, con JSON.",
         "dvla_test_no_key": "Nessuna chiave da provare: digitane prima una.",
-        "ended_ago": "Terminato {ago} fa"
+        "ended_ago": "Terminato {ago} fa",
+        "onvif_down": "Home Assistant non raggiunge {camera} tramite ONVIF, quindi i suoi eventi non saranno notificati finché non torna.",
+        "onvif_up": "Home Assistant raggiunge di nuovo {camera} tramite ONVIF.",
+        "onvif_motion": "Movimento",
+        "onvif_person": "Persona",
+        "onvif_vehicle": "Veicolo",
+        "onvif_pet": "Animale",
+        "onvif_face": "Volto",
+        "onvif_visitor": "Visitatore",
+        "onvif_package": "Pacco",
+        "onvif_package_delivered": "Pacco consegnato",
+        "onvif_package_collected": "Pacco ritirato",
+        "onvif_line_crossed": "Linea attraversata",
+        "onvif_intrusion": "Intrusione",
+        "onvif_tamper": "Manomissione",
+        "onvif_sound": "Suono",
+        "onvif_scene_change": "Cambio di scena",
+        "onvif_too_blurry": "Immagine troppo sfocata",
+        "onvif_too_dark": "Immagine troppo scura",
+        "onvif_too_bright": "Immagine troppo chiara",
+        "onvif_storage_failure": "Errore di archiviazione",
+        "onvif_digital_input": "Ingresso digitale",
+        "onvif_relay": "Relè",
+        "onvif_recording": "Registrazione"
     },
     "issues": {
         "lookup_refused": {
@@ -805,7 +900,7 @@
         },
         "source_gone": {
             "title": "La sorgente di {name} non c'è più",
-            "description": "Il suo server Frigate, o l'entità di anpr2mqtt per essa, è stato rimosso, quindi {name} non può notificare nulla. Rimuovi {name} dalle voci di Camera Auto Notify, o configura di nuovo la sorgente."
+            "description": "Il suo server Frigate, la telecamera ONVIF, o l'entità di anpr2mqtt per essa, è stato rimosso, quindi {name} non può notificare nulla. Rimuovi {name} dalle voci di Camera Auto Notify, o configura di nuovo la sorgente."
         }
     },
     "services": {

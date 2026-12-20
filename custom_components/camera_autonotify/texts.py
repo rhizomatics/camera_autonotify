@@ -85,6 +85,36 @@ ANPR_UP = "anpr_up"
 # an anpr2mqtt entry's settings, saying which camera was linked by itself, or that none was
 ANPR_LINKED = "anpr_linked"
 ANPR_UNLINKED = "anpr_unlinked"
+# an ONVIF camera that can't be reached, and back
+ONVIF_DOWN = "onvif_down"
+ONVIF_UP = "onvif_up"
+# what each of an ONVIF camera's events is, told apart in `onvif.py`
+ONVIF_EVENTS = {
+    kind: f"onvif_{kind}"
+    for kind in (
+        "motion",
+        "person",
+        "vehicle",
+        "pet",
+        "face",
+        "visitor",
+        "package",
+        "package_delivered",
+        "package_collected",
+        "line_crossed",
+        "intrusion",
+        "tamper",
+        "sound",
+        "scene_change",
+        "too_blurry",
+        "too_dark",
+        "too_bright",
+        "storage_failure",
+        "digital_input",
+        "relay",
+        "recording",
+    )
+}
 # a summary, named by the hours it covers, and by the server's title when there's more than one
 SUMMARY_TITLE = "summary_title"
 SUMMARY_SERVER_TITLE = "summary_server_title"

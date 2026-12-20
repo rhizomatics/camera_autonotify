@@ -221,4 +221,5 @@ def global_form(**given: dict[str, Any]) -> dict[str, Any]:
         "advanced_frigate": {},
         "advanced_anpr2mqtt": {},
         "advanced_image_processing": {},
+        "advanced_onvif": {},
     } | given

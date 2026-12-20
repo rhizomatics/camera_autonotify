@@ -1,5 +1,5 @@
-"""Find Frigate cameras, and zones if wanted, anpr2mqtt's cameras, and Home Assistant's image processing entities, and
-set each up or offer it as a discovered config entry"""
+"""Find Frigate cameras, and zones if wanted, anpr2mqtt's cameras, Home Assistant's image processing entities, and ONVIF
+cameras, and set each up or offer it as a discovered config entry"""
 
 from __future__ import annotations
 
@@ -25,19 +25,23 @@ from .const import (
     CONF_IMAGE_PROCESSING_DISCOVER,
     CONF_IMAGE_PROCESSING_EVENTS,
     CONF_IMAGE_PROCESSING_SILENT,
+    CONF_ONVIF_DISCOVER,
     CONF_SOURCE,
     CONF_SOURCE_ENTRY_ID,
     CONF_SOURCE_NAME,
     DOMAIN,
     FRIGATE_DOMAIN,
+    ONVIF_DOMAIN,
     SOURCE_ANPR2MQTT,
     SOURCE_FRIGATE,
     SOURCE_IMAGE_PROCESSING,
+    SOURCE_ONVIF,
     TYPE_ANPR,
     TYPE_ANPR_EVENT,
     TYPE_CAMERA,
     TYPE_DISCOVERY,
     TYPE_IMAGE_PROCESSING,
+    TYPE_ONVIF,
     TYPE_ZONE,
 )
 from .imaging import IMAGE_PROCESSING_DOMAIN, kind_of
@@ -51,6 +55,7 @@ SOURCES = {
     TYPE_ANPR: SOURCE_ANPR2MQTT,
     TYPE_ANPR_EVENT: SOURCE_ANPR2MQTT,
     TYPE_IMAGE_PROCESSING: SOURCE_IMAGE_PROCESSING,
+    TYPE_ONVIF: SOURCE_ONVIF,
 }
 # the unique id the Frigate integration gives a camera's entity, `{entry_id}:camera:{name}`, the name as in Frigate
 CAMERA_UNIQUE_ID = ":camera:"
@@ -58,8 +63,8 @@ CAMERA_UNIQUE_ID = ":camera:"
 
 @dataclass(frozen=True)
 class Found:
-    """A Frigate camera or zone, each a device of the Frigate integration, an anpr2mqtt sensor, or an image processing
-    entity, with what it finds"""
+    """A Frigate camera or zone, each a device of the Frigate integration, an anpr2mqtt sensor, an image processing
+    entity, with what it finds, or an ONVIF camera"""
 
     device_id: str
     name: str
@@ -71,7 +76,19 @@ class Found:
     events: tuple[str, ...] = field(default=())
 
 
-def _device_name(device: dr.DeviceEntry) -> str:
+def found_data(found: Found) -> dict[str, Any]:
+    """What the config flow is given of what's found"""
+    return {
+        CONF_DEVICE_ID: found.device_id,
+        CONF_NAME: found.name,
+        CONF_TYPE: found.type,
+        CONF_SOURCE: SOURCES.get(found.type, SOURCE_FRIGATE),
+        CONF_SOURCE_ENTRY_ID: found.source_entry_id,
+        CONF_SOURCE_NAME: found.source_name,
+    }
+
+
+def device_name(device: dr.DeviceEntry) -> str:
     return device.name_by_user or device.name or device.id
 
 
@@ -87,7 +104,7 @@ def find_cameras(hass: HomeAssistant) -> list[Found]:
         device = device_registry.async_get(entity.device_id) if entity.device_id else None
         if not sep or not isinstance(device, dr.DeviceEntry):
             continue
-        found.append(Found(device.id, _device_name(device), TYPE_CAMERA, source_entry_id, camera))
+        found.append(Found(device.id, device_name(device), TYPE_CAMERA, source_entry_id, camera))
     return found
 
 
@@ -111,13 +128,14 @@ def find_zones(hass: HomeAssistant) -> list[Found]:
                 None,
             )
             if zone:
-                found.append(Found(device.id, _device_name(device), TYPE_ZONE, entry.entry_id, zone))
+                found.append(Found(device.id, device_name(device), TYPE_ZONE, entry.entry_id, zone))
     return found
 
 
 MQTT_DOMAIN = "mqtt"
 SENSOR_DOMAIN = "sensor"
 EVENT_DOMAIN = "event"
+BINARY_SENSOR_DOMAIN = "binary_sensor"
 # each of anpr2mqtt's entities by its domain: a plate sensor, or another event, such as a face, from anpr2mqtt 1.4.0
 ANPR_TYPES = {SENSOR_DOMAIN: TYPE_ANPR, EVENT_DOMAIN: TYPE_ANPR_EVENT}
 
@@ -156,6 +174,28 @@ def find_image_processing(hass: HomeAssistant) -> list[Found]:
     return found
 
 
+@callback
+def find_onvif(hass: HomeAssistant) -> list[Found]:
+    """Each ONVIF camera, one to each of the ONVIF integration's entries, whether or not it has any events yet"""
+    registry = dr.async_get(hass)
+    return [
+        Found(device.id, device_name(device), TYPE_ONVIF, entry.entry_id, device_name(device))
+        for entry in hass.config_entries.async_entries(ONVIF_DOMAIN, include_ignore=False, include_disabled=False)
+        if (device := next(iter(dr.async_entries_for_config_entry(registry, entry.entry_id)), None)) is not None
+    ]
+
+
+@callback
+def event_entities(hass: HomeAssistant, source_entry_id: str) -> dict[str, er.RegistryEntry]:
+    """The entities of an ONVIF camera's events, by their unique ids, so a renamed one is still found. Its sensors,
+    such as its processor usage, aren't events, and nor are its switches"""
+    entities = [
+        e for e in er.async_entries_for_config_entry(er.async_get(hass), source_entry_id) if e.disabled_by is None
+    ]
+    # an `event` last, taking the place of the `binary_sensor` the same event had in an earlier Home Assistant
+    return {e.unique_id: e for domain in (BINARY_SENSOR_DOMAIN, EVENT_DOMAIN) for e in entities if e.domain == domain}
+
+
 @dataclass(frozen=True)
 class SourceDiscovery:
     """Whether a source's cameras and the like are found, and if so, set up without asking rather than offered as
@@ -169,7 +209,13 @@ class SourceDiscovery:
 FRIGATE = "frigate"
 ANPR2MQTT = "anpr2mqtt"
 IMAGE_PROCESSING = "image_processing"
-SOURCE_OF = {TYPE_ANPR: ANPR2MQTT, TYPE_ANPR_EVENT: ANPR2MQTT, TYPE_IMAGE_PROCESSING: IMAGE_PROCESSING}
+ONVIF = "onvif"
+SOURCE_OF = {
+    TYPE_ANPR: ANPR2MQTT,
+    TYPE_ANPR_EVENT: ANPR2MQTT,
+    TYPE_IMAGE_PROCESSING: IMAGE_PROCESSING,
+    TYPE_ONVIF: ONVIF,
+}
 
 
 def discovery_settings(options: Mapping[str, Any]) -> dict[str, SourceDiscovery]:
@@ -187,6 +233,8 @@ def discovery_settings(options: Mapping[str, Any]) -> dict[str, SourceDiscovery]
             bool(options.get(CONF_IMAGE_PROCESSING_DISCOVER, True)),
             bool(options.get(CONF_IMAGE_PROCESSING_SILENT, legacy)),
         ),
+        # never without asking, there being nothing to notify until its events are chosen
+        ONVIF: SourceDiscovery(bool(options.get(CONF_ONVIF_DISCOVER, True))),
     }
 
 
@@ -214,15 +262,11 @@ def async_discover(hass: HomeAssistant) -> None:
         found += find_anpr(hass)
     if settings[IMAGE_PROCESSING].find:
         found += find_image_processing(hass)
+    if settings[ONVIF].find:
+        # only once it has events to choose from
+        found += [camera for camera in find_onvif(hass) if event_entities(hass, camera.source_entry_id)]
     for item in found:
-        data: dict[str, object] = {
-            CONF_DEVICE_ID: item.device_id,
-            CONF_NAME: item.name,
-            CONF_TYPE: item.type,
-            CONF_SOURCE: SOURCES.get(item.type, SOURCE_FRIGATE),
-            CONF_SOURCE_ENTRY_ID: item.source_entry_id,
-            CONF_SOURCE_NAME: item.source_name,
-        }
+        data = found_data(item)
         source = SOURCE_IMPORT if settings[SOURCE_OF.get(item.type, FRIGATE)].silent else SOURCE_INTEGRATION_DISCOVERY
         if item.type == TYPE_IMAGE_PROCESSING:
             # what it finds, by its device class
@@ -233,7 +277,7 @@ def async_discover(hass: HomeAssistant) -> None:
 
 @callback
 def async_start_discovery(hass: HomeAssistant) -> None:
-    """Look for cameras now, again whenever Frigate adds an entity, as it does for a new camera or zone, and once Home
+    """Look for cameras now, again whenever Frigate, MQTT or ONVIF adds an entity, as for a new camera or zone, and once Home
     Assistant has started, for image processing entities"""
 
     @callback
@@ -241,7 +285,7 @@ def async_start_discovery(hass: HomeAssistant) -> None:
         if event.data["action"] != "create":
             return
         entity = er.async_get(hass).async_get(event.data["entity_id"])
-        if entity is not None and entity.platform in (FRIGATE_DOMAIN, MQTT_DOMAIN):
+        if entity is not None and entity.platform in (FRIGATE_DOMAIN, MQTT_DOMAIN, ONVIF_DOMAIN):
             async_discover(hass)
 
     hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, entity_registry_updated)

@@ -4,6 +4,7 @@
     "after_dependencies": [
         "frigate",
         "mqtt",
+        "onvif",
         "supernotify"
     ],
     "categories": [

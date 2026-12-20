@@ -4,7 +4,8 @@
         "abort": {
             "already_configured": "यह पहले से सेट अप है",
             "already_in_progress": "इसका सेट अप पहले से चल रहा है",
-            "global_settings_missing": "पहले Camera Auto Notify की वैश्विक सेटिंग्स सेट करें"
+            "global_settings_missing": "पहले Camera Auto Notify की वैश्विक सेटिंग्स सेट करें",
+            "no_onvif_cameras": "वैश्विक सेटिंग्स पहले से सेट अप हैं, और जोड़ने के लिए कोई और ONVIF कैमरा नहीं है। Frigate, anpr2mqtt और इमेज प्रोसेसिंग के कैमरे खोजे गए के रूप में पेश किए जाते हैं। ONVIF कैमरे के लिए, पहले उसे Home Assistant के ONVIF इंटीग्रेशन में सेट करें।"
         },
         "step": {
             "user": {
@@ -36,10 +37,32 @@
             "confirm_anpr_event": {
                 "title": "{name} के लिए सूचनाएँ",
                 "description": "क्या anpr2mqtt जब {name} बताए, जैसे कोई चेहरा या दृश्य बदलना, कैमरे की अपनी तस्वीरों से, तब सूचना मिले?\n\n{supernotify}"
+            },
+            "onvif": {
+                "title": "ONVIF कैमरा जोड़ें",
+                "description": "कैमरे की अपनी पहचान अक्सर Frigate से ज़्यादा झूठे अलर्ट देती है या कम भरोसेमंद होती है, इसलिए चुने जाने तक उसके किसी इवेंट की सूचना नहीं मिलती।",
+                "data": {
+                    "source_entry_id": "कैमरा"
+                },
+                "data_description": {
+                    "source_entry_id": "वह कैमरा जो Home Assistant के ONVIF इंटीग्रेशन में पहले से सेट अप है।"
+                }
+            },
+            "onvif_events": {
+                "title": "{name} की सूचनाएँ",
+                "description": "{name} के किन इवेंट की सूचना पाएँ?\n\n{supernotify}",
+                "data": {
+                    "onvif_events": "इवेंट"
+                },
+                "data_description": {
+                    "onvif_events": "केवल चुने गए इवेंट की सूचना मिलती है। कोई खास इवेंट, जैसे व्यक्ति, आम तौर पर गति से कम सूचनाएँ देता है। केवल वे इवेंट दिखते हैं जो कैमरे ने Home Assistant को बताए हैं और जिनकी एंटिटी चालू हैं। अगर कैमरा Frigate में भी है, तो केवल वही चुनें जो Frigate नहीं देख सकता, जैसे डोरबेल का बटन, डिजिटल इनपुट या छेड़छाड़, ताकि दो बार सूचना न मिले।"
+                }
             }
         },
         "error": {
-            "archive_unreadable": "आर्काइव पढ़ा नहीं जा सका। anpr2mqtt.yaml वाला .tar या .tar.gz अपलोड करें।"
+            "archive_unreadable": "आर्काइव पढ़ा नहीं जा सका। anpr2mqtt.yaml वाला .tar या .tar.gz अपलोड करें।",
+            "no_onvif_events": "Home Assistant में इस कैमरे का कोई इवेंट चालू नहीं है। कुछ कैमरे किसी इवेंट को पहली बार होने पर ही बताते हैं, इसलिए उसके बाद फिर कोशिश करें, और देखें कि उसकी एंटिटी बंद तो नहीं हैं।",
+            "no_events_chosen": "कम से कम एक इवेंट चुनें"
         },
         "create_entry": {
             "anpr2mqtt_imported": "anpr2mqtt से आयात किया गया:\n\n{imported}"
@@ -185,6 +208,16 @@
                         "data_description": {
                             "image_processing_discover": "प्लेट या चेहरे पढ़ने वाली इमेज प्रोसेसिंग इकाइयाँ खोजें, हर एक खोजे गए के रूप में पेश, जोड़ने या अनदेखा करने के लिए।",
                             "image_processing_silent": "मिली हर चीज़ को खोजे गए के रूप में पेश करने के बजाय तुरंत सेट करें।"
+                        }
+                    },
+                    "advanced_onvif": {
+                        "name": "उन्नत - ONVIF",
+                        "description": "Home Assistant के ONVIF इंटीग्रेशन के कैमरे खोजे जाएँ या नहीं।",
+                        "data": {
+                            "onvif_discover": "अपने आप खोजें"
+                        },
+                        "data_description": {
+                            "onvif_discover": "ONVIF कैमरे खोजें, हर एक खोजे गए के रूप में पेश, किन इवेंट की सूचना मिले यह चुनकर जोड़ने, या अनदेखा करने के लिए। बंद होने पर भी उन्हें *प्रविष्टि जोड़ें* से जोड़ा जा सकता है।"
                         }
                     }
                 }
@@ -433,11 +466,50 @@
                         }
                     }
                 }
+            },
+            "onvif": {
+                "title": "{name} के लिए सूचनाएँ",
+                "description": "{name} खुद ONVIF से जो बताता है।{linked}",
+                "data": {
+                    "onvif_events": "इवेंट",
+                    "camera_entity": "कैमरा",
+                    "quiet_period": "शांत अवधि",
+                    "priority": "प्राथमिकता",
+                    "scenarios": "Supernotify परिदृश्य",
+                    "status_check": "ऑफ़लाइन होने पर सूचना दें"
+                },
+                "data_description": {
+                    "onvif_events": "केवल चुने गए इवेंट की सूचना मिलती है। कोई खास इवेंट, जैसे व्यक्ति, आम तौर पर गति से कम सूचनाएँ देता है। केवल वे इवेंट दिखते हैं जो कैमरे ने Home Assistant को बताए हैं और जिनकी एंटिटी चालू हैं। अगर कैमरा Frigate में भी है, तो केवल वही चुनें जो Frigate नहीं देख सकता, जैसे डोरबेल का बटन, डिजिटल इनपुट या छेड़छाड़, ताकि दो बार सूचना न मिले।",
+                    "camera_entity": "वह कैमरा जिसकी छवि हर सूचना में दिखाई जाती है। Frigate में उसी कैमरे के लिए, जो नाम से मिलता है, या न हो तो ONVIF कैमरे की अपनी छवि के लिए, खाली छोड़ें।",
+                    "quiet_period": "इतने समय के भीतर उसी इवेंट की दोबारा सूचना न दें। हर तरह की गति एक ही मानी जाती है।",
+                    "priority": "चुने गए हर इवेंट के लिए।",
+                    "scenarios": "सूचना पर ये Supernotify परिदृश्य लागू करें।",
+                    "status_check": "जब Home Assistant ONVIF से कैमरे तक न पहुँच सके तब सूचना दें, और फिर से जब वह वापस आए। समय वैश्विक सेटिंग्स की Frigate स्वास्थ्य जाँच के अनुसार।"
+                },
+                "sections": {
+                    "notify": {
+                        "name": "प्राप्तकर्ता",
+                        "description": "किसे और क्या सूचित किया जाए। सामान्य चुनाव के लिए खाली छोड़ें।",
+                        "data": {
+                            "targets": "प्राप्तकर्ता",
+                            "target": "प्राप्तकर्ता",
+                            "custom_target": "कस्टम प्राप्तकर्ता",
+                            "deliveries": "डिलीवरी"
+                        },
+                        "data_description": {
+                            "targets": "जिन notify एंटिटी को भेजना है। Home Assistant ऐप वाले हर फ़ोन के लिए खाली छोड़ें।",
+                            "target": "किसे या क्या सूचित करना है, किसी भी Supernotify सूचना की तरह। Supernotify को चुनने देने के लिए खाली छोड़ें।",
+                            "custom_target": "Home Assistant से बाहर के प्राप्तकर्ता, जैसे ई-मेल पते या फ़ोन नंबर।",
+                            "deliveries": "सूचनाओं को इन Supernotify डिलीवरी तक सीमित करें। Supernotify को चुनने देने के लिए खाली छोड़ें।"
+                        }
+                    }
+                }
             }
         },
         "error": {
             "summary_undeliverable": "आवधिक रिपोर्ट बिल्कुल नहीं भेजी जाएँगी: Frigate GenAI आवधिक रिपोर्ट के लिए कोई डिलीवरी नहीं चुनी गई है, और Supernotify में इसकी जगह उपयोग के लिए कोई ई-मेल डिलीवरी नहीं है। कोई डिलीवरी चुनें, रिपोर्ट भेजें को बंद करें, या जैसा है वैसा रखने के लिए फिर से सहेजें।",
-            "archive_unreadable": "आर्काइव पढ़ा नहीं जा सका। anpr2mqtt.yaml वाला .tar या .tar.gz अपलोड करें।"
+            "archive_unreadable": "आर्काइव पढ़ा नहीं जा सका। anpr2mqtt.yaml वाला .tar या .tar.gz अपलोड करें।",
+            "no_events_chosen": "कम से कम एक इवेंट चुनें"
         },
         "create_entry": {
             "anpr2mqtt_imported": "anpr2mqtt से आयात किया गया:\n\n{imported}"
@@ -796,7 +868,30 @@
         "dvla_test_passed": "DVLA ने {plate} के लिए अपेक्षित जवाब दिया: {said}।",
         "dvla_test_failed": "DVLA ने {plate} के लिए अपेक्षित जवाब नहीं दिया: {said}। उसे JSON के साथ 200 या 404 देना चाहिए।",
         "dvla_test_no_key": "जाँचने के लिए कोई कुंजी नहीं है: पहले एक लिखें।",
-        "ended_ago": "{ago} पहले समाप्त"
+        "ended_ago": "{ago} पहले समाप्त",
+        "onvif_down": "Home Assistant ONVIF से {camera} तक नहीं पहुँच पा रहा, इसलिए उसके वापस आने तक उसके इवेंट की सूचना नहीं मिलेगी।",
+        "onvif_up": "Home Assistant फिर से ONVIF से {camera} तक पहुँच पा रहा है।",
+        "onvif_motion": "गति",
+        "onvif_person": "व्यक्ति",
+        "onvif_vehicle": "वाहन",
+        "onvif_pet": "पालतू जानवर",
+        "onvif_face": "चेहरा",
+        "onvif_visitor": "आगंतुक",
+        "onvif_package": "पैकेज",
+        "onvif_package_delivered": "पैकेज पहुँचाया गया",
+        "onvif_package_collected": "पैकेज उठाया गया",
+        "onvif_line_crossed": "रेखा पार",
+        "onvif_intrusion": "घुसपैठ",
+        "onvif_tamper": "छेड़छाड़",
+        "onvif_sound": "आवाज़",
+        "onvif_scene_change": "दृश्य बदलाव",
+        "onvif_too_blurry": "छवि बहुत धुंधली",
+        "onvif_too_dark": "छवि बहुत अंधेरी",
+        "onvif_too_bright": "छवि बहुत चमकीली",
+        "onvif_storage_failure": "स्टोरेज विफलता",
+        "onvif_digital_input": "डिजिटल इनपुट",
+        "onvif_relay": "रिले",
+        "onvif_recording": "रिकॉर्डिंग"
     },
     "issues": {
         "lookup_refused": {
@@ -805,7 +900,7 @@
         },
         "source_gone": {
             "title": "{name} का स्रोत हट गया है",
-            "description": "इसका Frigate सर्वर, या इसके लिए anpr2mqtt की इकाई, हटा दी गई है, इसलिए {name} कुछ भी सूचित नहीं कर सकता। Camera Auto Notify की प्रविष्टियों से {name} को हटाएँ, या स्रोत फिर से सेट करें।"
+            "description": "इसका Frigate सर्वर, ONVIF कैमरा, या इसके लिए anpr2mqtt की इकाई, हटा दी गई है, इसलिए {name} कुछ भी सूचित नहीं कर सकता। Camera Auto Notify की प्रविष्टियों से {name} को हटाएँ, या स्रोत फिर से सेट करें।"
         }
     },
     "services": {

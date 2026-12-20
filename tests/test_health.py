@@ -587,6 +587,7 @@ async def test_settings_in_global_options(hass: HomeAssistant):
         "anpr2mqtt_silent": False,
         "image_processing_discover": True,
         "image_processing_silent": False,
+        "onvif_discover": True,
         CONF_HEALTH_CHECK: True,
         CONF_HEALTH_INTERVAL: 120,
         CONF_HEALTH_RETRIES: 2,

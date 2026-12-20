@@ -4,7 +4,7 @@
 # (HA 2026.11; 54 rules: Bronze 20, Silver 10, Gold 21, Platinum 3). No rules added, removed,
 # renamed or moved since the set Supernotify verified on 2026-08-06.
 #
-# The integration follows Frigate reviews over MQTT, and anpr2mqtt and image processing sources, and notifies
+# The integration follows Frigate reviews over MQTT, and anpr2mqtt image processing and ONVIF sources, and notifies
 # through Supernotify or notify entities, with one device per entry (device.py). Its only entity is a camera's
 # optional Last notification snapshot camera (camera.py).
 #
@@ -101,8 +101,8 @@ rules:
   test-before-configure:
     status: exempt
     comment: |
-      Nothing to connect to. Entries are only created for Frigate cameras and zones that discovery
-      has found in the device and entity registries.
+      Nothing to connect to. Entries are only created for what's in the device and entity registries, found by
+      discovery, an ONVIF camera's once its events are chosen.
 
   test-before-setup:
     status: done
@@ -183,7 +183,7 @@ rules:
   discovery:
     status: done
     comment: |
-      discovery.py finds Frigate cameras and zones, anpr2mqtt's sensors and event entities, and image processing entities, set up by themselves (import) or offered as integration_discovery flows.
+      discovery.py finds Frigate cameras and zones, anpr2mqtt's sensors and event entities, image processing entities and ONVIF cameras, set up by themselves (import) or offered as integration_discovery flows. ONVIF cameras are only offered, never set up by themselves, their events being chosen first.
 
   discovery-update-info:
     status: exempt
@@ -259,7 +259,7 @@ rules:
   repair-issues:
     status: done
     comment: |
-      __init__.py raises source_gone, with ConfigEntryError, for an entry whose Frigate entry or anpr2mqtt entity has been removed, until the entry is removed. vehicles.py raises lookup_refused for a refused DVLA key.
+      __init__.py raises source_gone, with ConfigEntryError, for an entry whose Frigate or ONVIF entry, or anpr2mqtt entity, has been removed, until the entry is removed. vehicles.py raises lookup_refused for a refused DVLA key.
 
   stale-devices:
     status: done
