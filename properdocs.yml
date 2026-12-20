@@ -69,8 +69,8 @@ plugins:
         Camera Auto Notify is a Home Assistant custom integration (installed via Marketplace) that
         sends notifications for what security cameras see through Supernotify, with no
         blueprint, automations or YAML. Its sources are Frigate reviews, anpr2mqtt and Home
-        Assistant image processing integrations such as OpenALPR, each discovered and added
-        automatically. Frigate cameras have the same filters as the Frigate notifications
+        Assistant image processing integrations such as OpenALPR, and the events of ONVIF
+        cameras, each discovered. Frigate cameras have the same filters as the Frigate notifications
         blueprint, and licence plates can be looked up, categorised and tracked.
       full_output: llms-full.txt
       sections:
@@ -82,6 +82,7 @@ plugins:
           - usage/health.md: Notifications when a Frigate server stops responding or a camera stops sending video, retries, and cameras switched off on purpose
           - usage/vehicles.md: Licence plates from Frigate, anpr2mqtt or image processing, DVLA lookup, categories, corrections, plate actions, anpr2mqtt's other events, and privacy
           - usage/image_processing.md: Home Assistant image processing integrations, such as OpenALPR, as a source of plate and face notifications
+          - usage/onvif.md: ONVIF cameras, discovered, then notified by those chosen of the events they report themselves, such as motion, a person or a line crossed
         Configuration:
           - configuration/migrating.md: Moving from the Frigate Notifications blueprint, where each blueprint input is now, defaults that differ, object names, what isn't offered yet and what's new
         Help:

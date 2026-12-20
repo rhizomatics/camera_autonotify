@@ -25,6 +25,7 @@ from custom_components.camera_autonotify.discovery import (
     ANPR2MQTT,
     FRIGATE,
     IMAGE_PROCESSING,
+    ONVIF,
     SourceDiscovery,
     async_discover,
     discovery_settings,
@@ -210,6 +211,7 @@ def test_discovery_settings():
         FRIGATE: SourceDiscovery(find=True, silent=False),
         ANPR2MQTT: SourceDiscovery(find=True, silent=False),
         IMAGE_PROCESSING: SourceDiscovery(find=True, silent=False),
+        ONVIF: SourceDiscovery(find=True, silent=False),
     }
     earlier = discovery_settings({CONF_AUTO_DISCOVER: True})
     assert earlier[FRIGATE].silent
@@ -238,7 +240,7 @@ async def test_global_settings_sections(hass: HomeAssistant):
     schema = result["data_schema"]
     assert schema is not None
     sections = [str(key) for key in schema.schema]
-    assert sections[-3:] == ["advanced_frigate", "advanced_anpr2mqtt", "advanced_image_processing"]
+    assert sections[-4:] == ["advanced_frigate", "advanced_anpr2mqtt", "advanced_image_processing", "advanced_onvif"]
     assert "frigate_genai" in sections
     shown = {
         str(key): (key.description or {}).get("suggested_value")

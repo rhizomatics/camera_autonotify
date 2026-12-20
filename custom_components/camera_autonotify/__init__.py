@@ -23,6 +23,7 @@ from .const import (
     TYPE_CAMERA,
     TYPE_DISCOVERY,
     TYPE_IMAGE_PROCESSING,
+    TYPE_ONVIF,
     TYPE_ZONE,
 )
 from .device import async_register_device
@@ -32,6 +33,7 @@ from .frigate import frigate_config, topic_prefix
 from .health import HealthMonitor, async_start_health_check
 from .hub import ReviewWatcher, async_watch
 from .image_source import ImageSourceWatcher
+from .onvif import OnvifWatcher
 from .services import async_register_services
 from .summary import async_start_summaries
 from .texts import async_load_texts
@@ -48,7 +50,7 @@ PLATFORMS: list[Platform] = [Platform.CAMERA]
 
 # a camera's or zone's reviews, or the health checks of the discovery entry, unless switched off
 type CameraAutoNotifyConfigEntry = ConfigEntry[
-    ReviewWatcher | AnprWatcher | AnprEventWatcher | ImageSourceWatcher | HealthMonitor | None
+    ReviewWatcher | AnprWatcher | AnprEventWatcher | ImageSourceWatcher | OnvifWatcher | HealthMonitor | None
 ]
 
 
@@ -61,7 +63,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-# an entry whose source has gone for good, its Frigate entry deleted, or anpr2mqtt's entity for it removed, one repair
+# an entry whose source has gone for good, its Frigate or ONVIF entry deleted, or anpr2mqtt's entity for it removed, one repair
 # for each such entry, until the entry is removed
 ISSUE_SOURCE_GONE = "source_gone"
 
@@ -70,7 +72,7 @@ def _source_gone(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Whether the entry's source has gone for good, not only not ready yet. An image processing entity, often set up
     from YAML with no registry entry, may only turn up after starting, so isn't judged"""
     kind = entry.data.get(CONF_TYPE)
-    if kind in (TYPE_CAMERA, TYPE_ZONE, None):
+    if kind in (TYPE_CAMERA, TYPE_ZONE, TYPE_ONVIF, None):
         return hass.config_entries.async_get_entry(entry.data.get(CONF_SOURCE_ENTRY_ID, "")) is None
     if kind == TYPE_ANPR:
         return sensor_entity(hass, entry) is None
@@ -129,6 +131,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
         entry.async_on_unload(events.async_start())
         entry.runtime_data = events
         async_register_device(hass, entry, entry.title)
+        return True
+    if entry.data.get(CONF_TYPE) == TYPE_ONVIF:
+        # an ONVIF camera's own events, from the ONVIF integration's entities for them
+        onvif = OnvifWatcher(hass, entry)
+        entry.async_on_unload(onvif.async_start())
+        entry.runtime_data = onvif
+        async_register_device(hass, entry, entry_name(entry))
         return True
     config = frigate_config(hass, entry.data[CONF_SOURCE_ENTRY_ID])
     if config is None:

@@ -39,7 +39,7 @@ def test_every_text_translated():
         for name, value in vars(texts).items()
         if name.isupper() and isinstance(value, str) and name not in {"CATEGORY", "PREFIX", "DOMAIN"}
     }
-    keys |= {*texts.WEEKDAYS, *texts.MONTHS}
+    keys |= {*texts.WEEKDAYS, *texts.MONTHS, *texts.ONVIF_EVENTS.values()}
     assert keys == set(COMMON)
 
 

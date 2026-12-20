@@ -20,6 +20,7 @@ CONF_ANPR2MQTT_DISCOVER: Final[str] = "anpr2mqtt_discover"
 CONF_ANPR2MQTT_SILENT: Final[str] = "anpr2mqtt_silent"
 CONF_IMAGE_PROCESSING_DISCOVER: Final[str] = "image_processing_discover"
 CONF_IMAGE_PROCESSING_SILENT: Final[str] = "image_processing_silent"
+CONF_ONVIF_DISCOVER: Final[str] = "onvif_discover"
 # of earlier versions, one choice for Frigate's cameras and image processing entities alike, set up without asking
 # when on, still followed until Global Settings are saved again
 CONF_AUTO_DISCOVER: Final[str] = "auto_discover"
@@ -54,6 +55,14 @@ CONF_IMAGE_PROCESSING_EVENTS: Final[str] = "image_processing_events"
 CONF_CAMERA_ENTITY: Final[str] = "camera_entity"
 CONF_QUIET_PERIOD: Final[str] = "quiet_period"
 DEFAULT_QUIET_PERIOD: Final[int] = 300
+# an ONVIF camera's own events, such as motion, by the entities of Home Assistant's ONVIF integration, one entry for each
+# camera, notifying only the events chosen, none to begin with, by their entities' unique ids, every kind of motion or
+# the same event not again within the quiet period
+ONVIF_DOMAIN: Final[str] = "onvif"
+TYPE_ONVIF: Final[str] = "onvif"
+SOURCE_ONVIF: Final[str] = "onvif"
+CONF_ONVIF_EVENTS: Final[str] = "onvif_events"
+DEFAULT_ONVIF_QUIET_PERIOD: Final[int] = 60
 # the camera of a primary integration, such as Frigate, that sees what anpr2mqtt reads plates from, chosen by itself
 # unless set
 CONF_LINKED_CAMERA_AUTO: Final[str] = "linked_camera_auto"
