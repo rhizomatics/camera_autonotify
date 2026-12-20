@@ -81,8 +81,8 @@ jobs:
         include:
           - ha-version: "2026.7"
             ha-override: "2026.7.*"
-          - ha-version: "2026.11"
-            ha-override: "2026.11.*"
+          - ha-version: "2026.10"
+            ha-override: "2026.10.*"
           - ha-version: "2026.12"
 
     steps:
