@@ -94,10 +94,12 @@ from .const import (
     CONF_LATE_SCENARIOS,
     CONF_LINKED_CAMERA,
     CONF_LINKED_CAMERA_AUTO,
+    CONF_LLMVISION_FRAMES,
     CONF_LLMVISION_MODEL,
     CONF_LLMVISION_PROVIDER,
     CONF_LLMVISION_SEND,
     CONF_LLMVISION_USE,
+    CONF_LLMVISION_WIDTH,
     CONF_LOOKUP_CACHE_HOURS,
     CONF_MATCH,
     CONF_MIN_THREAT_LEVEL,
@@ -159,6 +161,8 @@ from .const import (
     DEFAULT_KNOWN_CATEGORY,
     DEFAULT_LATE_AFTER,
     DEFAULT_LATE_SAID_AFTER,
+    DEFAULT_LLMVISION_FRAMES,
+    DEFAULT_LLMVISION_WIDTH,
     DEFAULT_LOOKUP_CACHE_HOURS,
     DEFAULT_MIN_VISIT_GAP,
     DEFAULT_ONVIF_QUIET_PERIOD,
@@ -489,6 +493,14 @@ def discovery_schema(
                     SelectSelectorConfig(options=llmvision, mode=SelectSelectorMode.DROPDOWN)
                 ),
                 vol.Optional(CONF_LLMVISION_MODEL): TextSelector(),
+                vol.Required(CONF_LLMVISION_FRAMES, default=DEFAULT_LLMVISION_FRAMES): NumberSelector(
+                    NumberSelectorConfig(min=1, max=20, step=1, mode=NumberSelectorMode.SLIDER)
+                ),
+                vol.Required(CONF_LLMVISION_WIDTH, default=DEFAULT_LLMVISION_WIDTH): NumberSelector(
+                    NumberSelectorConfig(
+                        min=512, max=3840, step=64, mode=NumberSelectorMode.BOX, unit_of_measurement="px"
+                    )
+                ),
             }),
             {"collapsed": True},
         )

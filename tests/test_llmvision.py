@@ -90,6 +90,9 @@ async def test_processor_found(hass: HomeAssistant):
     assert processor(hass, {"llmvision_model": "gemini-pro"}) == Processor("llmvision_Google", "gemini-pro")
     assert processor(hass, {"llmvision_provider": "gone"}) == Processor("llmvision_Google")
     assert processor(hass, {"llmvision_use": False}) is None
+    assert processor(hass, {"llmvision_frames": 8, "llmvision_width": 2560.0}) == Processor(
+        "llmvision_Google", None, 8, 2560
+    )
 
 
 def test_tracker_sends_ended_alerts_and_takes_the_answer():
@@ -159,6 +162,7 @@ async def test_frigate_review_described(
     assert call.data["event_id"] == "\n".join(review("courtyard")["data"]["detections"])
     assert json.loads(call.data["structure"]) == SCHEMA
     assert call.data["store_in_timeline"] is True
+    assert (call.data["max_frames"], call.data["target_width"]) == (3, 1280)
     # the first notification, then updated with what LLM Vision said, on the same tag, its priority by threat level
     assert len(calls) == 2
     assert calls[1].data["title"] == "Courier at the door"
@@ -208,7 +212,12 @@ async def test_settings_offered_only_with_llmvision(hass: HomeAssistant):
     assert shown["llmvision.llmvision_provider"].config["options"] == [
         {"value": "llmvision_Google", "label": "Google Gemini"}
     ]
-    assert {"llmvision.llmvision_use", "llmvision.llmvision_model"} <= set(shown)
+    assert {
+        "llmvision.llmvision_use",
+        "llmvision.llmvision_model",
+        "llmvision.llmvision_frames",
+        "llmvision.llmvision_width",
+    } <= set(shown)
 
 
 async def test_onvif_event_sent_and_notified_on_activity(hass: HomeAssistant):
@@ -311,3 +320,33 @@ async def test_tried_again_once_when_busy(
     )
     assert len(calls) == tries
     assert (found is not None) is answered
+
+
+async def test_frames_and_width_chosen(hass: HomeAssistant, fake_mqtt: FakeMQTT):
+    """More frames, and wider, as chosen in the global settings, for a review's clips"""
+    add_frigate(hass)
+    actions = add_llmvision(hass)
+    mock_supernotify(hass)
+    await set_up_discovery(hass)
+    settings = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == "discovery")
+    hass.config_entries.async_update_entry(
+        settings, options=dict(settings.options) | {"llmvision_frames": 8, "llmvision_width": 2560}
+    )
+    now = review("courtyard", start_time=time.time() - 30)
+    fake_mqtt.publish(TOPIC, message("new", now))
+    fake_mqtt.publish(TOPIC, message("end", now))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    (call,) = actions["video_analyzer"]
+    assert (call.data["max_frames"], call.data["target_width"]) == (8, 2560)
+
+
+async def test_width_chosen_for_a_snapshot(hass: HomeAssistant):
+    actions = add_llmvision(hass)
+    mock_supernotify(hass)
+    await add_camera(hass, [PERSON_UID], onvif_llmvision_events=[LINE_UID])
+    settings = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == "discovery")
+    hass.config_entries.async_update_entry(settings, options=dict(settings.options) | {"llmvision_width": 2560})
+    await change(hass, LINE, "2026-12-21T10:00:00+00:00")
+    (snapshot,) = actions["image_analyzer"]
+    assert snapshot.data["target_width"] == 2560
+    assert "max_frames" not in snapshot.data

@@ -4,10 +4,12 @@ description: LLM Vision describing what cameras see with its AI provider, for Fr
 ---
 # LLM Vision
 
-!!! warning "Experimental"
+!!! info "Early access"
 
-    A first working version of [RFC 0016](../developer/rfcs/rfc0016_llm_vision.md), to try out. Its settings may
-    change.
+    A basic set of working features, from [RFC 0016](../developer/rfcs/rfc0016_llm_vision.md), to use and to shape.
+    Feedback is wanted: how well its descriptions match what happened, which settings are missing, and how it compares
+    with Frigate's GenAI on your cameras. Tell us in an
+    [issue](https://github.com/rhizomatics/camera_autonotify/issues). Its settings may still change.
 
 [LLM Vision](https://github.com/valentinfrlch/ha-llmvision) sends camera footage to an AI provider of your choice,
 such as Google Gemini, OpenAI, Anthropic or a local Ollama, and says what it sees. On its own it needs a blueprint or
@@ -31,7 +33,14 @@ the wording. Each is also kept in LLM Vision's own timeline.
 |---------|---------|-|
 | *Use LLM Vision* | On | Off sends nothing to LLM Vision from any camera, whatever each camera's settings say |
 | *Provider* | The first | Which of LLM Vision's providers |
-| *Model* | The provider's own | |
+| *Model* | The provider's own | Such as a larger model, where the provider's default misses detail |
+| *Frames* | 3 | How many frames of a Frigate review's clips are sent, those with the most movement |
+| *Image width* | 1280 pixels | Each image is scaled to this width before it's sent |
+
+More frames and wider images show more, such as something carried, but cost more tokens on each call. In an early
+test, three frames at 1280 pixels with a small model described someone dragging a log with a hookaroonie as
+jogging, where Frigate's GenAI, with more of the review to look at, saw the tool. Try more frames, then a larger
+model, one at a time.
 
 Each call to LLM Vision is a call to the AI provider, which may cost money or use a free tier's quota. Where Frigate's
 GenAI uses the same provider account, they share it.
@@ -63,6 +72,29 @@ a shadow isn't notified, and one crossed by a person is.
 
 Digital inputs, relays, storage failures and recordings aren't offered, since a model can't add anything to them. An
 event can be in one list or the other, not both. The quiet period applies before anything is sent.
+
+## Compared with LLM Vision's Blueprint
+
+LLM Vision's own *AI Event Summary* blueprint, as of v1.6.0 and the v1.8.0 beta, notifies from LLM Vision with an
+automation. The two can't both describe the same camera without notifying twice.
+
+| | LLM Vision's blueprint | Camera Auto Notify |
+|---|---|---|
+| Setting up | An automation from the blueprint for a set of cameras, with about 40 inputs in five sections | Found once LLM Vision has a provider. Global settings, and one choice for each camera |
+| What starts it | A camera entity changing to a state, such as `recording`, or a motion sensor for each camera, in the same order as the cameras | A Frigate review notified, after the camera's labels, zones, severity, cooldown and rules, or an ONVIF event chosen |
+| What's sent | A few seconds of the camera's live stream, recorded from when it starts, by `stream_analyzer` | The clips of the review's objects from Frigate, by `video_analyzer`, once the review ends. For ONVIF, the camera's snapshot |
+| What comes back | Free text, with an optional title | A title, a description, whether anything happened and a threat level, by a JSON schema |
+| Priority | Fixed, with optional critical alerts on iPhones | By the threat level, as for Frigate's GenAI summaries |
+| Filtering out nothing happening | *Important*, experimental: a second call to the model, on a snapshot, to classify the event first | *Activity* in the same answer, for ONVIF events. Frigate reviews are filtered by Frigate before anything's sent |
+| Who's notified | Home Assistant app devices, by `notify.mobile_app_*` | Through [Supernotify](https://supernotify.rhizomatics.org.uk) where installed, to any delivery, such as phones, e-mail or chimes, with its scenarios. Otherwise notify entities |
+| The notification | Sent first with a snapshot or a live preview on iPhones, then updated with the summary, or sent once with it | The camera's usual notification, with Frigate's image, clip and buttons, updated with the description on the same tag |
+| Repeats | A cooldown for the whole automation, 10 minutes by default | Each camera's own cooldown, and each ONVIF camera's quiet period |
+| Phone settings | Android colour, icon, channel, stickiness and text to speech. iPhone sound, volume and critical alerts | By Supernotify's deliveries and scenarios |
+| Frigate's GenAI too | Not known of | Set separately, and both can update the same notification |
+| Provider busy | Fails | Tried once more after 45 seconds |
+| Prompt | Your own, in the blueprint | Camera Auto Notify's own, in Home Assistant's language. Not yet changeable |
+| Memory | Optional | Not yet |
+| Other cameras | Any camera entity | Frigate and ONVIF cameras only, so far |
 
 ## Known Limitations
 

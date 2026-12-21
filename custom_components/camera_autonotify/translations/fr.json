@@ -229,12 +229,16 @@
                         "data": {
                             "llmvision_use": "Utiliser LLM Vision",
                             "llmvision_provider": "Fournisseur",
-                            "llmvision_model": "Modèle"
+                            "llmvision_model": "Modèle",
+                            "llmvision_frames": "Images",
+                            "llmvision_width": "Largeur d'image"
                         },
                         "data_description": {
                             "llmvision_use": "Désactivé, rien n'est envoyé à LLM Vision depuis aucune caméra, quels que soient ses réglages, qui sont gardés pour quand il sera réactivé.",
                             "llmvision_provider": "Quel fournisseur de LLM Vision utiliser. Laissez vide pour le premier.",
-                            "llmvision_model": "Laissez vide pour le modèle par défaut du fournisseur."
+                            "llmvision_model": "Laissez vide pour le modèle par défaut du fournisseur.",
+                            "llmvision_frames": "Combien d'images des clips d'une revue Frigate sont envoyées, celles avec le plus de mouvement. Plus en voient plus, comme un objet porté, mais chacune coûte plus de jetons.",
+                            "llmvision_width": "Chaque image est réduite à cette largeur avant l'envoi. Plus large montre plus de détails, comme un outil fin, mais coûte plus de jetons."
                         }
                     }
                 }

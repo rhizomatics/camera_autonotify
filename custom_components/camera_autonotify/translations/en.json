@@ -229,12 +229,16 @@
                         "data": {
                             "llmvision_use": "Use LLM Vision",
                             "llmvision_provider": "Provider",
-                            "llmvision_model": "Model"
+                            "llmvision_model": "Model",
+                            "llmvision_frames": "Frames",
+                            "llmvision_width": "Image width"
                         },
                         "data_description": {
                             "llmvision_use": "Switched off, nothing is sent to LLM Vision from any camera, whatever each camera's settings say, which are kept for when it's switched on again.",
                             "llmvision_provider": "Which of LLM Vision's providers to use. Leave empty for the first.",
-                            "llmvision_model": "Leave empty for the provider's own default model."
+                            "llmvision_model": "Leave empty for the provider's own default model.",
+                            "llmvision_frames": "How many frames of a Frigate review's clips are sent, those with the most movement. More see more, such as something carried, but each costs more tokens.",
+                            "llmvision_width": "Each image is scaled to this width before it's sent. Wider shows more detail, such as a thin tool, but costs more tokens."
                         }
                     }
                 }

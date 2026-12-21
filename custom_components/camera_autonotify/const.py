@@ -70,6 +70,12 @@ LLMVISION_DOMAIN: Final[str] = "llmvision"
 CONF_LLMVISION_USE: Final[str] = "llmvision_use"
 CONF_LLMVISION_PROVIDER: Final[str] = "llmvision_provider"
 CONF_LLMVISION_MODEL: Final[str] = "llmvision_model"
+# how many frames of a Frigate review's clips are sent, those with the most movement, and how wide each image is
+# scaled to: more and wider see more, such as a thin tool, but cost more tokens
+CONF_LLMVISION_FRAMES: Final[str] = "llmvision_frames"
+CONF_LLMVISION_WIDTH: Final[str] = "llmvision_width"
+DEFAULT_LLMVISION_FRAMES: Final[int] = 3
+DEFAULT_LLMVISION_WIDTH: Final[int] = 1280
 CONF_LLMVISION_SEND: Final[str] = "llmvision_send"
 CONF_ONVIF_LLMVISION_EVENTS: Final[str] = "onvif_llmvision_events"
 # where the camera has no Frigate GenAI summaries, its alerts, and otherwise nothing

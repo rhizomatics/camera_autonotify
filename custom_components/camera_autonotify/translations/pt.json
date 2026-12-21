@@ -229,12 +229,16 @@
                         "data": {
                             "llmvision_use": "Usar o LLM Vision",
                             "llmvision_provider": "Fornecedor",
-                            "llmvision_model": "Modelo"
+                            "llmvision_model": "Modelo",
+                            "llmvision_frames": "Fotogramas",
+                            "llmvision_width": "Largura da imagem"
                         },
                         "data_description": {
                             "llmvision_use": "Desligado, nada é enviado ao LLM Vision de nenhuma câmara, seja o que for que digam as definições dela, que são mantidas para quando for ligado de novo.",
                             "llmvision_provider": "Qual fornecedor do LLM Vision usar. Deixe vazio para o primeiro.",
-                            "llmvision_model": "Deixe vazio para o modelo predefinido do fornecedor."
+                            "llmvision_model": "Deixe vazio para o modelo predefinido do fornecedor.",
+                            "llmvision_frames": "Quantos fotogramas dos clips de uma revisão do Frigate são enviados, os com mais movimento. Mais veem mais, como algo carregado, mas cada um custa mais tokens.",
+                            "llmvision_width": "Cada imagem é reduzida a esta largura antes de ser enviada. Mais larga mostra mais pormenores, como uma ferramenta fina, mas custa mais tokens."
                         }
                     }
                 }
