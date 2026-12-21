@@ -11,7 +11,8 @@ See [RFCs](../developer/rfcs/index.md)
 
 ## Wish list
 
-- Support anpr2mqtt, viseron, UniFi protect
+- Support more NVRs: Viseron and Shinobi as candidates, and UniFi Protect, proposed in
+  [RFC 0010](../developer/rfcs/rfc0010_unifi_protect.md)
 - Distinguish live view from snapshot - one off vs ongoing
 - Centralise the notification settings, with per camera override
 - Use frigate event id as tag
