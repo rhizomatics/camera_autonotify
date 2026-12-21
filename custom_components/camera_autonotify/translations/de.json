@@ -402,6 +402,16 @@
                             "priority_known": "Wie anpr2mqtt sagt ist die Priorität, die anpr2mqtt dem Ziel oder der Gruppe des Fahrzeugs gibt, oder mittel."
                         }
                     },
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Die Ereignisse dieser Kamera, deren Benachrichtigungen LLM Vision beschreibt, in jedem Eintrag der Kamera gleich.",
+                        "data": {
+                            "llmvision_events": "Von LLM Vision beschrieben"
+                        },
+                        "data_description": {
+                            "llmvision_events": "Sobald eines gemeldet wird, werden seine Bilder an LLM Vision gesendet und die Benachrichtigung mit dem aktualisiert, was laut LLM Vision passiert ist, mit höherer Priorität, wenn es eine Bedrohung sieht. Nur die hier hinzugefügten werden aufgeführt. Ein Kennzeichen wird nur über Supernotify beschrieben."
+                        }
+                    },
                     "notify": {
                         "name": "Empfänger",
                         "description": "Wer und was benachrichtigt wird. Leer lassen für die übliche Wahl.",
@@ -480,6 +490,16 @@
                     "scenarios": "Diese Supernotify-Szenarien auf die Benachrichtigung anwenden."
                 },
                 "sections": {
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Die Ereignisse dieser Kamera, deren Benachrichtigungen LLM Vision beschreibt, in jedem Eintrag der Kamera gleich.",
+                        "data": {
+                            "llmvision_events": "Von LLM Vision beschrieben"
+                        },
+                        "data_description": {
+                            "llmvision_events": "Sobald eines gemeldet wird, werden seine Bilder an LLM Vision gesendet und die Benachrichtigung mit dem aktualisiert, was laut LLM Vision passiert ist, mit höherer Priorität, wenn es eine Bedrohung sieht. Nur die hier hinzugefügten werden aufgeführt. Ein Kennzeichen wird nur über Supernotify beschrieben."
+                        }
+                    },
                     "notify": {
                         "name": "Empfänger",
                         "description": "Wer und was benachrichtigt wird. Leer lassen für die übliche Wahl.",
@@ -503,7 +523,6 @@
                 "description": "Was {name} selbst über ONVIF meldet.",
                 "data": {
                     "onvif_events": "Ereignisse",
-                    "onvif_llmvision_events": "An LLM Vision senden",
                     "camera_entity": "Kamera",
                     "quiet_period": "Ruhezeit",
                     "priority": "Priorität",
@@ -512,7 +531,6 @@
                 },
                 "data_description": {
                     "onvif_events": "Nur die gewählten werden gemeldet. Ein bestimmtes, etwa eine Person, meldet sich meist seltener als Bewegung. Aufgeführt sind nur Ereignisse, die die Kamera an Home Assistant gemeldet hat und deren Entitäten aktiviert sind. Ist die Kamera auch in Frigate, wählen Sie nur, was Frigate nicht sehen kann, etwa einen Klingelknopf, einen digitalen Eingang oder Manipulation, um nicht doppelt benachrichtigt zu werden.",
-                    "onvif_llmvision_events": "Nicht selbst gemeldet: Bei jedem Beginn wird das Bild der Kamera an LLM Vision gesendet und nur gemeldet, wenn LLM Vision sagt, dass etwas passiert ist, so wie es das beschreibt. Nicht für oben schon gewählte Ereignisse.",
                     "camera_entity": "Die Kamera, deren Bild in jeder Benachrichtigung gezeigt wird. Bereits mit der automatisch gefundenen ausgefüllt, derselben Kamera in Frigate nach ihrem Namen, sonst der eigenen der ONVIF-Kamera. Eine andere wählen, um stattdessen deren Bild zu zeigen.",
                     "quiet_period": "Dasselbe Ereignis innerhalb dieser Zeit nicht erneut melden. Jede Art von Bewegung gilt als dasselbe.",
                     "priority": "Für jedes gewählte Ereignis.",
@@ -520,6 +538,16 @@
                     "status_check": "Benachrichtigen, wenn Home Assistant die Kamera über ONVIF nicht erreicht, und wieder, wenn sie zurück ist. Zeiten wie bei der Frigate-Zustandsprüfung in den globalen Einstellungen."
                 },
                 "sections": {
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Ereignisse, die stattdessen an LLM Vision gesendet werden, und nur gemeldet, wenn es sagt, dass etwas passiert ist.",
+                        "data": {
+                            "onvif_llmvision_events": "An LLM Vision senden"
+                        },
+                        "data_description": {
+                            "onvif_llmvision_events": "Nicht selbst gemeldet: Bei jedem Beginn wird das Bild der Kamera an LLM Vision gesendet und nur gemeldet, wenn LLM Vision sagt, dass etwas passiert ist, so wie es das beschreibt. Nicht für oben schon gewählte Ereignisse."
+                        }
+                    },
                     "notify": {
                         "name": "Empfänger",
                         "description": "Wer und was benachrichtigt wird. Leer lassen für die übliche Wahl.",

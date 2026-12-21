@@ -1,6 +1,6 @@
 ---
 icon: material/eye-outline
-description: LLM Vision describing what cameras see with its AI provider, for Frigate reviews and ONVIF events, switched on or off in one place, with no blueprint.
+description: LLM Vision describing what cameras see with its AI provider, for Frigate reviews, ONVIF events and anpr2mqtt's plates and faces, switched on or off in one place, with no blueprint.
 ---
 # LLM Vision
 
@@ -65,13 +65,28 @@ With Frigate's GenAI on too, each updates the notification as it comes.
 
 ## ONVIF Cameras
 
-An ONVIF camera's settings have a second list of events, *Send to LLM Vision*. An event there isn't notified by
-itself. As it starts, the camera's snapshot is sent to LLM Vision, and it's notified only if LLM Vision says something
+An ONVIF camera's settings have a second list of events, *Send to LLM Vision*, in their own *LLM Vision* section,
+collapsed until opened. An event there isn't notified by itself. As it starts, the camera's snapshot is sent to LLM Vision, and it's notified only if LLM Vision says something
 happened, with its title and description, at the camera's priority, raised by the threat level. So a line crossed by
 a shadow isn't notified, and one crossed by a person is.
 
 Digital inputs, relays, storage failures and recordings aren't offered, since a model can't add anything to them. An
 event can be in one list or the other, not both. The quiet period applies before anything is sent.
+
+## anpr2mqtt Cameras
+
+anpr2mqtt has already read the plate or found the face, so LLM Vision isn't asked to again: it describes what's
+going on around it, such as a delivery van backing up, or someone with their face covered.
+
+Each anpr2mqtt camera's entries, one for its plates and one for each other event such as a face, have an *LLM Vision*
+section, collapsed until opened, with *Described by LLM Vision*. It lists the camera's events added to Camera Auto
+Notify, and what's chosen in one entry is the same in the camera's others. As each chosen event is notified, its
+images are sent to LLM Vision, the face then the whole scene, or the plate image, and the notification is updated
+with what it says happened, at a higher priority if it sees a threat, never lower. Where it says nothing happened,
+the notification is left as it was.
+
+For a plate, the description goes before the plate's history, and only through Supernotify, since without it
+phones are sent no tag to update the notification by.
 
 ## Compared with LLM Vision's Blueprint
 
@@ -94,7 +109,7 @@ automation. The two can't both describe the same camera without notifying twice.
 | Provider busy | Fails | Tried once more after 45 seconds |
 | Prompt | Your own, in the blueprint | Camera Auto Notify's own, in Home Assistant's language. Not yet changeable |
 | Memory | Optional | Not yet |
-| Other cameras | Any camera entity | Frigate and ONVIF cameras only, so far |
+| Other cameras | Any camera entity | Frigate, ONVIF and anpr2mqtt cameras only, so far |
 
 ## Known Limitations
 

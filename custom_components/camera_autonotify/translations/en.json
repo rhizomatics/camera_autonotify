@@ -402,6 +402,16 @@
                             "priority_known": "As anpr2mqtt says is the priority anpr2mqtt gives the vehicle's target or group, or medium."
                         }
                     },
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "This camera's events whose notifications LLM Vision describes, the same in each of the camera's entries.",
+                        "data": {
+                            "llmvision_events": "Described by LLM Vision"
+                        },
+                        "data_description": {
+                            "llmvision_events": "As each is notified, its images are sent to LLM Vision, and the notification is updated with what it says happened, at a higher priority if it sees a threat. Only those added here are listed. A plate is described only through Supernotify."
+                        }
+                    },
                     "notify": {
                         "name": "Targets",
                         "description": "Who and what is notified. Leave empty for the usual choice.",
@@ -480,6 +490,16 @@
                     "scenarios": "Apply these Supernotify scenarios to the notification."
                 },
                 "sections": {
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "This camera's events whose notifications LLM Vision describes, the same in each of the camera's entries.",
+                        "data": {
+                            "llmvision_events": "Described by LLM Vision"
+                        },
+                        "data_description": {
+                            "llmvision_events": "As each is notified, its images are sent to LLM Vision, and the notification is updated with what it says happened, at a higher priority if it sees a threat. Only those added here are listed. A plate is described only through Supernotify."
+                        }
+                    },
                     "notify": {
                         "name": "Targets",
                         "description": "Who and what is notified. Leave empty for the usual choice.",
@@ -503,7 +523,6 @@
                 "description": "What {name} itself reports by ONVIF.",
                 "data": {
                     "onvif_events": "Events",
-                    "onvif_llmvision_events": "Send to LLM Vision",
                     "camera_entity": "Camera",
                     "quiet_period": "Quiet period",
                     "priority": "Priority",
@@ -512,7 +531,6 @@
                 },
                 "data_description": {
                     "onvif_events": "Only those chosen are notified. A specific one, such as a person, is usually quieter than motion. Only events the camera has reported to Home Assistant, and whose entities are enabled, are listed. Where the camera is in Frigate too, choose only what Frigate can't see, such as a doorbell's button, a digital input or tampering, so as not to be told twice.",
-                    "onvif_llmvision_events": "Not notified by themselves: the camera's snapshot is sent to LLM Vision as each starts, and notified only if LLM Vision says something happened, as it says it. Not for events also chosen above.",
                     "camera_entity": "The camera whose image is shown in each notification. Already filled in with the one found automatically, the same camera in Frigate by its name, or else the ONVIF camera's own. Choose another to show its image instead.",
                     "quiet_period": "Don't notify the same event again within this long. Every kind of motion counts as the same.",
                     "priority": "For every event chosen.",
@@ -520,6 +538,16 @@
                     "status_check": "Notify when Home Assistant can't reach the camera by ONVIF, and again when it's back. Timed as the Frigate health check in Global Settings."
                 },
                 "sections": {
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Events sent to LLM Vision instead, notified only when it says something happened.",
+                        "data": {
+                            "onvif_llmvision_events": "Send to LLM Vision"
+                        },
+                        "data_description": {
+                            "onvif_llmvision_events": "Not notified by themselves: the camera's snapshot is sent to LLM Vision as each starts, and notified only if LLM Vision says something happened, as it says it. Not for events also chosen above."
+                        }
+                    },
                     "notify": {
                         "name": "Targets",
                         "description": "Who and what is notified. Leave empty for the usual choice.",

@@ -80,10 +80,11 @@ plugins:
           - usage/how_it_works.md: What gets sent when, objects not yet reviewed, what Frigate knows, who's home and the alarm, video on iPhones, and when the image can't be fetched
           - usage/genai.md: Notifications from Frigate's GenAI review summaries and object descriptions, when GenAI is late, summaries of the day or of anything suspicious, and rules on any notification's message
           - usage/health.md: Notifications when a Frigate server stops responding or a camera stops sending video, retries, and cameras switched off on purpose
-          - usage/vehicles.md: Licence plates from Frigate, anpr2mqtt or image processing, DVLA lookup, categories, corrections, plate actions, anpr2mqtt's other events, and privacy
+          - usage/vehicles.md: Licence plates from Frigate, anpr2mqtt or image processing, DVLA lookup, categories, corrections, plate actions, and privacy
+          - usage/anpr2mqtt.md: anpr2mqtt's plates and other events, such as a face, from cameras' uploaded images, its settings, avoiding duplicates, and LLM Vision
           - usage/image_processing.md: Home Assistant image processing integrations, such as OpenALPR, as a source of plate and face notifications
           - usage/onvif.md: ONVIF cameras, discovered, then notified by those chosen of the events they report themselves, such as motion, a person or a line crossed
-          - usage/llm_vision.md: LLM Vision describing Frigate reviews and ONVIF events with its AI provider, switched on or off in one place, with no blueprint, and how it compares with LLM Vision's blueprint (early access)
+          - usage/llm_vision.md: LLM Vision describing Frigate reviews, ONVIF events and anpr2mqtt's plates and faces with its AI provider, switched on or off in one place, with no blueprint, and how it compares with LLM Vision's blueprint (early access)
         Configuration:
           - configuration/migrating.md: Moving from the Frigate Notifications blueprint, where each blueprint input is now, defaults that differ, object names, what isn't offered yet and what's new
         Help:

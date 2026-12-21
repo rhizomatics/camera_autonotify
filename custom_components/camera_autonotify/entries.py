@@ -5,11 +5,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant.const import CONF_TYPE
+from homeassistant.const import CONF_DEVICE_ID, CONF_TYPE
 from homeassistant.core import HomeAssistant, callback
 
 from .const import (
     CONF_LAST_SNAPSHOT,
+    CONF_LLMVISION_EVENTS,
     DOMAIN,
     TYPE_ANPR,
     TYPE_ANPR_EVENT,
@@ -61,3 +62,21 @@ def wants_last_snapshot(entry: ConfigEntry) -> bool:
     if entry.data.get(CONF_TYPE) == TYPE_ZONE:
         return False
     return bool(entry.options.get(CONF_LAST_SNAPSHOT, False))
+
+
+@callback
+def camera_events(hass: HomeAssistant, entry: ConfigEntry) -> list[ConfigEntry]:
+    """The entries of an anpr2mqtt camera's plate and other events, its own among them, by the camera's device"""
+    device = entry.data.get(CONF_DEVICE_ID)
+    if entry.data.get(CONF_TYPE) not in (TYPE_ANPR, TYPE_ANPR_EVENT) or not device:
+        return [entry]
+    return [
+        other
+        for other in hass.config_entries.async_entries(DOMAIN)
+        if other.data.get(CONF_TYPE) in (TYPE_ANPR, TYPE_ANPR_EVENT) and other.data.get(CONF_DEVICE_ID) == device
+    ]
+
+
+def sent_to_llmvision(entry: ConfigEntry) -> bool:
+    """Whether an anpr2mqtt event's notifications are described by LLM Vision, as chosen for its camera"""
+    return entry.unique_id is not None and entry.unique_id in (entry.options.get(CONF_LLMVISION_EVENTS) or [])

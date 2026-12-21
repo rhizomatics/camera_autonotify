@@ -402,6 +402,16 @@
                             "priority_known": "Como dice anpr2mqtt es la prioridad que anpr2mqtt da al objetivo o grupo del vehículo, o media."
                         }
                     },
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Los eventos de esta cámara cuyas notificaciones describe LLM Vision, iguales en cada entrada de la cámara.",
+                        "data": {
+                            "llmvision_events": "Descritos por LLM Vision"
+                        },
+                        "data_description": {
+                            "llmvision_events": "Al notificarse cada uno, sus imágenes se envían a LLM Vision y la notificación se actualiza con lo que dice que pasó, con mayor prioridad si ve una amenaza. Solo se listan los añadidos aquí. Una matrícula solo se describe a través de Supernotify."
+                        }
+                    },
                     "notify": {
                         "name": "Destinatarios",
                         "description": "A quién y qué se notifica. Déjalo vacío para la elección habitual.",
@@ -480,6 +490,16 @@
                     "scenarios": "Aplicar estos escenarios de Supernotify a la notificación."
                 },
                 "sections": {
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Los eventos de esta cámara cuyas notificaciones describe LLM Vision, iguales en cada entrada de la cámara.",
+                        "data": {
+                            "llmvision_events": "Descritos por LLM Vision"
+                        },
+                        "data_description": {
+                            "llmvision_events": "Al notificarse cada uno, sus imágenes se envían a LLM Vision y la notificación se actualiza con lo que dice que pasó, con mayor prioridad si ve una amenaza. Solo se listan los añadidos aquí. Una matrícula solo se describe a través de Supernotify."
+                        }
+                    },
                     "notify": {
                         "name": "Destinatarios",
                         "description": "A quién y qué se notifica. Déjalo vacío para la elección habitual.",
@@ -503,7 +523,6 @@
                 "description": "Lo que la propia {name} comunica por ONVIF.",
                 "data": {
                     "onvif_events": "Eventos",
-                    "onvif_llmvision_events": "Enviar a LLM Vision",
                     "camera_entity": "Cámara",
                     "quiet_period": "Periodo de silencio",
                     "priority": "Prioridad",
@@ -512,7 +531,6 @@
                 },
                 "data_description": {
                     "onvif_events": "Solo se notifican los elegidos. Uno concreto, como una persona, suele avisar menos que el movimiento. Solo aparecen los eventos que la cámara ha comunicado a Home Assistant y cuyas entidades están activadas. Si la cámara también está en Frigate, elija solo lo que Frigate no puede ver, como el botón de un timbre, una entrada digital o la manipulación, para no recibir el aviso dos veces.",
-                    "onvif_llmvision_events": "No se notifican por sí mismos: la imagen de la cámara se envía a LLM Vision al empezar cada uno, y se notifica solo si LLM Vision dice que pasó algo, tal como lo dice. No para eventos ya elegidos arriba.",
                     "camera_entity": "La cámara cuya imagen se muestra en cada notificación. Ya viene con la encontrada automáticamente, la misma cámara en Frigate por su nombre, o si no la propia de la cámara ONVIF. Elija otra para mostrar su imagen en su lugar.",
                     "quiet_period": "No volver a notificar el mismo evento dentro de este tiempo. Todo tipo de movimiento cuenta como el mismo.",
                     "priority": "Para todos los eventos elegidos.",
@@ -520,6 +538,16 @@
                     "status_check": "Notificar cuando Home Assistant no puede contactar con la cámara por ONVIF, y de nuevo cuando vuelve. Con los tiempos de la comprobación de estado de Frigate en los Ajustes globales."
                 },
                 "sections": {
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Eventos enviados a LLM Vision en su lugar, notificados solo cuando dice que algo ha pasado.",
+                        "data": {
+                            "onvif_llmvision_events": "Enviar a LLM Vision"
+                        },
+                        "data_description": {
+                            "onvif_llmvision_events": "No se notifican por sí mismos: la imagen de la cámara se envía a LLM Vision al empezar cada uno, y se notifica solo si LLM Vision dice que pasó algo, tal como lo dice. No para eventos ya elegidos arriba."
+                        }
+                    },
                     "notify": {
                         "name": "Destinatarios",
                         "description": "A quién y qué se notifica. Déjalo vacío para la elección habitual.",

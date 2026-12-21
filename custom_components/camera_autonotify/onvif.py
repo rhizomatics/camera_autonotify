@@ -44,7 +44,7 @@ from .discovery import BINARY_SENSOR_DOMAIN, CAMERA_DOMAIN, event_entities
 from .entries import entry_name, global_settings
 from .frigate import camera_has_video, frigate_coordinator
 from .health import HealthSettings
-from .llmvision import async_describe_camera, processor
+from .llmvision import async_describe_camera, processor, raised
 from .notifier import async_notify_message
 from .texts import (
     ANPR_TITLE,
@@ -64,8 +64,6 @@ _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_PRIORITY = "medium"
 # the priority of what LLM Vision finds, by its threat level, never below the camera's own
-THREAT_PRIORITIES = ("medium", "high", "critical")
-PRIORITY_RANKS = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 MOTION = "motion"
 # what an event is, by what its entity's unique id has, `{camera}_{topic}_{source and rule}`, as the onvif_parsers
 # library of Home Assistant's ONVIF integration makes it. First by the ends some makers' have, several kinds sharing
@@ -273,8 +271,7 @@ class OnvifWatcher:
             return
         summary = found.summary
         own = str(self.entry.options.get(CONF_PRIORITY, DEFAULT_PRIORITY))
-        by_threat = THREAT_PRIORITIES[summary.threat_level]
-        priority = by_threat if PRIORITY_RANKS.get(by_threat, 1) > PRIORITY_RANKS.get(own, 1) else own
+        priority = raised(own, summary)
         await self.async_notify(entity_id, title=summary.title, message=summary.short_summary, priority=priority)
 
     async def async_notify(

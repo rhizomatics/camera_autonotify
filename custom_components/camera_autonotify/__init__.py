@@ -28,7 +28,7 @@ from .const import (
 )
 from .device import async_register_device
 from .discovery import async_discover, async_start_discovery
-from .entries import entry_name
+from .entries import FRIGATE_SUFFIX, SUFFIXES, entry_name, entry_title
 from .frigate import frigate_config, topic_prefix
 from .health import HealthMonitor, async_start_health_check
 from .hub import ReviewWatcher, async_watch
@@ -158,6 +158,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
 
 async def async_remove_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEntry) -> None:
     ir.async_delete_issue(hass, DOMAIN, _issue_id(entry))
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEntry) -> bool:
+    """1.2: a Frigate camera's or zone's, or an image processing entity's, title says where it's from, as those added
+    since 1.0.0-beta6 do, so the entries of the same camera from different sources can be told apart. Once only, so a
+    title the user then changes is kept"""
+    if entry.version > 1:
+        return False
+    if entry.minor_version < 2:
+        title = entry.title
+        kind = entry.data.get(CONF_TYPE)
+        if kind in (TYPE_CAMERA, TYPE_ZONE, TYPE_IMAGE_PROCESSING) and not any(
+            title.endswith(suffix) for suffix in (FRIGATE_SUFFIX, *SUFFIXES.values())
+        ):
+            title = entry_title(title, kind)
+        hass.config_entries.async_update_entry(entry, title=title, minor_version=2)
+    return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEntry) -> bool:

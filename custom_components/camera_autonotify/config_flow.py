@@ -47,6 +47,7 @@ from homeassistant.helpers.selector import (
 
 from .actions import offered
 from .anpr import PRIMARY_DOMAINS, AnprNotifier, Sighting, find_linked_camera, sensor_entity
+from .anpr_events import event_entity
 from .compat import vol
 from .const import (
     CONF_ACTIONS,
@@ -94,6 +95,7 @@ from .const import (
     CONF_LATE_SCENARIOS,
     CONF_LINKED_CAMERA,
     CONF_LINKED_CAMERA_AUTO,
+    CONF_LLMVISION_EVENTS,
     CONF_LLMVISION_FRAMES,
     CONF_LLMVISION_MODEL,
     CONF_LLMVISION_PROVIDER,
@@ -224,7 +226,7 @@ from .discovery import (
     find_onvif,
     found_data,
 )
-from .entries import entry_name, entry_title, global_settings, wants_last_snapshot
+from .entries import camera_events, entry_name, entry_title, global_settings, wants_last_snapshot
 from .frigate import (
     all_labels,
     camera_autotracks,
@@ -909,7 +911,41 @@ async def target_fields(hass: HomeAssistant) -> dict[vol.Marker, Any]:
     }
 
 
-async def anpr_schema(hass: HomeAssistant) -> vol.Schema:
+def anpr_event_label(hass: HomeAssistant, entry: ConfigEntry) -> str:
+    """An anpr2mqtt event as its camera's events are listed: its entity's name, and what it is, a plate, or else the
+    event types its entity has, in anpr2mqtt's own words, where the name doesn't already say"""
+    if entry.data.get(CONF_TYPE) == TYPE_ANPR:
+        entity = sensor_entity(hass, entry)
+        kinds = ["plate"]
+    else:
+        entity = event_entity(hass, entry)
+        state = hass.states.get(entity.entity_id) if entity is not None else None
+        kinds = [str(kind) for kind in (state.attributes.get("event_types") or [])] if state is not None else []
+    state = hass.states.get(entity.entity_id) if entity is not None else None
+    name = state.name if state is not None else entry.title
+    said = [kind.replace("_", " ") for kind in kinds if kind.replace("_", " ").lower() not in str(name).lower()]
+    return f"{name}: {', '.join(said)}" if said else str(name)
+
+
+def anpr_llmvision_fields(hass: HomeAssistant, entry: ConfigEntry | None) -> dict[vol.Marker, Any]:
+    """Which of an anpr2mqtt camera's plate and other events LLM Vision describes, the same in each of the camera's
+    entries, in a section of its own, out of the way until wanted, only once LLM Vision has a provider"""
+    if entry is None or not providers(hass):
+        return {}
+    events = [
+        SelectOptionDict(value=str(other.unique_id), label=anpr_event_label(hass, other))
+        for other in camera_events(hass, entry)
+        if other.unique_id
+    ]
+    chosen = SelectSelector(SelectSelectorConfig(options=events, multiple=True, mode=SelectSelectorMode.LIST))
+    return {
+        vol.Required(SECTION_LLMVISION): section(
+            vol.Schema({vol.Optional(CONF_LLMVISION_EVENTS): chosen}), {"collapsed": True}
+        )
+    }
+
+
+async def anpr_schema(hass: HomeAssistant, entry: ConfigEntry | None = None) -> vol.Schema:
     """An anpr2mqtt entry's linked camera, whether anpr2mqtt classifies its sightings, a priority and scenarios for
     each kind of vehicle, and who is told"""
     vehicles: dict[vol.Marker, Any] = {
@@ -939,6 +975,7 @@ async def anpr_schema(hass: HomeAssistant) -> vol.Schema:
             EntitySelectorConfig(filter=[{"integration": domain, "domain": "camera"} for domain in PRIMARY_DOMAINS])
         ),
         vol.Required(SECTION_VEHICLES): section(vol.Schema(vehicles), {"collapsed": False}),
+        **anpr_llmvision_fields(hass, entry),
         vol.Required(SECTION_NOTIFY): section(vol.Schema(await target_fields(hass)), {"collapsed": True}),
     })
 
@@ -977,7 +1014,7 @@ def _unique_id(found: Mapping[str, Any]) -> str:
     return str(found[CONF_DEVICE_ID])
 
 
-async def anpr_event_schema(hass: HomeAssistant) -> vol.Schema:
+async def anpr_event_schema(hass: HomeAssistant, entry: ConfigEntry | None = None) -> vol.Schema:
     """Another of anpr2mqtt's events' settings: its linked camera, how soon another, its priority or none, its
     Supernotify scenarios, and who is told"""
     fields_: dict[vol.Marker, Any] = {
@@ -1000,6 +1037,7 @@ async def anpr_event_schema(hass: HomeAssistant) -> vol.Schema:
                 options=await scenario_names(hass), multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN
             )
         )
+    fields_.update(anpr_llmvision_fields(hass, entry))
     fields_[vol.Required(SECTION_NOTIFY)] = section(vol.Schema(await target_fields(hass)), {"collapsed": True})
     return vol.Schema(fields_)
 
@@ -1032,11 +1070,17 @@ def onvif_events_selector(hass: HomeAssistant, source_entry_id: str, processed: 
     return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST))
 
 
-def onvif_llmvision_fields(hass: HomeAssistant, source_entry_id: str) -> dict[vol.Marker, Any]:
-    """The events sent to LLM Vision rather than notified, only once it has a provider"""
+def onvif_llmvision_fields(hass: HomeAssistant, source_entry_id: str, sectioned: bool = False) -> dict[vol.Marker, Any]:
+    """The events sent to LLM Vision rather than notified, only once it has a provider, in a section of their own,
+    out of the way until wanted, in an ONVIF camera's settings"""
     if not providers(hass):
         return {}
-    return {vol.Optional(CONF_ONVIF_LLMVISION_EVENTS): onvif_events_selector(hass, source_entry_id, processed=True)}
+    events: dict[vol.Marker, Any] = {
+        vol.Optional(CONF_ONVIF_LLMVISION_EVENTS): onvif_events_selector(hass, source_entry_id, processed=True)
+    }
+    if not sectioned:
+        return events
+    return {vol.Required(SECTION_LLMVISION): section(vol.Schema(events), {"collapsed": True})}
 
 
 def onvif_events_error(chosen: Mapping[str, Any]) -> dict[str, str]:
@@ -1056,7 +1100,6 @@ async def onvif_schema(hass: HomeAssistant, source_entry_id: str) -> vol.Schema:
     fields_: dict[vol.Marker, Any] = {
         # optional to the form, which would otherwise choose the first, but needed when saved
         vol.Optional(CONF_ONVIF_EVENTS): onvif_events_selector(hass, source_entry_id),
-        **onvif_llmvision_fields(hass, source_entry_id),
         vol.Optional(CONF_CAMERA_ENTITY): EntitySelector(EntitySelectorConfig(domain="camera")),
         vol.Required(CONF_QUIET_PERIOD, default=ONVIF_DEFAULTS[CONF_QUIET_PERIOD]): _seconds(86400),
         vol.Required(CONF_PRIORITY, default=ONVIF_DEFAULTS[CONF_PRIORITY]): _priority(),
@@ -1068,13 +1111,15 @@ async def onvif_schema(hass: HomeAssistant, source_entry_id: str) -> vol.Schema:
             )
         )
     fields_[vol.Required(CONF_STATUS_CHECK, default=ONVIF_DEFAULTS[CONF_STATUS_CHECK])] = BooleanSelector()
+    fields_.update(onvif_llmvision_fields(hass, source_entry_id, sectioned=True))
     fields_[vol.Required(SECTION_NOTIFY)] = section(vol.Schema(await target_fields(hass)), {"collapsed": True})
     return vol.Schema(fields_)
 
 
 class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    MINOR_VERSION = 1
+    # 2: a Frigate camera's or zone's title says it's Frigate's
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         self._found: dict[str, Any] = {}
@@ -1316,7 +1361,12 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
             shown = flattened(user_input)
             if shown.get(CONF_CAMERA_ENTITY) == found_camera:
                 shown.pop(CONF_CAMERA_ENTITY)
-            if not (errors := onvif_events_error(shown)):
+            # shown at the top of the form, as the list sent to LLM Vision is in a section that may be collapsed
+            errors = {
+                "base" if key == CONF_ONVIF_LLMVISION_EVENTS else key: error
+                for key, error in onvif_events_error(shown).items()
+            }
+            if not errors:
                 settings = {
                     key: value
                     for key, value in shown.items()
@@ -1337,6 +1387,22 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
             description_placeholders={"name": entry_name(self.config_entry)},
         )
 
+    @callback
+    def _share_llmvision_events(self, user_input: dict[str, Any]) -> None:
+        """The events of the camera LLM Vision describes, as chosen in one of its entries, the same in its others,
+        where the form had the choice"""
+        if SECTION_LLMVISION not in user_input:
+            return
+        chosen = list(flattened(user_input).get(CONF_LLMVISION_EVENTS) or [])
+        for other in camera_events(self.hass, self.config_entry):
+            if other.entry_id == self.config_entry.entry_id:
+                continue
+            options = {key: value for key, value in other.options.items() if key != CONF_LLMVISION_EVENTS}
+            if chosen:
+                options[CONF_LLMVISION_EVENTS] = chosen
+            if options != dict(other.options):
+                self.hass.config_entries.async_update_entry(other, options=options)
+
     async def async_step_anpr_event(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Another of anpr2mqtt's events' settings"""
         if user_input is not None:
@@ -1345,8 +1411,9 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
                 for key, value in flattened(user_input).items()
                 if (value or value is False or value == 0) and value != ANPR_EVENT_DEFAULTS.get(key)
             }
+            self._share_llmvision_events(user_input)
             return self.async_create_entry(data=settings)
-        schema = await anpr_event_schema(self.hass)
+        schema = await anpr_event_schema(self.hass, self.config_entry)
         return self.async_show_form(
             step_id=STEP_ANPR_EVENT,
             data_schema=self.add_suggested_values_to_schema(schema, sectioned(schema, dict(self.config_entry.options))),
@@ -1377,8 +1444,9 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
                 for key, value in flattened(user_input).items()
                 if (value or value is False or value == 0) and value != ANPR_DEFAULTS.get(key)
             }
+            self._share_llmvision_events(user_input)
             return self.async_create_entry(data=settings)
-        schema = await anpr_schema(self.hass)
+        schema = await anpr_schema(self.hass, self.config_entry)
         await async_load_texts(self.hass)
         found = AnprNotifier(self.hass, self.config_entry)
         sensor = sensor_entity(self.hass, self.config_entry)

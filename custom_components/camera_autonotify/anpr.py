@@ -61,9 +61,10 @@ from .const import (
     VEHICLE_PRIORITY_DEFAULTS,
     VEHICLE_PRIORITY_SOURCE,
 )
-from .entries import global_settings
+from .entries import global_settings, sent_to_llmvision
 from .frigate import base_url, hls_url, notifications_url, snapshot_url
 from .health import HealthSettings
+from .llmvision import async_describe_images, processor, raised
 from .notifier import async_notify_message, mobile_app_targets
 from .supernotify_api import source, supernotify_available
 from .texts import (
@@ -497,6 +498,7 @@ class AnprNotifier:
             if supernotify_available(self.hass):
                 data = self.supernotify_data(sighting, priority, scenarios)
                 await self.hass.services.async_call(SUPERNOTIFY_DOMAIN, "notify", data, blocking=True, context=context)
+                await self.async_described(sighting, data)
                 return
             camera = self.linked_camera(sighting)
             targets: list[str] = self.entry.options.get(CONF_TARGETS) or mobile_app_targets(self.hass)
@@ -511,6 +513,34 @@ class AnprNotifier:
             )
         except HomeAssistantError:
             _LOGGER.exception("CAMERA_AUTONOTIFY Notification failed for %s", sighting.plate)
+
+    async def async_described(self, sighting: Sighting, data: dict[str, Any]) -> None:
+        """Where chosen for the camera, the plate's image sent to LLM Vision, and the notification, by its tag, updated
+        with what it says happened before the plate and history, its priority raised by the threat it sees, never
+        lowered. Through Supernotify only, since phones without it are sent no tag to update by"""
+        if not sent_to_llmvision(self.entry) or (chosen := processor(self.hass)) is None:
+            return
+        camera = self.linked_camera(sighting)
+        sensor = sensor_entity(self.hass, self.entry)
+        image = image_entity(self.hass, sensor) if sensor is not None else None
+        if not (images := [image] if image else [camera] if camera else []):
+            return
+        where = self.where(sighting, camera)
+        said = await async_describe_images(
+            self.hass, chosen, where, images, f"anpr2mqtt read a vehicle's number plate, {sighting.plate}."
+        )
+        if said is None or not said.activity:
+            _LOGGER.debug("CAMERA_AUTONOTIFY LLM Vision saw nothing of %s at %s", sighting.plate, where)
+            return
+        summary = said.summary
+        message = "\n".join(line for line in (summary.short_summary, data.get("message")) if line)
+        await self.hass.services.async_call(
+            SUPERNOTIFY_DOMAIN,
+            "notify",
+            data | {"message": message, "priority": raised(str(data["priority"]), summary)},
+            blocking=True,
+            context=Context(),
+        )
 
 
 def dvla(reg_info: object) -> str | None:
