@@ -922,7 +922,7 @@ def anpr_event_label(hass: HomeAssistant, entry: ConfigEntry) -> str:
         state = hass.states.get(entity.entity_id) if entity is not None else None
         kinds = [str(kind) for kind in (state.attributes.get("event_types") or [])] if state is not None else []
     state = hass.states.get(entity.entity_id) if entity is not None else None
-    name = state.name if state is not None else entry.title
+    name = state.name if state is not None else entry_name(entry)
     said = [kind.replace("_", " ") for kind in kinds if kind.replace("_", " ").lower() not in str(name).lower()]
     return f"{name}: {', '.join(said)}" if said else str(name)
 
@@ -1118,8 +1118,8 @@ async def onvif_schema(hass: HomeAssistant, source_entry_id: str) -> vol.Schema:
 
 class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    # 2: a Frigate camera's or zone's title says it's Frigate's; 3: after a dash, "Driveway - Frigate"
-    MINOR_VERSION = 3
+    # 2: a Frigate camera's or zone's title says it's Frigate's; 3: after a dash, "Driveway - Frigate"; 4: anpr2mqtt's too
+    MINOR_VERSION = 4
 
     def __init__(self) -> None:
         self._found: dict[str, Any] = {}

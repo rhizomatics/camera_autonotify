@@ -25,12 +25,18 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
 
-# what a Frigate camera or zone's entry title says after its name, so the entries list shows where each is from, as an
-# anpr2mqtt source's name already says, in the same form as Appliance AutoNotify's, "Driveway - Frigate"
+# what an entry's title says after its name, so the entries list shows where each is from, with no device of its own
+# listed beneath to say it, in the same form as Appliance AutoNotify's, "Driveway - Frigate"
 FRIGATE_SUFFIX = " - Frigate"
 IMAGE_PROCESSING_SUFFIX = " - Image processing"
 ONVIF_SUFFIX = " - ONVIF"
-SUFFIXES = {TYPE_IMAGE_PROCESSING: IMAGE_PROCESSING_SUFFIX, TYPE_ONVIF: ONVIF_SUFFIX}
+ANPR_SUFFIX = " - anpr2mqtt"
+SUFFIXES = {
+    TYPE_IMAGE_PROCESSING: IMAGE_PROCESSING_SUFFIX,
+    TYPE_ONVIF: ONVIF_SUFFIX,
+    TYPE_ANPR: ANPR_SUFFIX,
+    TYPE_ANPR_EVENT: ANPR_SUFFIX,
+}
 # the same, as titles had them up to 1.4.0-beta5
 SUFFIXES_BEFORE = {
     " (Frigate)": FRIGATE_SUFFIX,
@@ -40,10 +46,7 @@ SUFFIXES_BEFORE = {
 
 
 def entry_title(name: str, entry_type: str | None) -> str:
-    """A new entry's title: its name, and for Frigate's cameras and zones, an image processing entity or an ONVIF
-    camera, where it's from"""
-    if entry_type in (TYPE_ANPR, TYPE_ANPR_EVENT):
-        return name
+    """A new entry's title: its name, and where it's from"""
     return f"{name}{SUFFIXES.get(entry_type or TYPE_CAMERA, FRIGATE_SUFFIX)}"
 
 
@@ -51,7 +54,7 @@ def entry_name(entry: ConfigEntry) -> str:
     """What an entry's camera or zone is called, as notifications say it: its title, renamed or not, without where
     it's from"""
     title = entry.title
-    for suffix in (FRIGATE_SUFFIX, IMAGE_PROCESSING_SUFFIX, ONVIF_SUFFIX, *SUFFIXES_BEFORE):
+    for suffix in (FRIGATE_SUFFIX, IMAGE_PROCESSING_SUFFIX, ONVIF_SUFFIX, ANPR_SUFFIX, *SUFFIXES_BEFORE):
         title = title.removesuffix(suffix)
     return title
 

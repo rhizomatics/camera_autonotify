@@ -28,7 +28,7 @@ from .const import (
 )
 from .device import async_remove_own_devices
 from .discovery import async_discover, async_start_discovery
-from .entries import FRIGATE_SUFFIX, SUFFIXES, SUFFIXES_BEFORE, entry_name, entry_title
+from .entries import ANPR_SUFFIX, FRIGATE_SUFFIX, SUFFIXES, SUFFIXES_BEFORE, entry_name, entry_title
 from .frigate import frigate_config, topic_prefix
 from .health import HealthMonitor, async_start_health_check
 from .hub import ReviewWatcher, async_watch
@@ -164,7 +164,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfig
     """1.2: a Frigate camera's or zone's, or an image processing entity's, title says where it's from, as those added
     since 1.0.0-beta6 do, so the entries of the same camera from different sources can be told apart. Once only, so a
     title the user then changes is kept. 1.3: where it's from after a dash, "Driveway - Frigate", as Appliance
-    AutoNotify has it, rather than in brackets"""
+    AutoNotify has it, rather than in brackets. 1.4: an anpr2mqtt camera's or event's too, which had its device to say
+    so, unless its title says anpr2mqtt already"""
     if entry.version > 1:
         return False
     title = entry.title
@@ -179,6 +180,10 @@ async def async_migrate_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfig
             if title.endswith(before):
                 title = title.removesuffix(before) + after
         hass.config_entries.async_update_entry(entry, title=title, minor_version=3)
+    if entry.minor_version < 4:
+        if entry.data.get(CONF_TYPE) in (TYPE_ANPR, TYPE_ANPR_EVENT) and "anpr2mqtt" not in title.casefold():
+            title += ANPR_SUFFIX
+        hass.config_entries.async_update_entry(entry, title=title, minor_version=4)
     return True
 
 

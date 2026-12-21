@@ -37,7 +37,7 @@ from .const import (
     SOURCE_ANPR2MQTT,
     VEHICLE_NO_DELIVERY,
 )
-from .entries import sent_to_llmvision
+from .entries import entry_name, sent_to_llmvision
 from .llmvision import async_describe_images, processor, raised
 from .notifier import async_notify_message
 from .supernotify_api import source
@@ -195,7 +195,7 @@ class AnprEventWatcher:
         state = self.hass.states.get(camera) if camera else None
         if state is not None:
             return state.name
-        return found.camera.replace("_", " ").title() or self.entry.title
+        return found.camera.replace("_", " ").title() or entry_name(self.entry)
 
     def notification_data(self, found: AnprEvent, camera: str | None) -> dict[str, Any]:
         """The event's image, the camera for Supernotify's camera snooze, its scenarios, and each event its own tag"""
