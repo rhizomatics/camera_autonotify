@@ -1,7 +1,8 @@
 # RFC 0016 - LLM Vision
 
-**Status**: Proposed
-2026-12-21
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-12-21 | Ready for Review |  |  |
 
 ## Summary
 

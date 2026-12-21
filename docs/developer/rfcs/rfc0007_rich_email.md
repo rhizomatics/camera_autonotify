@@ -1,6 +1,8 @@
 # RFC 0007 - Rich Email
 
-**Status**: Idea
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Idea |  |  |
 
 ## Summary
 

@@ -1,7 +1,8 @@
 # RFC 0012 - Notify From Events Before Reviews
 
-**Status**: Implemented, but for RFC 0006's count
-2026-11-24, in 1.1.0
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-24 | Implemented | 2026-11-24 | 1.1.0, but for RFC 0006's count |
 
 ## Summary
 
