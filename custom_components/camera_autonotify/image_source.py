@@ -166,4 +166,5 @@ class ImageSourceWatcher:
             f"{DOMAIN}_imaging_{self.entry.entry_id}_{slugify(tag)}",
             self.entry.options,
             extra,
+            entry_id=self.entry.entry_id,
         )

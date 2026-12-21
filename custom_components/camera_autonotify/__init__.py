@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 # of a camera's or zone's entry, the Last snapshot camera only where an ANPR/ALPR entity is chosen
-PLATFORMS: list[Platform] = [Platform.CAMERA]
+PLATFORMS: list[Platform] = [Platform.CAMERA, Platform.SENSOR]
 
 # a camera's or zone's reviews, or the health checks of the discovery entry, unless switched off
 type CameraAutoNotifyConfigEntry = ConfigEntry[
@@ -117,6 +117,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
         source = ImageSourceWatcher(hass, entry)
         entry.async_on_unload(source.async_start())
         entry.runtime_data = source
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         return True
     if entry.data.get(CONF_TYPE) == TYPE_ANPR:
         # plates read by anpr2mqtt, from its sensor's state, needing neither Frigate nor MQTT here
@@ -124,6 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
         entry.async_on_unload(anpr.async_start())
         entry.runtime_data = anpr
         async_remove_own_devices(hass, entry)
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         return True
     if entry.data.get(CONF_TYPE) == TYPE_ANPR_EVENT:
         # another of anpr2mqtt's events, such as a face, from its event entity
@@ -131,6 +133,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
         entry.async_on_unload(events.async_start())
         entry.runtime_data = events
         async_remove_own_devices(hass, entry)
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         return True
     if entry.data.get(CONF_TYPE) == TYPE_ONVIF:
         # an ONVIF camera's own events, from the ONVIF integration's entities for them
@@ -138,6 +141,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
         entry.async_on_unload(onvif.async_start())
         entry.runtime_data = onvif
         async_remove_own_devices(hass, entry)
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         return True
     config = frigate_config(hass, entry.data[CONF_SOURCE_ENTRY_ID])
     if config is None:
@@ -189,6 +193,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfig
 
 async def async_unload_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEntry) -> bool:
     # the subscription and timers are stopped by the entry's own unload callbacks
-    if isinstance(entry.runtime_data, ReviewWatcher):
+    if entry.data.get(CONF_TYPE) != TYPE_DISCOVERY:
         return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     return True

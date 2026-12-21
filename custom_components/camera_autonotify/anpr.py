@@ -65,7 +65,7 @@ from .entries import entry_name, global_settings, sent_to_llmvision
 from .frigate import base_url, hls_url, notifications_url, snapshot_url
 from .health import HealthSettings
 from .llmvision import async_describe_images, processor, raised
-from .notifier import async_notify_message, mobile_app_targets
+from .notifier import async_notified, async_notify_message, mobile_app_targets
 from .supernotify_api import source, supernotify_available
 from .texts import (
     ANPR_DOWN,
@@ -498,6 +498,7 @@ class AnprNotifier:
             if supernotify_available(self.hass):
                 data = self.supernotify_data(sighting, priority, scenarios)
                 await self.hass.services.async_call(SUPERNOTIFY_DOMAIN, "notify", data, blocking=True, context=context)
+                async_notified(self.hass, self.entry.entry_id)
                 await self.async_described(sighting, data)
                 return
             camera = self.linked_camera(sighting)
@@ -511,6 +512,7 @@ class AnprNotifier:
                 blocking=True,
                 context=context,
             )
+            async_notified(self.hass, self.entry.entry_id)
         except HomeAssistantError:
             _LOGGER.exception("CAMERA_AUTONOTIFY Notification failed for %s", sighting.plate)
 

@@ -21,6 +21,7 @@ title: What's New
   - *Frames* and *Image width* in its section of *Global Settings*, for how much of a review's clips it sees
   - See [LLM Vision](usage/llm_vision.md) and [RFC 0016](developer/rfcs/rfc0016_llm_vision.md)
   - See [ONVIF Cameras](usage/onvif.md)
+- **Last notification** sensor for each camera, zone, anpr2mqtt camera or event, image processing entity and ONVIF camera: when it last notified what it saw, for a dashboard or an automation, and so each entry is listed with its entities on Camera Auto Notify's page. See [Entities](usage/how_it_works.md#entities)
 - **Where a notification came from**
   - with Supernotify v2.22.0 or later, each notification says where it came from, as Supernotify's `source`
   - Provides the integration Camera Auto Notify, the camera
