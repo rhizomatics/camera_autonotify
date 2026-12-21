@@ -229,7 +229,9 @@ class AnprEventWatcher:
         title = text(self.hass, ANPR_TITLE, vehicle=found.said, where=self.where(found, camera))
         extra = self.notification_data(found, camera)
         tag = extra["extra_data"]["mobile_push_notification_tag"]
-        await async_notify_message(self.hass, title, "", priority, tag, self.entry.options, extra)
+        await async_notify_message(
+            self.hass, title, "", priority, tag, self.entry.options, extra, entry_id=self.entry.entry_id
+        )
         if not sent_to_llmvision(self.entry) or (chosen := processor(self.hass)) is None:
             return
         entity = event_entity(self.hass, self.entry)

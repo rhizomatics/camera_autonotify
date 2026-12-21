@@ -11,6 +11,7 @@ try:
         async_fire_time_changed,
         async_mock_service,
         mock_integration,
+        mock_restore_cache_with_extra_data,
     )
 except ImportError:
     from pytest_homeassistant_custom_component.common import (  # type: ignore[import-untyped,import-not-found,no-redef,unused-ignore]
@@ -19,6 +20,7 @@ except ImportError:
         async_fire_time_changed,
         async_mock_service,
         mock_integration,
+        mock_restore_cache_with_extra_data,
     )
 
 __all__ = [
@@ -27,4 +29,5 @@ __all__ = [
     "async_fire_time_changed",
     "async_mock_service",
     "mock_integration",
+    "mock_restore_cache_with_extra_data",
 ]

@@ -140,3 +140,16 @@ since deleted, Frigate not answering, or the proxy switched off or its links exp
       camera's or zone's settings, to choose another *Image*. It goes once an image can be had again
 
 Camera Auto Notify already avoids the commonest case itself, showing the snapshot until the animated preview is ready, and always for a camera Frigate doesn't record. See *Image* in [Settings](../configuration/settings.md).
+
+## Entities
+
+Each camera's entry has its entities on the camera's own device, such as Frigate's or ONVIF's, as Home Assistant's own
+helpers put theirs, and has no device of its own. They're listed under the entry on Camera Auto Notify's page.
+
+| Entity | | |
+| --- | --- | --- |
+| *Last notification* | sensor, device class *timestamp*, key `last_notification` | When the camera last notified what it saw, a review, plate, face or event, kept through a restart. An update of one already sent, such as its GenAI description, doesn't change it, nor does a notification of the camera's health |
+| *Last notification snapshot* | camera, key `last_snapshot`, for a Frigate camera where chosen in its settings | Frigate's snapshot of the detection last notified |
+
+An image processing entity has no device, so its entities are named by its entry, as *Openalpr Courtyard Last
+notification*.

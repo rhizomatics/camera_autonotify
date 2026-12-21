@@ -1061,6 +1061,11 @@
             "last_snapshot": {
                 "name": "Ultima istantanea notificata"
             }
+        },
+        "sensor": {
+            "last_notification": {
+                "name": "Ultima notifica"
+            }
         }
     }
 }

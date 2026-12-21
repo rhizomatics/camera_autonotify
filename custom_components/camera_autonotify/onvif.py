@@ -297,6 +297,7 @@ class OnvifWatcher:
             extra["extra_data"]["mobile_push_notification_tag"],
             self.entry.options,
             extra,
+            entry_id=self.entry.entry_id,
         )
 
     @property

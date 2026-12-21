@@ -4,6 +4,11 @@
             "last_snapshot": {
                 "default": "mdi:image-marker"
             }
+        },
+        "sensor": {
+            "last_notification": {
+                "default": "mdi:bell-ring-outline"
+            }
         }
     },
     "services": {
