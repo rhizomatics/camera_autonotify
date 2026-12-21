@@ -5,7 +5,10 @@
             "already_configured": "C'est déjà configuré",
             "already_in_progress": "La configuration est déjà en cours",
             "global_settings_missing": "Configurez d'abord les Paramètres globaux de Camera Auto Notify",
-            "no_onvif_cameras": "Les Paramètres globaux sont déjà configurés, et il n'y a plus de caméra ONVIF à ajouter. Les caméras de Frigate, d'anpr2mqtt et du traitement d'images sont proposées comme Découvertes. Pour une caméra ONVIF, configurez-la d'abord dans l'intégration ONVIF de Home Assistant."
+            "nothing_to_add": "Tout ce qui a été trouvé est déjà ajouté. Une caméra doit d'abord être configurée dans sa propre intégration, comme Frigate, ONVIF ou anpr2mqtt via MQTT."
+        },
+        "initiate_flow": {
+            "user": "Ajouter une caméra"
         },
         "step": {
             "user": {
@@ -38,14 +41,14 @@
                 "title": "Notifications pour {name}",
                 "description": "Être notifié quand anpr2mqtt signale {name}, comme un visage ou un changement de scène, d'après les images de la caméra ?\n\n{supernotify}"
             },
-            "onvif": {
-                "title": "Ajouter une caméra ONVIF",
-                "description": "La détection propre à une caméra donne souvent plus de fausses alertes, ou est moins fiable, que celle de Frigate, aucun de ses événements n'est donc notifié avant d'être choisi.",
+            "add": {
+                "title": "Ajouter une caméra",
+                "description": "Toute caméra trouvée et pas encore ajoutée : caméras et zones de Frigate, caméras et événements d'anpr2mqtt, entités de traitement d'image et caméras ONVIF, y compris celles ignorées. Chacune est ensuite configurée comme lorsqu'elle est proposée comme découverte.",
                 "data": {
-                    "source_entry_id": "Caméra"
+                    "camera": "Caméra"
                 },
                 "data_description": {
-                    "source_entry_id": "Une caméra déjà configurée dans l'intégration ONVIF de Home Assistant."
+                    "camera": "Sa provenance figure après son nom."
                 }
             },
             "onvif_events": {

@@ -221,10 +221,10 @@ from .discovery import (
     ONVIF,
     discovery_settings,
     event_entities,
+    find_all,
     find_anpr,
     find_cameras,
     find_onvif,
-    found_data,
 )
 from .entries import camera_events, entry_name, entry_title, global_settings, wants_last_snapshot
 from .frigate import (
@@ -304,6 +304,9 @@ STEP_CONFIRM_ANPR_EVENT = "confirm_anpr_event"
 STEP_IMAGE_PROCESSING = "image_processing"
 STEP_CONFIRM_IMAGE_PROCESSING = "confirm_image_processing"
 STEP_ONVIF = "onvif"
+STEP_ADD = "add"
+# what's chosen to be added by hand, by its unique id
+CONF_CAMERA_FOUND = "camera"
 STEP_ONVIF_EVENTS = "onvif_events"
 STEP_IMPORT = "import_anpr2mqtt"
 STEP_DVLA_TEST = "dvla_test"
@@ -1140,9 +1143,9 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Global Settings, made with everything as it comes, saying what's found, offered as discovered, and once
-        there, an ONVIF camera by hand, such as with finding them switched off"""
+        there, any camera by hand"""
         if self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, TYPE_DISCOVERY) is not None:
-            return await self.async_step_onvif()
+            return await self.async_step_add()
         await self.async_set_unique_id(TYPE_DISCOVERY)
         self._abort_if_unique_id_configured()
         if user_input is not None:
@@ -1164,33 +1167,36 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
             },
         )
 
-    async def async_step_onvif(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Which ONVIF camera, of those not yet added"""
+    async def async_step_add(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Any camera, zone or source found and not yet added, from Frigate, anpr2mqtt, image processing or ONVIF,
+        whether it was offered as discovered, ignored, or not looked for, each then confirmed as when discovered"""
         added = {entry.unique_id for entry in self._async_current_entries()}
-        cameras = {
-            camera.source_entry_id: data
-            for camera in find_onvif(self.hass)
-            if _unique_id(data := found_data(camera)) not in added
-        }
-        if not cameras:
-            return self.async_abort(reason="no_onvif_cameras")
+        found = {key: data for data in find_all(self.hass) if (key := _unique_id(data)) not in added}
+        if not found:
+            return self.async_abort(reason="nothing_to_add")
         errors: dict[str, str] = {}
-        if user_input is not None and (found := cameras.get(user_input[CONF_SOURCE_ENTRY_ID])) is not None:
-            if event_entities(self.hass, found[CONF_SOURCE_ENTRY_ID]):
-                self._found = found
+        if user_input is not None and (chosen := found.get(user_input[CONF_CAMERA_FOUND])) is not None:
+            if chosen.get(CONF_TYPE) != TYPE_ONVIF or event_entities(self.hass, chosen[CONF_SOURCE_ENTRY_ID]):
+                self._found = chosen
                 # it may be waiting as discovered, which goes once this entry exists
-                await self.async_set_unique_id(_unique_id(found), raise_on_progress=False)
+                await self.async_set_unique_id(user_input[CONF_CAMERA_FOUND], raise_on_progress=False)
                 self._abort_if_unique_id_configured()
-                return await self.async_step_onvif_events()
+                return await self._confirm_found()
             errors["base"] = "no_onvif_events"
-        options = [SelectOptionDict(value=key, label=data[CONF_NAME]) for key, data in cameras.items()]
+        options = sorted(
+            (
+                SelectOptionDict(value=key, label=entry_title(data[CONF_NAME], data.get(CONF_TYPE)))
+                for key, data in found.items()
+            ),
+            key=lambda option: option["label"].casefold(),
+        )
         schema = vol.Schema({
-            vol.Required(CONF_SOURCE_ENTRY_ID): SelectSelector(
+            vol.Required(CONF_CAMERA_FOUND): SelectSelector(
                 SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN)
             )
         })
         return self.async_show_form(
-            step_id=STEP_ONVIF, data_schema=self.add_suggested_values_to_schema(schema, user_input), errors=errors
+            step_id=STEP_ADD, data_schema=self.add_suggested_values_to_schema(schema, user_input), errors=errors
         )
 
     async def async_step_onvif_events(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -1231,13 +1237,18 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
         self.context["title_placeholders"] = {
             "name": entry_title(discovery_info[CONF_NAME], discovery_info.get(CONF_TYPE))
         }
-        if discovery_info.get(CONF_TYPE) == TYPE_ANPR:
+        return await self._confirm_found()
+
+    async def _confirm_found(self) -> ConfigFlowResult:
+        """What's found, confirmed by the step for its source"""
+        kind = self._found.get(CONF_TYPE)
+        if kind == TYPE_ANPR:
             return await self.async_step_confirm_anpr()
-        if discovery_info.get(CONF_TYPE) == TYPE_IMAGE_PROCESSING:
+        if kind == TYPE_IMAGE_PROCESSING:
             return await self.async_step_confirm_image_processing()
-        if discovery_info.get(CONF_TYPE) == TYPE_ANPR_EVENT:
+        if kind == TYPE_ANPR_EVENT:
             return await self.async_step_confirm_anpr_event()
-        if discovery_info.get(CONF_TYPE) == TYPE_ONVIF:
+        if kind == TYPE_ONVIF:
             return await self.async_step_onvif_events()
         return await self.async_step_confirm()
 

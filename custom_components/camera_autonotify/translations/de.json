@@ -5,7 +5,10 @@
             "already_configured": "Dies ist bereits eingerichtet",
             "already_in_progress": "Die Einrichtung läuft bereits",
             "global_settings_missing": "Richten Sie zuerst die globalen Einstellungen von Camera Auto Notify ein",
-            "no_onvif_cameras": "Die globalen Einstellungen sind bereits eingerichtet, und es gibt keine weitere ONVIF-Kamera zum Hinzufügen. Kameras von Frigate, anpr2mqtt und der Bildverarbeitung werden als Entdeckt angeboten. Richten Sie eine ONVIF-Kamera zuerst in der ONVIF-Integration von Home Assistant ein."
+            "nothing_to_add": "Alles Gefundene ist bereits hinzugefügt. Eine Kamera muss zuerst in ihrer eigenen Integration eingerichtet werden, etwa Frigate, ONVIF oder anpr2mqtt über MQTT."
+        },
+        "initiate_flow": {
+            "user": "Kamera hinzufügen"
         },
         "step": {
             "user": {
@@ -38,14 +41,14 @@
                 "title": "Benachrichtigungen für {name}",
                 "description": "Benachrichtigt werden, wenn anpr2mqtt {name} meldet, etwa ein Gesicht oder eine Szenenänderung, aus den eigenen Bildern der Kamera?\n\n{supernotify}"
             },
-            "onvif": {
-                "title": "Eine ONVIF-Kamera hinzufügen",
-                "description": "Die eigene Erkennung einer Kamera meldet oft mehr Fehlalarme oder ist weniger zuverlässig als die von Frigate, daher wird keines ihrer Ereignisse gemeldet, bis es gewählt ist.",
+            "add": {
+                "title": "Eine Kamera hinzufügen",
+                "description": "Jede gefundene, noch nicht hinzugefügte Kamera: Frigates Kameras und Zonen, Kameras und Ereignisse von anpr2mqtt, Bildverarbeitungs-Entitäten und ONVIF-Kameras, auch ignorierte. Jede wird dann wie bei einer Entdeckung eingerichtet.",
                 "data": {
-                    "source_entry_id": "Kamera"
+                    "camera": "Kamera"
                 },
                 "data_description": {
-                    "source_entry_id": "Eine Kamera, die bereits in der ONVIF-Integration von Home Assistant eingerichtet ist."
+                    "camera": "Die Herkunft steht nach dem Namen."
                 }
             },
             "onvif_events": {

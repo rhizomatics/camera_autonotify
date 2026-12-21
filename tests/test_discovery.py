@@ -241,3 +241,38 @@ async def test_global_settings_sections(hass: HomeAssistant):
     # set up without asking, as chosen for these tests
     assert shown["frigate_discover"] is True
     assert shown["frigate_silent"] is True
+
+
+async def test_any_camera_added_by_hand(hass: HomeAssistant):
+    """Once Global Settings is there, adding is for anything found and not yet added, from any source, an ignored one
+    too, each confirmed as when offered as discovered"""
+    frigate = add_frigate(hass)
+    await set_up_discovery(hass, auto_discover=False)
+    for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN):
+        if flow["context"].get("unique_id") == frigate.cameras["driveway"]:
+            hass.config_entries.flow.async_abort(flow["flow_id"])
+    ignored = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_IGNORE},
+        data={"unique_id": frigate.cameras["driveway"], "title": "Driveway - Frigate"},
+    )
+    assert ignored["type"] is FlowResultType.CREATE_ENTRY
+
+    form = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert form["step_id"] == "add"
+    schema = form["data_schema"]
+    assert schema is not None
+    options = schema.schema["camera"].config["options"]
+    labels = [option["label"] for option in options]
+    assert {"Courtyard - Frigate", "Driveway - Frigate"} <= set(labels)
+    assert labels == sorted(labels, key=str.casefold)
+
+    form = await hass.config_entries.flow.async_configure(form["flow_id"], {"camera": frigate.cameras["driveway"]})
+    assert form["step_id"] == "confirm"
+    result = await hass.config_entries.flow.async_configure(form["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Driveway - Frigate"
+    await hass.async_block_till_done()
+    entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.unique_id == frigate.cameras["driveway"]]
+    # the ignored entry gone, replaced by the one added
+    assert [e.source for e in entries] == [config_entries.SOURCE_USER]

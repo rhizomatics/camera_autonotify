@@ -30,6 +30,8 @@ description: Quickly install and get operational
 
 Each camera added is listed on the integration's page, alongside *Global Settings*, and notifies with no further settings.
 
+To add a camera that wasn't offered, or one you ignored, choose *Add camera* on Camera Auto Notify's page. It lists everything found and not yet added, from Frigate, anpr2mqtt, image processing and ONVIF, each titled with where it's from.
+
 To stop the notifications for a camera, disable it rather than delete it, since a deleted camera is offered again.
 
 ### Setting Up Without Asking

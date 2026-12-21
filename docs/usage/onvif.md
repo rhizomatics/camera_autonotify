@@ -14,7 +14,7 @@ A camera's own detection is often noisy, or unreliable, next to [Frigate](https:
 2. In *Settings*, *Devices & services*, it's offered as *Discovered*, once it has an event to notify. Choose *Add*, or *Ignore*
 3. Choose the events to notify
 
-To not be offered ONVIF cameras at all, turn off *Find automatically* in *Advanced - ONVIF* in *Global Settings*. Any can still be added with *Add entry* on Camera Auto Notify's page, as can one ignored before.
+To not be offered ONVIF cameras at all, turn off *Find automatically* in *Advanced - ONVIF* in *Global Settings*. Any can still be added with *Add camera* on Camera Auto Notify's page, as can one ignored before.
 
 Only events the camera has an enabled entity for in Home Assistant are listed. Some cameras only report an event once it first happens, so set it off, then look again in the camera's settings. Readings such as processor usage or the last reboot aren't events, so aren't offered.
 

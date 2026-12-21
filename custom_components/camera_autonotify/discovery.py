@@ -266,13 +266,26 @@ def async_discover(hass: HomeAssistant) -> None:
         # only once it has events to choose from
         found += [camera for camera in find_onvif(hass) if event_entities(hass, camera.source_entry_id)]
     for item in found:
-        data = found_data(item)
         source = SOURCE_IMPORT if settings[SOURCE_OF.get(item.type, FRIGATE)].silent else SOURCE_INTEGRATION_DISCOVERY
-        if item.type == TYPE_IMAGE_PROCESSING:
-            # what it finds, by its device class
-            data[CONF_IMAGE_PROCESSING_EVENTS] = list(item.events)
         # those already configured, ignored or in progress are dropped by the flow's unique id
-        discovery_flow.async_create_flow(hass, DOMAIN, context={"source": source}, data=data)
+        discovery_flow.async_create_flow(hass, DOMAIN, context={"source": source}, data=flow_data(item))
+
+
+def flow_data(item: Found) -> dict[str, Any]:
+    """What the config flow is given of what's found, with what an image processing entity finds, by its device
+    class"""
+    data = found_data(item)
+    if item.type == TYPE_IMAGE_PROCESSING:
+        data[CONF_IMAGE_PROCESSING_EVENTS] = list(item.events)
+    return data
+
+
+@callback
+def find_all(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """Everything that can be added by hand, whatever Global Settings has chosen to be found: each Frigate camera and
+    zone, anpr2mqtt camera and event, image processing entity and ONVIF camera"""
+    found = find_cameras(hass) + find_zones(hass) + find_anpr(hass) + find_image_processing(hass) + find_onvif(hass)
+    return [flow_data(item) for item in found]
 
 
 @callback
