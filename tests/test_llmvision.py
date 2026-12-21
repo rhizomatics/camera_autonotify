@@ -10,10 +10,12 @@ from typing import Any
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError
 
+from custom_components.camera_autonotify import llmvision
 from custom_components.camera_autonotify.const import DOMAIN
-from custom_components.camera_autonotify.llmvision import SCHEMA, Processor, answer, processor
+from custom_components.camera_autonotify.llmvision import SCHEMA, Processor, answer, async_process, busy, processor
 from custom_components.camera_autonotify.tracker import Reason, ReviewTracker, Settings, Summary
 from tests.ha_testing import MockConfigEntry, async_mock_service
 
@@ -253,3 +255,59 @@ async def test_onvif_settings(hass: HomeAssistant):
         form["flow_id"], given | {"onvif_llmvision_events": [LINE_UID]}
     )
     assert result["data"] == {"onvif_llmvision_events": [LINE_UID]}
+
+
+@pytest.mark.parametrize(
+    ("said", "expected"),
+    [
+        # Gemini's 503 and 429, as LLM Vision passes them on, with no status
+        ("This model is currently experiencing high demand. Spikes in demand are usually temporary.", True),
+        ("Resource has been exhausted (e.g. check quota).", True),
+        ("overloaded_error: Overloaded", True),
+        ("Rate limit reached for gpt-4o", True),
+        ("API key not valid. Please pass a valid API key.", False),
+        ("invalid_response", False),
+    ],
+)
+def test_busy(said: str, expected: bool):
+    assert busy(ServiceValidationError(said)) is expected
+
+
+def failing_then(hass: HomeAssistant, *errors: str) -> list[ServiceCall]:
+    """LLM Vision's image analyzer failing with each error given, in turn, then answering"""
+    calls: list[ServiceCall] = []
+    pending = list(errors)
+
+    async def analyze(call: ServiceCall) -> ServiceResponse:
+        calls.append(call)
+        if pending:
+            raise ServiceValidationError(pending.pop(0))
+        # as JSON, as an action's response is
+        response: ServiceResponse = {"structured_response": json.loads(json.dumps(SAID))}
+        return response
+
+    hass.services.async_register("llmvision", "image_analyzer", analyze, supports_response=SupportsResponse.ONLY)
+    return calls
+
+
+@pytest.mark.parametrize(
+    ("errors", "tries", "answered"),
+    [
+        # busy, then answered when tried again
+        (["This model is currently experiencing high demand."], 2, True),
+        # busy twice: tried once more only
+        (["Resource has been exhausted.", "Resource has been exhausted."], 2, False),
+        # failed for good, not tried again
+        (["API key not valid."], 1, False),
+    ],
+)
+async def test_tried_again_once_when_busy(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, errors: list[str], tries: int, answered: bool
+):
+    monkeypatch.setattr(llmvision, "RETRY_DELAY", 0)
+    calls = failing_then(hass, *errors)
+    found = await async_process(
+        hass, Processor("llmvision_Google"), "image_analyzer", "Look", image_entity=["camera.x"]
+    )
+    assert len(calls) == tries
+    assert (found is not None) is answered

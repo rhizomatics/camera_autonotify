@@ -15,6 +15,7 @@ title: What's New
   - Frigate reviews sent to it once they end, alerts by default where Frigate's own GenAI makes no summaries, and each notification updated with what it says, as for a Frigate GenAI summary
   - ONVIF events can be sent to it instead of being notified, and are notified only when it says something happened
   - Switched on or off for every camera in *LLM Vision* in *Global Settings*, with its provider and model
+  - Tried once more after 45 seconds when the AI provider is busy or rate limited, such as Gemini's 503 *high demand* and 429 *resource exhausted*
   - See [LLM Vision](usage/llm_vision.md) and [RFC 0016](developer/rfcs/rfc0016_llm_vision.md)
   - See [ONVIF Cameras](usage/onvif.md)
 - **Where a notification came from**
