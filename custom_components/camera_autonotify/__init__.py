@@ -26,9 +26,9 @@ from .const import (
     TYPE_ONVIF,
     TYPE_ZONE,
 )
-from .device import async_register_device
+from .device import async_remove_own_devices
 from .discovery import async_discover, async_start_discovery
-from .entries import FRIGATE_SUFFIX, SUFFIXES, entry_name, entry_title
+from .entries import FRIGATE_SUFFIX, SUFFIXES, SUFFIXES_BEFORE, entry_name, entry_title
 from .frigate import frigate_config, topic_prefix
 from .health import HealthMonitor, async_start_health_check
 from .hub import ReviewWatcher, async_watch
@@ -123,21 +123,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
         anpr = AnprWatcher(hass, entry)
         entry.async_on_unload(anpr.async_start())
         entry.runtime_data = anpr
-        async_register_device(hass, entry, entry.title)
+        async_remove_own_devices(hass, entry)
         return True
     if entry.data.get(CONF_TYPE) == TYPE_ANPR_EVENT:
         # another of anpr2mqtt's events, such as a face, from its event entity
         events = AnprEventWatcher(hass, entry)
         entry.async_on_unload(events.async_start())
         entry.runtime_data = events
-        async_register_device(hass, entry, entry.title)
+        async_remove_own_devices(hass, entry)
         return True
     if entry.data.get(CONF_TYPE) == TYPE_ONVIF:
         # an ONVIF camera's own events, from the ONVIF integration's entities for them
         onvif = OnvifWatcher(hass, entry)
         entry.async_on_unload(onvif.async_start())
         entry.runtime_data = onvif
-        async_register_device(hass, entry, entry_name(entry))
+        async_remove_own_devices(hass, entry)
         return True
     config = frigate_config(hass, entry.data[CONF_SOURCE_ENTRY_ID])
     if config is None:
@@ -151,7 +151,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
     watcher = ReviewWatcher(hass, entry)
     entry.async_on_unload(await async_watch(hass, topic_prefix(config), watcher))
     entry.runtime_data = watcher
-    async_register_device(hass, entry, entry_name(entry))
+    async_remove_own_devices(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -163,17 +163,22 @@ async def async_remove_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigE
 async def async_migrate_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEntry) -> bool:
     """1.2: a Frigate camera's or zone's, or an image processing entity's, title says where it's from, as those added
     since 1.0.0-beta6 do, so the entries of the same camera from different sources can be told apart. Once only, so a
-    title the user then changes is kept"""
+    title the user then changes is kept. 1.3: where it's from after a dash, "Driveway - Frigate", as Appliance
+    AutoNotify has it, rather than in brackets"""
     if entry.version > 1:
         return False
+    title = entry.title
     if entry.minor_version < 2:
-        title = entry.title
         kind = entry.data.get(CONF_TYPE)
         if kind in (TYPE_CAMERA, TYPE_ZONE, TYPE_IMAGE_PROCESSING) and not any(
-            title.endswith(suffix) for suffix in (FRIGATE_SUFFIX, *SUFFIXES.values())
+            title.endswith(suffix) for suffix in (FRIGATE_SUFFIX, *SUFFIXES.values(), *SUFFIXES_BEFORE)
         ):
             title = entry_title(title, kind)
-        hass.config_entries.async_update_entry(entry, title=title, minor_version=2)
+    if entry.minor_version < 3:
+        for before, after in SUFFIXES_BEFORE.items():
+            if title.endswith(before):
+                title = title.removesuffix(before) + after
+        hass.config_entries.async_update_entry(entry, title=title, minor_version=3)
     return True
 
 

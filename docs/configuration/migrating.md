@@ -136,7 +136,7 @@ Things Auto Notify does that the blueprint doesn't:
   - snoozing, scenarios by who's home or whether the alarm is set
   - discovers and sends to all mobile devices automatically
   - archive of what was sent including all the rules on why delivery choices made
-- **A device for each camera**, linked to Frigate's own, from Home Assistant 2026.8
+- **On each camera's own device**, its *Last notification snapshot* camera, beside Frigate's own entities
 - **A warning for cameras that autotrack**, whose zones move with them, in the camera's settings
 - **Translated** into Deutsch, English, Español, Français, हिन्दी, Italiano, Português and Português (Brasil), for
   the notifications, in the language set for Home Assistant, and for the settings

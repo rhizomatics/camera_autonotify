@@ -48,9 +48,9 @@ async def test_set_up_by_device_class(hass: HomeAssistant):
     processing(hass, DOODS, None)
     await set_up_discovery(hass)
     found = entries(hass)
-    assert set(found) == {"Openalpr Courtyard (Image processing)", "Faces Courtyard (Image processing)"}
-    assert found["Openalpr Courtyard (Image processing)"].data["image_processing_events"] == ["plates"]
-    assert found["Faces Courtyard (Image processing)"].data["image_processing_events"] == ["faces"]
+    assert set(found) == {"Openalpr Courtyard - Image processing", "Faces Courtyard - Image processing"}
+    assert found["Openalpr Courtyard - Image processing"].data["image_processing_events"] == ["plates"]
+    assert found["Faces Courtyard - Image processing"].data["image_processing_events"] == ["faces"]
 
 
 async def test_offered_without_automatic_discovery(hass: HomeAssistant):
@@ -65,7 +65,7 @@ async def test_offered_without_automatic_discovery(hass: HomeAssistant):
     assert [f["step_id"] for f in offered] == ["confirm_image_processing"]
     assert offered[0]["context"]["source"] == SOURCE_INTEGRATION_DISCOVERY
     result = await hass.config_entries.flow.async_configure(offered[0]["flow_id"], {})
-    assert result["title"] == "Openalpr Courtyard (Image processing)"
+    assert result["title"] == "Openalpr Courtyard - Image processing"
     assert result["data"]["image_processing_events"] == ["plates"]
 
 
@@ -75,7 +75,7 @@ async def watching(hass: HomeAssistant, entity_id: str, events: list[str], **opt
     hass.states.async_set(CAMERA, "idle", {"friendly_name": "Courtyard"})
     entry = MockConfigEntry(
         domain=DOMAIN,
-        title="Courtyard (Image processing)",
+        title="Courtyard - Image processing",
         data={CONF_TYPE: TYPE_IMAGE_PROCESSING, "source_name": entity_id, "image_processing_events": events},
         options=options,
     )
