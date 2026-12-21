@@ -172,9 +172,10 @@ rules:
   devices:
     status: done
     comment: |
-      device.py: one device per camera or zone, linked to Frigate's device for it by shared
-      identifiers. Only from HA 2026.8, where devices are linked (compat.LINKED_DEVICES); earlier
-      releases go without.
+      No device of its own: the Last notification snapshot camera goes on the camera's own device
+      (Entity.device_entry), as Home Assistant's helpers put their entities on the device of what
+      they're made from, and each entry's title says where it's from. device.py removes the linked
+      device made by 1.4.0 betas from HA 2026.8, moving its entities first.
 
   diagnostics:
     status: done

@@ -1,4 +1,5 @@
-"""The device of each camera's entry, linked to the device the Frigate integration has for the camera"""
+"""A camera's entry has no device of its own: its entity goes on the device the camera already has, as Home
+Assistant's own helpers put theirs on the device of what they're made from"""
 
 from __future__ import annotations
 
@@ -6,8 +7,8 @@ from typing import TYPE_CHECKING
 
 from homeassistant.const import CONF_DEVICE_ID
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .compat import LINKED_DEVICES
 
@@ -16,23 +17,25 @@ if TYPE_CHECKING:
 
 
 @callback
-def async_register_device(hass: HomeAssistant, entry: ConfigEntry, name: str) -> dr.DeviceEntry | None:
-    """A device for the entry, so it's listed under the entry on the integration's page, and shown alongside the
-    camera's own device, linked to it by the identifiers they have in common, and none at all before devices were
-    linked"""
+def source_device(hass: HomeAssistant, entry: ConfigEntry) -> dr.DeviceEntry | None:
+    """The camera's own device, as Frigate, ONVIF or anpr2mqtt has it, None if it has none or it's gone"""
+    device = dr.async_get(hass).async_get(entry.data.get(CONF_DEVICE_ID, ""))
+    return device if isinstance(device, dr.DeviceEntry) else None
+
+
+@callback
+def async_remove_own_devices(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Up to 1.4.0-beta5, from Home Assistant 2026.8, each entry had a device of its own, linked to the camera's.
+    It's removed, with its entities moved to the camera's own device first, keeping their entity ids"""
     if not LINKED_DEVICES:
-        return None
-    source = dr.async_get(hass).async_get(entry.data.get(CONF_DEVICE_ID, ""))
-    if not isinstance(source, dr.DeviceEntry):
-        # gone from Frigate since it was set up
-        return None
-    area = ar.async_get(hass).async_get_area(source.area_id) if source.area_id else None
-    return dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id,
-        identifiers=set(source.identifiers),
-        connections=set(source.connections),
-        name=name,
-        manufacturer=source.manufacturer,
-        model=source.model,
-        suggested_area=area.name if area is not None else None,
-    )
+        # none was made before devices were linked, and a device then may be shared with the camera's own integration
+        return
+    devices = dr.async_get(hass)
+    entities = er.async_get(hass)
+    source = source_device(hass, entry)
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        if source is not None:
+            for entity in er.async_entries_for_device(entities, device.id, include_disabled_entities=True):
+                if entity.config_entry_id == entry.entry_id:
+                    entities.async_update_entity(entity.entity_id, device_id=source.id)
+        devices.async_remove_device(device.id)

@@ -7,13 +7,11 @@ import logging
 from typing import TYPE_CHECKING
 
 from homeassistant.components.camera import Camera
-from homeassistant.const import CONF_DEVICE_ID, Platform
-from homeassistant.helpers import device_registry as dr
+from homeassistant.const import Platform
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
 
-from .compat import LINKED_DEVICES
 from .const import CONF_SOURCE_ENTRY_ID, DOMAIN
+from .device import source_device
 from .entries import entry_name, wants_last_snapshot
 from .frigate import async_snapshot, frigate_coordinator
 from .hub import ReviewWatcher
@@ -57,11 +55,12 @@ class LastSnapshotCamera(Camera):
         self.source_entry_id: str = entry.data[CONF_SOURCE_ENTRY_ID]
         self._attr_unique_id = unique_id
         self._attr_translation_key = LAST_SNAPSHOT
-        source = dr.async_get(hass).async_get(entry.data.get(CONF_DEVICE_ID, ""))
-        if LINKED_DEVICES and isinstance(source, dr.DeviceEntry):
-            # on the entry's own device, as `async_register_device` makes it
+        source = source_device(hass, entry)
+        if source is not None:
+            # on the camera's own device, as Home Assistant's helpers put their entities on the device of what they're
+            # made from, so it's found with the camera's own
             self._attr_has_entity_name = True
-            self._attr_device_info = DeviceInfo(identifiers=set(source.identifiers))
+            self.device_entry = source
         else:
             self._attr_name = f"{entry_name(entry)} Last notification snapshot"
         self._fetched: tuple[str, bytes] | None = None

@@ -206,7 +206,7 @@ async def test_discovered_with_no_events_chosen(hass: HomeAssistant):
     await set_up_discovery(hass)
     assert onvif_entries(hass) == []
     flow = hass.config_entries.flow.async_progress_by_handler(DOMAIN)[0]
-    assert flow["context"]["title_placeholders"] == {"name": "Yard (ONVIF)"}
+    assert flow["context"]["title_placeholders"] == {"name": "Yard - ONVIF"}
     form: dict[str, Any] = {**await hass.config_entries.flow.async_configure(flow["flow_id"])}
     assert form["step_id"] == "onvif_events"
     key = next(iter(form["data_schema"].schema))
@@ -265,7 +265,7 @@ async def test_added_by_hand(hass: HomeAssistant):
     result = await submit(hass, form, {"onvif_events": [PERSON_UID]})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = onvif_entries(hass)[0]
-    assert (entry.title, entry.unique_id) == ("Yard (ONVIF)", f"onvif:{source.entry_id}")
+    assert (entry.title, entry.unique_id) == ("Yard - ONVIF", f"onvif:{source.entry_id}")
     assert entry.data["source"] == "onvif"
     assert entry.options == {"onvif_events": [PERSON_UID]}
     assert entry.state is ConfigEntryState.LOADED
@@ -387,7 +387,7 @@ async def with_frigate(hass: HomeAssistant, fps: float, **options: Any) -> None:
     hass.states.async_set("camera.courtyard", "streaming", {"friendly_name": "Courtyard"})
     MockConfigEntry(
         domain=DOMAIN,
-        title="Courtyard (Frigate)",
+        title="Courtyard - Frigate",
         data={"type": "camera", "source_entry_id": frigate.entry.entry_id, "source_name": "courtyard"},
         options=options,
         unique_id=frigate.cameras["courtyard"],

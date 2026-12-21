@@ -1,5 +1,5 @@
-"""Frigate entries made before their titles said so are given the suffix once, so the same camera's entries and
-devices from Frigate, ONVIF and anpr2mqtt can be told apart"""
+"""Frigate entries made before their titles said so are given the suffix once, so the same camera's entries from
+Frigate, ONVIF and anpr2mqtt can be told apart, after a dash as Appliance AutoNotify has it, as in *Driveway - Frigate*"""
 
 import pytest
 from homeassistant.const import CONF_TYPE
@@ -37,15 +37,15 @@ async def migrated(hass: HomeAssistant, kind: str, title: str, minor_version: in
 @pytest.mark.parametrize(
     ("kind", "title"),
     [
-        (TYPE_CAMERA, "Driveway (Frigate)"),
-        (TYPE_ZONE, "Driveway (Frigate)"),
-        (TYPE_IMAGE_PROCESSING, "Driveway (Image processing)"),
+        (TYPE_CAMERA, "Driveway - Frigate"),
+        (TYPE_ZONE, "Driveway - Frigate"),
+        (TYPE_IMAGE_PROCESSING, "Driveway - Image processing"),
     ],
 )
 async def test_titled_by_source(hass: HomeAssistant, kind: str, title: str):
     entry = await migrated(hass, kind, "Driveway")
     assert entry.title == title
-    assert entry.minor_version == 2
+    assert entry.minor_version == 3
     # notifications still name it as before
     assert entry_name(entry) == "Driveway"
 
@@ -53,18 +53,43 @@ async def test_titled_by_source(hass: HomeAssistant, kind: str, title: str):
 @pytest.mark.parametrize(
     ("kind", "title"),
     [
-        (TYPE_CAMERA, "Driveway (Frigate)"),
-        (TYPE_ONVIF, "Driveway (ONVIF)"),
+        (TYPE_CAMERA, "Driveway - Frigate"),
+        (TYPE_ONVIF, "Driveway - ONVIF"),
         (TYPE_ANPR, "Driveway anpr2mqtt"),
     ],
 )
 async def test_others_kept(hass: HomeAssistant, kind: str, title: str):
     entry = await migrated(hass, kind, title)
     assert entry.title == title
-    assert entry.minor_version == 2
+    assert entry.minor_version == 3
+
+
+@pytest.mark.parametrize("minor_version", [1, 2])
+@pytest.mark.parametrize(
+    ("kind", "before", "after"),
+    [
+        (TYPE_CAMERA, "Driveway (Frigate)", "Driveway - Frigate"),
+        (TYPE_ZONE, "Driveway (Frigate)", "Driveway - Frigate"),
+        (TYPE_IMAGE_PROCESSING, "Driveway (Image processing)", "Driveway - Image processing"),
+        (TYPE_ONVIF, "Driveway (ONVIF)", "Driveway - ONVIF"),
+    ],
+)
+async def test_brackets_become_a_dash(hass: HomeAssistant, kind: str, before: str, after: str, minor_version: int):
+    """As titled up to 1.4.0-beta5, renamed by hand or not"""
+    entry = await migrated(hass, kind, before, minor_version=minor_version)
+    assert entry.title == after
+    assert entry.minor_version == 3
+    assert entry_name(entry) == "Driveway"
 
 
 async def test_once_only(hass: HomeAssistant):
     """A title the user changed since is theirs"""
     entry = await migrated(hass, TYPE_CAMERA, "Driveway", minor_version=2)
     assert entry.title == "Driveway"
+    assert entry.minor_version == 3
+
+
+def test_name_without_its_source():
+    """Notifications say only the camera's name, from titles of either form"""
+    for title in ("Driveway - Frigate", "Driveway (Frigate)", "Driveway - ONVIF", "Driveway"):
+        assert entry_name(MockConfigEntry(domain=DOMAIN, title=title)) == "Driveway"

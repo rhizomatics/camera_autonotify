@@ -26,11 +26,17 @@ if TYPE_CHECKING:
 
 
 # what a Frigate camera or zone's entry title says after its name, so the entries list shows where each is from, as an
-# anpr2mqtt source's name already says
-FRIGATE_SUFFIX = " (Frigate)"
-IMAGE_PROCESSING_SUFFIX = " (Image processing)"
-ONVIF_SUFFIX = " (ONVIF)"
+# anpr2mqtt source's name already says, in the same form as Appliance AutoNotify's, "Driveway - Frigate"
+FRIGATE_SUFFIX = " - Frigate"
+IMAGE_PROCESSING_SUFFIX = " - Image processing"
+ONVIF_SUFFIX = " - ONVIF"
 SUFFIXES = {TYPE_IMAGE_PROCESSING: IMAGE_PROCESSING_SUFFIX, TYPE_ONVIF: ONVIF_SUFFIX}
+# the same, as titles had them up to 1.4.0-beta5
+SUFFIXES_BEFORE = {
+    " (Frigate)": FRIGATE_SUFFIX,
+    " (Image processing)": IMAGE_PROCESSING_SUFFIX,
+    " (ONVIF)": ONVIF_SUFFIX,
+}
 
 
 def entry_title(name: str, entry_type: str | None) -> str:
@@ -44,7 +50,10 @@ def entry_title(name: str, entry_type: str | None) -> str:
 def entry_name(entry: ConfigEntry) -> str:
     """What an entry's camera or zone is called, as notifications say it: its title, renamed or not, without where
     it's from"""
-    return entry.title.removesuffix(FRIGATE_SUFFIX).removesuffix(IMAGE_PROCESSING_SUFFIX).removesuffix(ONVIF_SUFFIX)
+    title = entry.title
+    for suffix in (FRIGATE_SUFFIX, IMAGE_PROCESSING_SUFFIX, ONVIF_SUFFIX, *SUFFIXES_BEFORE):
+        title = title.removesuffix(suffix)
+    return title
 
 
 @callback
