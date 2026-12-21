@@ -122,6 +122,15 @@ async def change(hass: HomeAssistant, entity_id: str, *states: str) -> None:
         await hass.async_block_till_done(wait_background_tasks=True)
 
 
+def suggested(form: dict[str, Any]) -> dict[str, Any]:
+    return {str(key): (key.description or {}).get("suggested_value") for key in form["data_schema"].schema}
+
+
+def events_optional(form: dict[str, Any]) -> bool:
+    """Whether the events are optional to the form, which would otherwise choose the first, such as motion"""
+    return any(str(key) == "onvif_events" and isinstance(key, vol.Optional) for key in form["data_schema"].schema)
+
+
 def titles(calls: list[ServiceCall]) -> list[str]:
     return [call.data["title"] for call in calls]
 
@@ -248,6 +257,9 @@ async def test_added_by_hand(hass: HomeAssistant):
     # neither its sensor nor what's disabled, and nothing chosen to begin with
     options = fields_of(form)["onvif_events"].config["options"]
     assert [option["label"] for option in options] == sorted(original for _, original in EVENTS.values())
+    assert events_optional(form)
+    form = await submit(hass, form, {})
+    assert form["errors"] == {"onvif_events": "no_events_chosen"}
     form = await submit(hass, form, {"onvif_events": []})
     assert form["errors"] == {"onvif_events": "no_events_chosen"}
     result = await submit(hass, form, {"onvif_events": [PERSON_UID]})
@@ -388,8 +400,17 @@ async def test_image_of_the_same_camera_in_frigate(hass: HomeAssistant):
     entry = await add_camera(hass, [PERSON_UID], name="Courtyard")
     await change(hass, PERSON, "on")
     assert calls[-1].data["media"] == {"camera_entity_id": "camera.courtyard"}
+    # shown as the camera, and left to be found again when left as it
     form = await hass.config_entries.options.async_init(entry.entry_id)
-    assert (form["description_placeholders"] or {})["linked"] == f"\n\n{english('anpr_linked', camera='Courtyard')}"
+    assert suggested(dict(form))["camera_entity"] == "camera.courtyard"
+    given = {"onvif_events": [PERSON_UID], "camera_entity": "camera.courtyard", "notify": {}}
+    result = await hass.config_entries.options.async_configure(form["flow_id"], given)
+    assert result["data"] == {"onvif_events": [PERSON_UID]}
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(form["flow_id"], given | {"camera_entity": CAMERA})
+    assert result["data"] == {"onvif_events": [PERSON_UID], "camera_entity": CAMERA}
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    assert suggested(dict(form))["camera_entity"] == CAMERA
 
 
 @pytest.mark.parametrize(
@@ -452,7 +473,10 @@ async def test_settings_form(hass: HomeAssistant):
         "notify.custom_target",
         "notify.deliveries",
     }
-    given = {"quiet_period": 60, "priority": "high", "status_check": False, "notify": {}}
+    # nothing chosen by the form, and the ONVIF camera's own shown as the camera, with none in Frigate
+    assert events_optional(dict(form))
+    assert suggested(dict(form))["camera_entity"] == CAMERA
+    given = {"camera_entity": CAMERA, "quiet_period": 60, "priority": "high", "status_check": False, "notify": {}}
     form = await hass.config_entries.options.async_configure(form["flow_id"], {"onvif_events": []} | given)
     assert form["errors"] == {"onvif_events": "no_events_chosen"}
     result = await hass.config_entries.options.async_configure(form["flow_id"], {"onvif_events": [LINE_UID]} | given)

@@ -132,6 +132,13 @@ def linked_camera(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     return find_linked_camera(hass, None, {}, entry.data[CONF_SOURCE_NAME])
 
 
+@callback
+def auto_camera(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
+    """The camera whose image is notified when none is chosen: the same camera in Frigate, or else the ONVIF camera's
+    own"""
+    return linked_camera(hass, entry) or own_camera(hass, entry.data[CONF_SOURCE_ENTRY_ID])
+
+
 def is_new(old: State | None, new: State | None) -> bool:
     """Whether a change of an event's entity is the event happening, rather than its state as it was coming back, as
     Home Assistant starts or the camera reconnects"""
@@ -204,11 +211,7 @@ class OnvifWatcher:
     def camera(self) -> str | None:
         """The camera whose image is notified, as chosen, or else the same camera in Frigate, or the ONVIF camera's
         own"""
-        return (
-            self.entry.options.get(CONF_CAMERA_ENTITY)
-            or linked_camera(self.hass, self.entry)
-            or own_camera(self.hass, self.source_entry_id)
-        )
+        return self.entry.options.get(CONF_CAMERA_ENTITY) or auto_camera(self.hass, self.entry)
 
     @property
     def notified_by_frigate(self) -> bool:
