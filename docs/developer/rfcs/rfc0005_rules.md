@@ -1,6 +1,9 @@
 # RFC 0005 - Rules
 
-**Status**: Ready for Review
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-13 | Ready for Review |  |  |
+
 2026-11-13, nothing yet to build. 2026-11-17, matching what's recognised moved here from
 [RFC 0004](rfc0004_richer_frigate.md), and rules rebuilt on Home Assistant's own conditions, staying in Camera
 Auto Notify rather than moving to Supernotify, and limited to classifying the event, with routing left to Supernotify

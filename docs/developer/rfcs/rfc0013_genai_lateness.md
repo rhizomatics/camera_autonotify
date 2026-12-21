@@ -1,7 +1,8 @@
 # RFC 0013 - Late GenAI Notifications
 
-**Status**: Implemented
-2026-11-24, in 1.1.0
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-24 | Implemented | 2026-11-24 | 1.1.0 |
 
 ## Summary
 

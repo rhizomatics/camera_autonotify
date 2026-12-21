@@ -1,6 +1,9 @@
 # RFC 0004 - Richer Frigate Integration
 
-**Status**: Built in 0.10.0, but for what's listed under [As built](#as-built)
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Implemented |  | 0.10.0, but for what's listed under [As built](#as-built) |
+
 Reviewed 2026-11-13 against the Frigate integration's source, spiked against live MQTT messages, not yet built.
 Rescoped 2026-11-17: priority by what's recognised moved to [RFC 0005](rfc0005_rules.md), and one visit across
 cameras to [RFC 0008](rfc0008_visits.md), which isn't Frigate specific
