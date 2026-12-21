@@ -15,6 +15,7 @@ title: What's New
   - Frigate reviews sent to it once they end, alerts by default where Frigate's own GenAI makes no summaries, and each notification updated with what it says, as for a Frigate GenAI summary
   - ONVIF events can be sent to it instead of being notified, and are notified only when it says something happened. They're chosen in an *LLM Vision* section of the ONVIF camera's settings, collapsed until opened
   - anpr2mqtt's plates and other events, such as a face, can have their notifications described by it, with the scene around the plate or face, chosen for each camera in an *LLM Vision* section of its entries
+- **anpr2mqtt** has a usage page of its own, [anpr2mqtt](usage/anpr2mqtt.md), with its plate settings, other events and LLM Vision, moved from *Vehicles*
   - Switched on or off for every camera in *LLM Vision* in *Global Settings*, with its provider and model
   - Tried once more after 45 seconds when the AI provider is busy or rate limited, such as Gemini's 503 *high demand* and 429 *resource exhausted*
   - *Frames* and *Image width* in its section of *Global Settings*, for how much of a review's clips it sees
@@ -53,7 +54,7 @@ title: What's New
 # 1.2.0
 ## ✨ Enhancements
 - **Home Assistant quality scale: Platinum** (self-assessed). An entry whose Frigate server, or anpr2mqtt entity, has been removed is now a repair rather than retrying forever, the plate actions say when Global Settings are missing, the Last notification snapshot camera is unavailable while Frigate is, with a [Troubleshooting](help/troubleshooting.md) section, icons for the actions, and strict typing
-- **anpr2mqtt's other events**, such as a face or a scene change, from anpr2mqtt 1.4.0, each found and set up as a source of its own, notified as *Face at Front* with the event's image, and its own priority, quiet period and Supernotify scenarios ([#45](https://github.com/rhizomatics/camera_autonotify/issues/45)). See [Other Events](usage/vehicles.md#other-events)
+- **anpr2mqtt's other events**, such as a face or a scene change, from anpr2mqtt 1.4.0, each found and set up as a source of its own, notified as *Face at Front* with the event's image, and its own priority, quiet period and Supernotify scenarios ([#45](https://github.com/rhizomatics/camera_autonotify/issues/45)). See [Other Events](usage/anpr2mqtt.md#other-events)
 
 # 1.1.0
 ## ✨ Enhancements
