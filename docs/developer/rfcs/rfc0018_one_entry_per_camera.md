@@ -1,6 +1,9 @@
 # RFC 0018 - One Entry per Camera
 
-**Status**: Idea
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-12-21 | Idea |  |  |
+
 2026-12-21, needs experiments before it can be decided
 
 ## Summary

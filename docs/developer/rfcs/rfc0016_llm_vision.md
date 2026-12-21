@@ -1,7 +1,8 @@
 # RFC 0016 - LLM Vision
 
-**Status**: Early access, a basic set of working features, feedback wanted
-2026-12-21, in 1.4.0-beta3, with retries in beta4, and *Frames*, *Image width* and anpr2mqtt after
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-12-21 | Ready for Review |  |  |
 
 ## Summary
 

@@ -1,6 +1,9 @@
 # RFC 0015 - anpr2mqtt Events Without a Target
 
-**Status**: Implemented, but for the second image
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-27 | Implemented |  | But for the second image |
+
 2026-11-27, for [#45](https://github.com/rhizomatics/camera_autonotify/issues/45)
 
 ## Summary

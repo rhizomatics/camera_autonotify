@@ -1,7 +1,8 @@
 # RFC 0017 - Source Report
 
-**Status**: Proposed
-2026-12-21
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-12-21 | Ready for Review |  |  |
 
 ## Summary
 

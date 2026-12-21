@@ -1,6 +1,9 @@
 # RFC 0003 - ANPR2MQTT Integration
 
-**Status**: Phases 2 and 3 built, in 0.11.0 and 1.0.0, as early access
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Partially Implemented |  | Phases 2 and 3 in 0.11.0 and 1.0.0, as early access |
+
 Reviewed 2026-11-11, design agreed, upstream changes released in anpr2mqtt 1.3.0. Phase 2 built 2026-11-17, see
 [As built](#as-built). 2026-11-17, the DVLA lookup moved here for Frigate's own plates, see
 [DVLA enrichment of Frigate's plates](#dvla-enrichment-of-frigates-plates)

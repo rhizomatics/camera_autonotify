@@ -1,6 +1,9 @@
 # RFC 0008 - One Visit Across Cameras
 
-**Status**: Draft
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-17 | Draft |  |  |
+
 2026-11-17, moved out of [RFC 0004](rfc0004_richer_frigate.md), nothing yet to build
 
 ## Summary
