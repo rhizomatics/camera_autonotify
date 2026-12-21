@@ -23,7 +23,7 @@ Only events the camera has an enabled entity for in Home Assistant are listed. S
 The same camera is often in both, Frigate for detection, and ONVIF for a dashboard or for what only the camera's own hardware knows. Both can be added here, and work together:
 
 - **Events**: leave motion, people and vehicles to Frigate, and choose only what it can't see, such as a doorbell's button, a digital input, a relay, tampering or storage failure, or you'll be told twice. Or choose *Ignore* if ONVIF is only for a dashboard
-- **Image**: Frigate's camera is used where it has the same name as the ONVIF one, so Supernotify's camera snooze covers both. The settings say which was found. Otherwise choose it as *Camera*
+- **Image**: Frigate's camera is used where it has the same name as the ONVIF one, so Supernotify's camera snooze covers both. It's shown already chosen as *Camera* in the settings. If it wasn't found, choose it there
 - **Offline**: when Frigate has no video from the camera either, only Frigate's notification is sent. When only ONVIF has stopped, so its events would be missed, that's notified by itself
 
 ## Events
@@ -53,7 +53,7 @@ An event is notified as it starts, not when it ends, nor when an event already u
 | Setting | Default | What it does |
 | ------- | ------- | ------------ |
 | Events | Those chosen | Which events are notified. A specific one, such as a person, is usually quieter than motion |
-| Camera | The same camera in Frigate, by its name, or else the ONVIF camera's own | The camera whose image is in each notification, with Supernotify |
+| Camera | The same camera in Frigate, by its name, or else the ONVIF camera's own, shown already chosen | The camera whose image is in each notification, with Supernotify. Left as the one found, it follows whatever is found later |
 | Quiet period | 60 seconds | How long before the same event is notified again. Every kind of motion counts as the same, since a camera often reports one movement several ways |
 | Priority | Medium | For every event chosen |
 | Supernotify scenarios | None | Applied to each notification. Shown with Supernotify |

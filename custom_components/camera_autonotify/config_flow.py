@@ -235,7 +235,7 @@ from .migrate import (
     new_plates,
     read_archive,
 )
-from .onvif import linked_camera
+from .onvif import auto_camera
 from .plates import KIND_DANGEROUS, KIND_KNOWN, is_pattern
 from .rules import compile_pattern
 from .supernotify_api import (
@@ -979,7 +979,8 @@ async def onvif_schema(hass: HomeAssistant, source_entry_id: str) -> vol.Schema:
     """An ONVIF camera's settings: the events notified, the camera whose image is, how soon the same again, its
     priority and Supernotify scenarios, whether it's notified as offline, and who is told"""
     fields_: dict[vol.Marker, Any] = {
-        vol.Required(CONF_ONVIF_EVENTS): onvif_events_selector(hass, source_entry_id),
+        # optional to the form, which would otherwise choose the first, but needed when saved
+        vol.Optional(CONF_ONVIF_EVENTS): onvif_events_selector(hass, source_entry_id),
         vol.Optional(CONF_CAMERA_ENTITY): EntitySelector(EntitySelectorConfig(domain="camera")),
         vol.Required(CONF_QUIET_PERIOD, default=ONVIF_DEFAULTS[CONF_QUIET_PERIOD]): _seconds(86400),
         vol.Required(CONF_PRIORITY, default=ONVIF_DEFAULTS[CONF_PRIORITY]): _priority(),
@@ -1081,7 +1082,8 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id=STEP_ONVIF_EVENTS,
             data_schema=vol.Schema({
-                vol.Required(CONF_ONVIF_EVENTS): onvif_events_selector(self.hass, self._found[CONF_SOURCE_ENTRY_ID])
+                # optional to the form, which would otherwise choose the first, such as motion, but needed here
+                vol.Optional(CONF_ONVIF_EVENTS): onvif_events_selector(self.hass, self._found[CONF_SOURCE_ENTRY_ID])
             }),
             errors=errors,
             description_placeholders={
@@ -1228,12 +1230,16 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
         return await self.async_step_settings()
 
     async def async_step_onvif(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """An ONVIF camera's settings"""
+        """An ONVIF camera's settings, with the camera found automatically shown as the camera when none is chosen,
+        and not kept as chosen when it's left as that, so it's still the one found if that changes"""
         source_entry_id = self.config_entry.data[CONF_SOURCE_ENTRY_ID]
+        found_camera = auto_camera(self.hass, self.config_entry)
         shown = dict(self.config_entry.options)
         errors: dict[str, str] = {}
         if user_input is not None:
             shown = flattened(user_input)
+            if shown.get(CONF_CAMERA_ENTITY) == found_camera:
+                shown.pop(CONF_CAMERA_ENTITY)
             if shown.get(CONF_ONVIF_EVENTS):
                 settings = {
                     key: value
@@ -1245,15 +1251,14 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
         # only those with an entity still, so the form can be saved as shown
         found = event_entities(self.hass, source_entry_id)
         shown[CONF_ONVIF_EVENTS] = [event for event in shown.get(CONF_ONVIF_EVENTS) or [] if event in found]
+        if found_camera and not shown.get(CONF_CAMERA_ENTITY):
+            shown[CONF_CAMERA_ENTITY] = found_camera
         schema = await onvif_schema(self.hass, source_entry_id)
-        await async_load_texts(self.hass)
-        camera = self.hass.states.get(linked_camera(self.hass, self.config_entry) or "")
-        linked = f"\n\n{text(self.hass, ANPR_LINKED, camera=camera.name)}" if camera is not None else ""
         return self.async_show_form(
             step_id=STEP_ONVIF,
             data_schema=self.add_suggested_values_to_schema(schema, sectioned(schema, shown)),
             errors=errors,
-            description_placeholders={"name": entry_name(self.config_entry), "linked": linked},
+            description_placeholders={"name": entry_name(self.config_entry)},
         )
 
     async def async_step_anpr_event(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

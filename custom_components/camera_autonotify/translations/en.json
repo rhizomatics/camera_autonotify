@@ -469,7 +469,7 @@
             },
             "onvif": {
                 "title": "Notifications for {name}",
-                "description": "What {name} itself reports by ONVIF.{linked}",
+                "description": "What {name} itself reports by ONVIF.",
                 "data": {
                     "onvif_events": "Events",
                     "camera_entity": "Camera",
@@ -480,7 +480,7 @@
                 },
                 "data_description": {
                     "onvif_events": "Only those chosen are notified. A specific one, such as a person, is usually quieter than motion. Only events the camera has reported to Home Assistant, and whose entities are enabled, are listed. Where the camera is in Frigate too, choose only what Frigate can't see, such as a doorbell's button, a digital input or tampering, so as not to be told twice.",
-                    "camera_entity": "The camera whose image is shown in each notification. Leave empty for the same camera in Frigate, found by its name, or else the ONVIF camera's own.",
+                    "camera_entity": "The camera whose image is shown in each notification. Already filled in with the one found automatically, the same camera in Frigate by its name, or else the ONVIF camera's own. Choose another to show its image instead.",
                     "quiet_period": "Don't notify the same event again within this long. Every kind of motion counts as the same.",
                     "priority": "For every event chosen.",
                     "scenarios": "Apply these Supernotify scenarios to the notification.",

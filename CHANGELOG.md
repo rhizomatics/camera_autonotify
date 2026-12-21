@@ -9,6 +9,7 @@ title: What's New
   - Each is offered as *Discovered*, like the other sources. Turn *Find automatically* off in *Advanced - ONVIF* in *Global Settings* to not be offered them
   - Notified by the events a camera reports itself, such as motion, a person, a line crossed or tampering, through Home Assistant's ONVIF integration, with the camera's image
   - Each has its own priority, quiet period, Supernotify scenarios and targets, and is notified when offline
+  - The camera whose image is shown is filled in with the one found automatically, the same camera in Frigate or else the ONVIF camera's own, and can be changed there
   - See [ONVIF Cameras](usage/onvif.md)
 - **Where a notification came from**
   - with Supernotify v2.22.0 or later, each notification says where it came from, as Supernotify's `source`

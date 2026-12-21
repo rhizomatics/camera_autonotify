@@ -469,7 +469,7 @@
             },
             "onvif": {
                 "title": "Benachrichtigungen für {name}",
-                "description": "Was {name} selbst über ONVIF meldet.{linked}",
+                "description": "Was {name} selbst über ONVIF meldet.",
                 "data": {
                     "onvif_events": "Ereignisse",
                     "camera_entity": "Kamera",
@@ -480,7 +480,7 @@
                 },
                 "data_description": {
                     "onvif_events": "Nur die gewählten werden gemeldet. Ein bestimmtes, etwa eine Person, meldet sich meist seltener als Bewegung. Aufgeführt sind nur Ereignisse, die die Kamera an Home Assistant gemeldet hat und deren Entitäten aktiviert sind. Ist die Kamera auch in Frigate, wählen Sie nur, was Frigate nicht sehen kann, etwa einen Klingelknopf, einen digitalen Eingang oder Manipulation, um nicht doppelt benachrichtigt zu werden.",
-                    "camera_entity": "Die Kamera, deren Bild in jeder Benachrichtigung gezeigt wird. Leer lassen für dieselbe Kamera in Frigate, nach ihrem Namen gefunden, sonst die eigene der ONVIF-Kamera.",
+                    "camera_entity": "Die Kamera, deren Bild in jeder Benachrichtigung gezeigt wird. Bereits mit der automatisch gefundenen ausgefüllt, derselben Kamera in Frigate nach ihrem Namen, sonst der eigenen der ONVIF-Kamera. Eine andere wählen, um stattdessen deren Bild zu zeigen.",
                     "quiet_period": "Dasselbe Ereignis innerhalb dieser Zeit nicht erneut melden. Jede Art von Bewegung gilt als dasselbe.",
                     "priority": "Für jedes gewählte Ereignis.",
                     "scenarios": "Diese Supernotify-Szenarien auf die Benachrichtigung anwenden.",
