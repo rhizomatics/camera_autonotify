@@ -94,6 +94,10 @@ from .const import (
     CONF_LATE_SCENARIOS,
     CONF_LINKED_CAMERA,
     CONF_LINKED_CAMERA_AUTO,
+    CONF_LLMVISION_MODEL,
+    CONF_LLMVISION_PROVIDER,
+    CONF_LLMVISION_SEND,
+    CONF_LLMVISION_USE,
     CONF_LOOKUP_CACHE_HOURS,
     CONF_MATCH,
     CONF_MIN_THREAT_LEVEL,
@@ -103,6 +107,7 @@ from .const import (
     CONF_OBJECT_NAMES,
     CONF_ONVIF_DISCOVER,
     CONF_ONVIF_EVENTS,
+    CONF_ONVIF_LLMVISION_EVENTS,
     CONF_PATTERN,
     CONF_PLATE_DESCRIPTION,
     CONF_PLATE_ICON,
@@ -172,6 +177,8 @@ from .const import (
     KINDS,
     LATE_PRIORITIES,
     LATE_UNCHANGED,
+    LLMVISION_SEND_AUTO,
+    LLMVISION_SENDS,
     MATCH_CONTAINS,
     MATCHES,
     MAX_SUMMARY_RETRIES,
@@ -225,6 +232,7 @@ from .frigate import (
     zone_labels,
 )
 from .health import HealthSettings
+from .llmvision import providers
 from .migrate import (
     ARCHIVE_ACCEPT,
     Added,
@@ -235,7 +243,7 @@ from .migrate import (
     new_plates,
     read_archive,
 )
-from .onvif import auto_camera
+from .onvif import NOT_PROCESSED, auto_camera, kind_of
 from .plates import KIND_DANGEROUS, KIND_KNOWN, is_pattern
 from .rules import compile_pattern
 from .supernotify_api import (
@@ -306,6 +314,8 @@ SECTION_FRIGATE = "advanced_frigate"
 SECTION_ANPR2MQTT = "advanced_anpr2mqtt"
 SECTION_IMAGE_PROCESSING = "advanced_image_processing"
 SECTION_ONVIF = "advanced_onvif"
+# LLM Vision, in the global settings and each camera's
+SECTION_LLMVISION = "llmvision"
 # the daily summary without Supernotify, with nothing to set, only saying it needs Supernotify
 SECTION_SUMMARY_UNAVAILABLE = "summary_unavailable"
 SECTIONS = (
@@ -322,6 +332,7 @@ SECTIONS = (
     SECTION_ANPR2MQTT,
     SECTION_IMAGE_PROCESSING,
     SECTION_ONVIF,
+    SECTION_LLMVISION,
 )
 # an anpr2mqtt entry's settings as they come, not stored
 ANPR_DEFAULTS: dict[str, Any] = {
@@ -341,6 +352,7 @@ DEFAULTS: dict[str, Any] = (
         CONF_POWER_GRACE: DEFAULT_POWER_GRACE,
         CONF_IMAGE: DEFAULT_IMAGE,
         CONF_GENAI_IMAGE: GENAI_IMAGE_GLOBAL,
+        CONF_LLMVISION_SEND: LLMVISION_SEND_AUTO,
         CONF_ACTIONS_GLOBAL: True,
         CONF_LATE_SAID_AFTER: DEFAULT_LATE_SAID_AFTER,
         CONF_LATE_AFTER: DEFAULT_LATE_AFTER,
@@ -412,6 +424,7 @@ def discovery_schema(
     actions: list[str] | None = None,
     scenarios: list[str] | None = None,
     plate_image: bool = False,
+    llmvision: list[SelectOptionDict] | None = None,
 ) -> vol.Schema:
     """Global Settings: the buttons of every notification, then a section each, out of the way until wanted, for the
     health check of each Frigate server, what Frigate's GenAI adds, the vehicles, and for each source, Frigate,
@@ -467,7 +480,24 @@ def discovery_schema(
     fields_[vol.Required(SECTION_ONVIF)] = section(
         vol.Schema({vol.Required(CONF_ONVIF_DISCOVER, default=True): BooleanSelector()}), {"collapsed": True}
     )
+    if llmvision:
+        # only once LLM Vision has a provider
+        fields_[vol.Required(SECTION_LLMVISION)] = section(
+            vol.Schema({
+                vol.Required(CONF_LLMVISION_USE, default=True): BooleanSelector(),
+                vol.Optional(CONF_LLMVISION_PROVIDER): SelectSelector(
+                    SelectSelectorConfig(options=llmvision, mode=SelectSelectorMode.DROPDOWN)
+                ),
+                vol.Optional(CONF_LLMVISION_MODEL): TextSelector(),
+            }),
+            {"collapsed": True},
+        )
     return vol.Schema(fields_)
+
+
+def llmvision_providers(hass: HomeAssistant) -> list[SelectOptionDict]:
+    """LLM Vision's providers, by name, none where it isn't installed"""
+    return [SelectOptionDict(value=entry.entry_id, label=entry.title) for entry in providers(hass)]
 
 
 # the name of each setting an import can bring
@@ -828,6 +858,19 @@ async def settings_schema(
     fields_[vol.Required(SECTION_TIMING)] = section(vol.Schema(timing), {"collapsed": True})
     if genai:
         fields_[vol.Required(SECTION_GENAI)] = section(vol.Schema(genai), {"collapsed": True})
+    if providers(hass):
+        fields_[vol.Required(SECTION_LLMVISION)] = section(
+            vol.Schema({
+                vol.Required(CONF_LLMVISION_SEND, default=DEFAULTS[CONF_LLMVISION_SEND]): SelectSelector(
+                    SelectSelectorConfig(
+                        options=list(LLMVISION_SENDS),
+                        mode=SelectSelectorMode.DROPDOWN,
+                        translation_key=CONF_LLMVISION_SEND,
+                    )
+                )
+            }),
+            {"collapsed": True},
+        )
     fields_[vol.Required(SECTION_NOTIFY)] = section(vol.Schema(notify), {"collapsed": True})
     advanced: dict[vol.Marker, Any] = {
         vol.Required(CONF_NOTIFY_FROM, default=DEFAULTS[CONF_NOTIFY_FROM]): SelectSelector(
@@ -965,14 +1008,34 @@ async def image_processing_schema(hass: HomeAssistant) -> vol.Schema:
     })
 
 
-def onvif_events_selector(hass: HomeAssistant, source_entry_id: str) -> Selector[Any]:
-    """The events an ONVIF camera has an entity for, by name"""
+def onvif_events_selector(hass: HomeAssistant, source_entry_id: str, processed: bool = False) -> Selector[Any]:
+    """The events an ONVIF camera has an entity for, by name, or those that can be sent to LLM Vision, leaving out
+    those a model can add nothing to, such as a digital input"""
     options = [
         SelectOptionDict(value=unique_id, label=entity.name or entity.original_name or entity.entity_id)
         for unique_id, entity in event_entities(hass, source_entry_id).items()
+        if not processed or kind_of(unique_id) not in NOT_PROCESSED
     ]
     options.sort(key=lambda option: option["label"])
     return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST))
+
+
+def onvif_llmvision_fields(hass: HomeAssistant, source_entry_id: str) -> dict[vol.Marker, Any]:
+    """The events sent to LLM Vision rather than notified, only once it has a provider"""
+    if not providers(hass):
+        return {}
+    return {vol.Optional(CONF_ONVIF_LLMVISION_EVENTS): onvif_events_selector(hass, source_entry_id, processed=True)}
+
+
+def onvif_events_error(chosen: Mapping[str, Any]) -> dict[str, str]:
+    """What's wrong with the events chosen: none at all, or one both notified and sent to LLM Vision"""
+    notified = set(chosen.get(CONF_ONVIF_EVENTS) or [])
+    sent = set(chosen.get(CONF_ONVIF_LLMVISION_EVENTS) or [])
+    if not notified and not sent:
+        return {CONF_ONVIF_EVENTS: "no_events_chosen"}
+    if notified & sent:
+        return {CONF_ONVIF_LLMVISION_EVENTS: "event_notified_and_sent"}
+    return {}
 
 
 async def onvif_schema(hass: HomeAssistant, source_entry_id: str) -> vol.Schema:
@@ -981,6 +1044,7 @@ async def onvif_schema(hass: HomeAssistant, source_entry_id: str) -> vol.Schema:
     fields_: dict[vol.Marker, Any] = {
         # optional to the form, which would otherwise choose the first, but needed when saved
         vol.Optional(CONF_ONVIF_EVENTS): onvif_events_selector(hass, source_entry_id),
+        **onvif_llmvision_fields(hass, source_entry_id),
         vol.Optional(CONF_CAMERA_ENTITY): EntitySelector(EntitySelectorConfig(domain="camera")),
         vol.Required(CONF_QUIET_PERIOD, default=ONVIF_DEFAULTS[CONF_QUIET_PERIOD]): _seconds(86400),
         vol.Required(CONF_PRIORITY, default=ONVIF_DEFAULTS[CONF_PRIORITY]): _priority(),
@@ -1075,15 +1139,15 @@ class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_onvif_events(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Which of the ONVIF camera's events to notify, none chosen to begin with"""
         errors: dict[str, str] = {}
-        if user_input is not None:
-            if events := user_input.get(CONF_ONVIF_EVENTS):
-                return self._create_found(options={CONF_ONVIF_EVENTS: events})
-            errors[CONF_ONVIF_EVENTS] = "no_events_chosen"
+        if user_input is not None and not (errors := onvif_events_error(user_input)):
+            return self._create_found(options={key: value for key, value in user_input.items() if value})
+        source_entry_id = self._found[CONF_SOURCE_ENTRY_ID]
         return self.async_show_form(
             step_id=STEP_ONVIF_EVENTS,
             data_schema=vol.Schema({
                 # optional to the form, which would otherwise choose the first, such as motion, but needed here
-                vol.Optional(CONF_ONVIF_EVENTS): onvif_events_selector(self.hass, self._found[CONF_SOURCE_ENTRY_ID])
+                vol.Optional(CONF_ONVIF_EVENTS): onvif_events_selector(self.hass, source_entry_id),
+                **onvif_llmvision_fields(self.hass, source_entry_id),
             }),
             errors=errors,
             description_placeholders={
@@ -1240,17 +1304,17 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
             shown = flattened(user_input)
             if shown.get(CONF_CAMERA_ENTITY) == found_camera:
                 shown.pop(CONF_CAMERA_ENTITY)
-            if shown.get(CONF_ONVIF_EVENTS):
+            if not (errors := onvif_events_error(shown)):
                 settings = {
                     key: value
                     for key, value in shown.items()
                     if (value or value is False or value == 0) and value != ONVIF_DEFAULTS.get(key)
                 }
                 return self.async_create_entry(data=settings)
-            errors[CONF_ONVIF_EVENTS] = "no_events_chosen"
         # only those with an entity still, so the form can be saved as shown
         found = event_entities(self.hass, source_entry_id)
-        shown[CONF_ONVIF_EVENTS] = [event for event in shown.get(CONF_ONVIF_EVENTS) or [] if event in found]
+        for key in (CONF_ONVIF_EVENTS, CONF_ONVIF_LLMVISION_EVENTS):
+            shown[key] = [event for event in shown.get(key) or [] if event in found]
         if found_camera and not shown.get(CONF_CAMERA_ENTITY):
             shown[CONF_CAMERA_ENTITY] = found_camera
         schema = await onvif_schema(self.hass, source_entry_id)
@@ -1411,6 +1475,7 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
             actions=actions,
             scenarios=await scenario_names(self.hass) if supernotify_available(self.hass) else None,
             plate_image=media_list(self.hass),
+            llmvision=llmvision_providers(self.hass),
         )
         # only those still offered, so the form can be saved as shown
         shown[CONF_ACTIONS] = [kind for kind in shown.get(CONF_ACTIONS, DEFAULT_ACTIONS) if kind in actions]

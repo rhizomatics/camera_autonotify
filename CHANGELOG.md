@@ -10,6 +10,12 @@ title: What's New
   - Notified by the events a camera reports itself, such as motion, a person, a line crossed or tampering, through Home Assistant's ONVIF integration, with the camera's image
   - Each has its own priority, quiet period, Supernotify scenarios and targets, and is notified when offline
   - The camera whose image is shown is filled in with the one found automatically, the same camera in Frigate or else the ONVIF camera's own, and can be changed there
+- **LLM Vision** (experimental)
+  - With [LLM Vision](https://github.com/valentinfrlch/ha-llmvision) installed and an AI provider added, no blueprint needed
+  - Frigate reviews sent to it once they end, alerts by default where Frigate's own GenAI makes no summaries, and each notification updated with what it says, as for a Frigate GenAI summary
+  - ONVIF events can be sent to it instead of being notified, and are notified only when it says something happened
+  - Switched on or off for every camera in *LLM Vision* in *Global Settings*, with its provider and model
+  - See [LLM Vision](usage/llm_vision.md) and [RFC 0016](developer/rfcs/rfc0016_llm_vision.md)
   - See [ONVIF Cameras](usage/onvif.md)
 - **Where a notification came from**
   - with Supernotify v2.22.0 or later, each notification says where it came from, as Supernotify's `source`

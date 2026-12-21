@@ -3,6 +3,7 @@
     "name": "Camera Auto Notify",
     "after_dependencies": [
         "frigate",
+        "llmvision",
         "mqtt",
         "onvif",
         "supernotify"
