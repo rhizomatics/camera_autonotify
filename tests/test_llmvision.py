@@ -9,7 +9,7 @@ import time
 from typing import Any
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, ConfigFlowResult
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 
@@ -32,6 +32,13 @@ SAID = {
     "description": "A courier leaves a parcel.",
     "threat_level": 1,
 }
+
+
+def schema_of(form: ConfigFlowResult) -> dict[Any, Any]:
+    """A form's fields, its sections among them"""
+    schema = form.get("data_schema")
+    assert schema is not None
+    return dict(schema.schema)
 
 
 def add_llmvision(hass: HomeAssistant, said: dict[str, Any] | None = None) -> dict[str, list[ServiceCall]]:
@@ -251,17 +258,20 @@ async def test_onvif_settings(hass: HomeAssistant):
     entry = await add_camera(hass, [PERSON_UID])
     form = await hass.config_entries.options.async_init(entry.entry_id)
     assert events_optional(dict(form))
-    sent = fields_of(dict(form))["onvif_llmvision_events"].config["options"]
+    # in a section of its own, collapsed until wanted
+    assert schema_of(form)["llmvision"].options == {"collapsed": True}
+    sent = fields_of(dict(form))["llmvision.onvif_llmvision_events"].config["options"]
     # all but the relay, which is disabled anyway, and the digital input kinds
     assert MOTION_UID in [option["value"] for option in sent]
     given: dict[str, Any] = {"notify": {}}
     form = await hass.config_entries.options.async_configure(
-        form["flow_id"], given | {"onvif_events": [PERSON_UID], "onvif_llmvision_events": [PERSON_UID]}
+        form["flow_id"], given | {"onvif_events": [PERSON_UID], "llmvision": {"onvif_llmvision_events": [PERSON_UID]}}
     )
-    assert form["errors"] == {"onvif_llmvision_events": "event_notified_and_sent"}
+    # at the top of the form, as the section may be collapsed
+    assert form["errors"] == {"base": "event_notified_and_sent"}
     # only sent to LLM Vision, none notified by themselves
     result = await hass.config_entries.options.async_configure(
-        form["flow_id"], given | {"onvif_llmvision_events": [LINE_UID]}
+        form["flow_id"], given | {"llmvision": {"onvif_llmvision_events": [LINE_UID]}}
     )
     assert result["data"] == {"onvif_llmvision_events": [LINE_UID]}
 

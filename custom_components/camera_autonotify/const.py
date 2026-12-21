@@ -78,6 +78,9 @@ DEFAULT_LLMVISION_FRAMES: Final[int] = 3
 DEFAULT_LLMVISION_WIDTH: Final[int] = 1280
 CONF_LLMVISION_SEND: Final[str] = "llmvision_send"
 CONF_ONVIF_LLMVISION_EVENTS: Final[str] = "onvif_llmvision_events"
+# an anpr2mqtt camera's plate and other events whose notifications LLM Vision describes, by the unique ids of their
+# entries, the same in each entry of the camera
+CONF_LLMVISION_EVENTS: Final[str] = "llmvision_events"
 # where the camera has no Frigate GenAI summaries, its alerts, and otherwise nothing
 LLMVISION_SEND_AUTO: Final[str] = "auto"
 LLMVISION_SEND_ALERTS: Final[str] = "alerts"

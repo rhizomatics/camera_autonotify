@@ -13,7 +13,8 @@ title: What's New
 - **LLM Vision** (early access, feedback wanted)
   - With [LLM Vision](https://github.com/valentinfrlch/ha-llmvision) installed and an AI provider added, no blueprint needed
   - Frigate reviews sent to it once they end, alerts by default where Frigate's own GenAI makes no summaries, and each notification updated with what it says, as for a Frigate GenAI summary
-  - ONVIF events can be sent to it instead of being notified, and are notified only when it says something happened
+  - ONVIF events can be sent to it instead of being notified, and are notified only when it says something happened. They're chosen in an *LLM Vision* section of the ONVIF camera's settings, collapsed until opened
+  - anpr2mqtt's plates and other events, such as a face, can have their notifications described by it, with the scene around the plate or face, chosen for each camera in an *LLM Vision* section of its entries
   - Switched on or off for every camera in *LLM Vision* in *Global Settings*, with its provider and model
   - Tried once more after 45 seconds when the AI provider is busy or rate limited, such as Gemini's 503 *high demand* and 429 *resource exhausted*
   - *Frames* and *Image width* in its section of *Global Settings*, for how much of a review's clips it sees
@@ -28,6 +29,7 @@ title: What's New
   - Available via `enquire_archive` and Assist, so a notification can be traced back to Frigate, or use [Supernotify Cards](https://github.com/lollox80/supernotify-cards) for a dashboard view
   - See [How it Works](usage/how_it_works.md)
 ## 🐞 Fixes
+- Frigate cameras and zones, and image processing entities, added before 1.0.0 are now titled as *Driveway (Frigate)*, as later ones are, so a camera's Frigate, ONVIF and anpr2mqtt entries can be told apart. Notifications still say just *Driveway*. A title changed by hand since isn't changed again
 - A GenAI description or summary whose priority a rule chose, such as *HIGH RISK* at `high`, now sounds at that priority with *Sound only the first* on.
   - It was sent silently at `low` whenever the rule's priority was no higher than the review's own, as for *HIGH RISK* at `high` on an alert, which is `high` already
 - Speed is said only for a vehicle, a car, motorcycle, bus, truck or van, not for a person or animal walking through a speed zone ([#69](https://github.com/rhizomatics/camera_autonotify/issues/69))

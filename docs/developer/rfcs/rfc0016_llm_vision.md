@@ -1,7 +1,7 @@
 # RFC 0016 - LLM Vision
 
 **Status**: Early access, a basic set of working features, feedback wanted
-2026-12-21, in 1.4.0-beta3, with retries in beta4, and *Frames* and *Image width* after
+2026-12-21, in 1.4.0-beta3, with retries in beta4, and *Frames*, *Image width* and anpr2mqtt after
 
 ## Summary
 
@@ -124,10 +124,24 @@ mostly for a camera only in ONVIF, or for an event of a kind Frigate doesn't tra
 The quiet period applies before the call, so a camera reporting motion every few seconds is sent at most once a
 period. It's 60 seconds by default, and every kind of motion counts as one.
 
-### Image processing and anpr2mqtt
+### anpr2mqtt
 
-These already have an image and a structured answer, a plate or a face, so nothing is sent to LLM Vision from them
-here.
+anpr2mqtt already has an image and a structured answer, a plate or a face, but not what's going on around it: a
+delivery van, someone walking up to the door, or a face covered. So its events can be sent too, for a description
+of the scene, not to read the plate or the face again.
+
+Each anpr2mqtt entry is one event of one camera, a plate or a face, so the choice is the camera's: an *LLM Vision*
+section, collapsed, in each of the camera's entries, listing its events added here, and saved in one, the same in
+the others. As each chosen event is notified, its images go to `image_analyzer`, its own first, such as the face,
+then the rest, such as the whole scene, or for a plate, anpr2mqtt's plate image. The notification is updated on its
+own tag with what LLM Vision says happened, its priority raised by the threat level, never lowered, and left as it
+was when `activity` is false: anpr2mqtt has already said something happened. For a plate, the description goes
+before the plate's history, and only through Supernotify, as phones without it are sent no tag to update by.
+
+### Image processing
+
+Image processing entities already have an image and a structured answer, a plate or a face, so nothing is sent to
+LLM Vision from them here.
 
 ### What's asked
 
@@ -197,7 +211,8 @@ a repair issue saying it'll be notified twice, with a link to the automation.
 |-------|---------|
 | *Use LLM Vision*, *Provider*, *Model*, *Frames* and *Image width* in *Global Settings* | *Keep in LLM Vision's timeline* and *Use LLM Vision's memory* as settings. The timeline is always on, memory off |
 | *Send to LLM Vision* for Frigate cameras and zones, *Automatic* by Frigate's GenAI | The custom prompt |
-| ONVIF's second list, notified on `activity` | *LLM Vision's key frame* as an image |
+| ONVIF's second list, notified on `activity`, in its own collapsed section | *LLM Vision's key frame* as an image |
+| anpr2mqtt's plates and other events, chosen for the camera, updating their notifications | Image processing entities |
 | The JSON schema, the answer as a summary on the same tag | The `genai` fact for Supernotify, and keeping the higher threat level when both answer |
 | One retry when the provider is busy or rate limited | The repair issue for a failing provider, and for LLM Vision's blueprint on the same camera |
 
@@ -252,6 +267,7 @@ RFC keeps each entry's settings its own.
 - **A *Compare* mode**, running both on every review: the [Source Report](rfc0017_source_report.md) compares what
   each did, without paying twice
 - **Asking LLM Vision about past events**, its timeline and memory: its own
-- **Faces and plates by LLM Vision**: anpr2mqtt and Frigate already give them, structured
+- **Faces and plates read by LLM Vision**: anpr2mqtt and Frigate already give them, structured. LLM Vision only
+  describes the scene around them
 - **Frigate's own GenAI providers**, set up from here: Frigate's config is Frigate's
 - **One visit described as a whole**: [RFC 0008](rfc0008_visits.md)'s

@@ -174,6 +174,17 @@ def answer(response: Mapping[str, Any] | None) -> Answer | None:
     )
 
 
+# a notification's priority by the threat LLM Vision sees, never lowered by it
+THREAT_PRIORITIES = ("medium", "high", "critical")
+PRIORITY_RANKS = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+
+
+def raised(priority: str, summary: Summary) -> str:
+    """The priority as chosen, or higher where LLM Vision sees more of a threat"""
+    by_threat = THREAT_PRIORITIES[summary.threat_level]
+    return by_threat if PRIORITY_RANKS.get(by_threat, 1) > PRIORITY_RANKS.get(priority, 1) else priority
+
+
 def busy(error: Exception) -> bool:
     """Whether a provider failed for being busy or rate limited, which may be over soon, rather than for good"""
     said = str(error).lower()
@@ -239,6 +250,13 @@ async def async_describe_camera(
     hass: HomeAssistant, chosen: Processor, camera: str, entity_id: str, seen: str
 ) -> Answer | None:
     """What a camera shows now, by its snapshot"""
+    return await async_describe_images(hass, chosen, camera, [entity_id], seen)
+
+
+async def async_describe_images(
+    hass: HomeAssistant, chosen: Processor, camera: str, entity_ids: list[str], seen: str
+) -> Answer | None:
+    """What camera or image entities show, such as anpr2mqtt's images of a face and the whole scene"""
     return await async_process(
-        hass, chosen, IMAGE_ANALYZER, prompt(camera, seen, hass.config.language), image_entity=[entity_id]
+        hass, chosen, IMAGE_ANALYZER, prompt(camera, seen, hass.config.language), image_entity=entity_ids
     )
