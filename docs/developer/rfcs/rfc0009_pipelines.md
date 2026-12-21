@@ -1,6 +1,8 @@
 # RFC0009 - Pipelines
 
-**Status**: Idea
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Idea |  |  |
 
 ## Summary
 

@@ -1,7 +1,8 @@
 # RFC 0011 - Object Tracker
 
-**Status**: Implemented, plates only
-2026-11-22
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-22 | Implemented |  | Plates only |
 
 ## Summary
 

@@ -1,6 +1,8 @@
 # RFC0010 - Unifi Protect
 
-**Status**: Idea
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Idea |  |  |
 
 [Unifi Protect](https://www.home-assistant.io/integrations/unifiprotect/) is used by 4.5% of Home Assistant installs, which makes it relatively popular.
 
