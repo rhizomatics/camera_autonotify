@@ -276,7 +276,7 @@ async def test_import_as_anpr2mqtt_is_set_up(hass: HomeAssistant, tmp_path: Path
     assert found["step_id"] == "import_anpr2mqtt"
     done = await hass.config_entries.flow.async_configure(shown["flow_id"], {})
     assert done["type"] is FlowResultType.CREATE_ENTRY
-    assert done["title"] == "Driveway ANPR"
+    assert done["title"] == "Driveway ANPR - anpr2mqtt"
     assert "- New categories: 4" in (done["description_placeholders"] or {})["imported"]
     assert len(entry.subentries) == 4
     assert entry.data["dvla_api_key"] == "placeholder"

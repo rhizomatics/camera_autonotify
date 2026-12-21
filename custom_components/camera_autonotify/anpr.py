@@ -61,7 +61,7 @@ from .const import (
     VEHICLE_PRIORITY_DEFAULTS,
     VEHICLE_PRIORITY_SOURCE,
 )
-from .entries import global_settings, sent_to_llmvision
+from .entries import entry_name, global_settings, sent_to_llmvision
 from .frigate import base_url, hls_url, notifications_url, snapshot_url
 from .health import HealthSettings
 from .llmvision import async_describe_images, processor, raised
@@ -333,7 +333,7 @@ class AnprNotifier:
         state = self.hass.states.get(camera) if camera else None
         if state is not None:
             return state.name
-        return sighting.camera.replace("_", " ").title() or self.entry.title
+        return sighting.camera.replace("_", " ").title() or entry_name(self.entry)
 
     def priority(self, sighting: Sighting) -> str | None:
         """By the kind of vehicle, or nothing for no delivery"""
@@ -620,7 +620,7 @@ class AnprWatcher:
             self._notify_health(ANPR_DOWN_TITLE, ANPR_DOWN, "high")
 
     def _notify_health(self, title: str, message: str, priority: str) -> None:
-        names = {"camera": self.entry.title}
+        names = {"camera": entry_name(self.entry)}
         self.entry.async_create_background_task(
             self.hass,
             async_notify_message(

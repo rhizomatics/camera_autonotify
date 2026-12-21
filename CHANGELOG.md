@@ -30,7 +30,7 @@ title: What's New
   - Available via `enquire_archive` and Assist, so a notification can be traced back to Frigate, or use [Supernotify Cards](https://github.com/lollox80/supernotify-cards) for a dashboard view
   - See [How it Works](usage/how_it_works.md)
 ## 📝 Other changes
-- Titles say where an entry is from after a dash, *Driveway - Frigate*, *Driveway - ONVIF* or *Driveway - Image processing*, as Appliance AutoNotify titles its appliances, rather than in brackets. Titles with it in brackets, as *Driveway (Frigate)*, are changed to match
+- Titles say where an entry is from after a dash, *Driveway - Frigate*, *Driveway - ONVIF*, *Driveway - Image processing* or *plate driveway - anpr2mqtt*, as Appliance AutoNotify titles its appliances, rather than in brackets. Titles with it in brackets, as *Driveway (Frigate)*, are changed to match, and anpr2mqtt's, which had their device to say so, have it added unless they say anpr2mqtt already
 - No device of Camera Auto Notify's beside each camera's own, as there was from Home Assistant 2026.8: the *Last notification snapshot* camera is on the camera's own device, keeping its entity id, as Home Assistant's own helpers put theirs. The device made by earlier betas is removed
 ## 🐞 Fixes
 - Frigate cameras and zones, and image processing entities, added before 1.0.0 are now titled as *Driveway - Frigate*, as later ones are, so a camera's Frigate, ONVIF and anpr2mqtt entries can be told apart. Notifications still say just *Driveway*. A title changed by hand since isn't changed again
