@@ -68,4 +68,6 @@ event can be in one list or the other, not both. The quiet period applies before
 
 - Only the first Frigate server's clips can be fetched by LLM Vision
 - Nothing yet compares LLM Vision with Frigate's GenAI: that's the [Source Report](../developer/rfcs/rfc0017_source_report.md)'s
-- A failed call is logged as a warning, and leaves the notification as it was
+- A failed call is logged as a warning, and leaves the notification as it was. Where the provider was busy or rate
+  limited, as Gemini often is on its free tier, it's tried once more after 45 seconds first. LLM Vision's own
+  *Fallback provider*, in its *Settings* entry, can also send a failed call to a second provider

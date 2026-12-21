@@ -166,7 +166,11 @@ Ollama and AWS Bedrock.
 
 ### Failures and costs
 
-- A failed call is logged and kept for the report. Nothing is retried.
+- A failed call is logged and kept for the report. One that failed for the provider being busy or rate limited, a
+  503 or 429, is tried once more after 45 seconds. LLM Vision passes on only the provider's message, not its status,
+  so that's told by the wording, such as Gemini's *high demand* and *resource has been exhausted*. On the live
+  install on 2026-12-21, the postman's review was lost to a 503 that both Frigate's GenAI and LLM Vision hit within
+  10 seconds of each other, when Gemini's errors that day came in short spikes.
 - A provider failing more than half its calls in an hour raises a repair issue, cleared once it recovers.
 - Frigate and LLM Vision on the same provider account share its quota, which the docs should say. The live
   install's Gemini 503s in [RFC 0013](rfc0013_genai_lateness.md) would hit both.

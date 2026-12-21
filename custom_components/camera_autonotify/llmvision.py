@@ -5,11 +5,13 @@ ONVIF event sent to it, sent only on it. RFC 0016
 Only its actions are used, through Home Assistant, so nothing of LLM Vision is imported, and it's set up as its
 integration's provider entries say. Each call is with a JSON schema, which every provider of LLM Vision's supports, so
 the threat level is never read from the wording. A call that fails, or an answer that isn't as asked, is no summary,
-and leaves the notification as it was.
+and leaves the notification as it was, but for a provider that's busy or rate limited, an HTTP 503 or 429, which is
+tried once more after a while, since that's usually over soon.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from dataclasses import dataclass
@@ -44,6 +46,23 @@ MAX_FRAMES = 3
 # fewer tokens than LLM Vision's own default of 3840
 TARGET_WIDTH = 1280
 MAX_TOKENS = 1000
+# seconds before trying once more, where the provider was busy or rate limited
+RETRY_DELAY = 45
+# how a provider says it's busy, 503, or rate limited, 429, as LLM Vision passes on the provider's message only, not
+# its status: Gemini's, OpenAI's, Anthropic's, Ollama's and Groq's, and the status itself where it's in the message
+BUSY = (
+    "503",
+    "429",
+    "high demand",
+    "unavailable",
+    "overloaded",
+    "resource has been exhausted",
+    "resource_exhausted",
+    "rate limit",
+    "rate_limit",
+    "too many requests",
+    "try again later",
+)
 SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -146,6 +165,12 @@ def answer(response: Mapping[str, Any] | None) -> Answer | None:
     )
 
 
+def busy(error: Exception) -> bool:
+    """Whether a provider failed for being busy or rate limited, which may be over soon, rather than for good"""
+    said = str(error).lower()
+    return any(word in said for word in BUSY)
+
+
 async def async_process(
     hass: HomeAssistant, chosen: Processor, action: str, message: str, **given: Any
 ) -> Answer | None:
@@ -165,11 +190,22 @@ async def async_process(
     }
     if chosen.model:
         data["model"] = chosen.model
-    try:
-        response = await hass.services.async_call(LLMVISION_DOMAIN, action, data, blocking=True, return_response=True)
-    except (HomeAssistantError, ValueError, KeyError, TypeError) as error:
-        _LOGGER.warning("CAMERA_AUTONOTIFY LLM Vision %s failed: %s", action, error)
-        return None
+    response = None
+    for attempt in (1, 2):
+        try:
+            response = await hass.services.async_call(
+                LLMVISION_DOMAIN, action, data, blocking=True, return_response=True
+            )
+            break
+        except (HomeAssistantError, ValueError, KeyError, TypeError) as error:
+            if attempt == 1 and busy(error):
+                _LOGGER.info(
+                    "CAMERA_AUTONOTIFY LLM Vision %s busy, trying again in %ss: %s", action, RETRY_DELAY, error
+                )
+                await asyncio.sleep(RETRY_DELAY)
+                continue
+            _LOGGER.warning("CAMERA_AUTONOTIFY LLM Vision %s failed: %s", action, error)
+            return None
     found = answer(response if isinstance(response, dict) else None)
     if found is None:
         _LOGGER.warning("CAMERA_AUTONOTIFY LLM Vision %s gave no answer as asked: %s", action, response)
