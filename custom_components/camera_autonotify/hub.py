@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import mqtt
@@ -15,11 +15,23 @@ from homeassistant.const import CONF_TYPE
 from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
 
-from .const import CONF_SOURCE_ENTRY_ID, CONF_SOURCE_NAME, DOMAIN, TYPE_ZONE
+from .const import (
+    CONF_LLMVISION_SEND,
+    CONF_SOURCE_ENTRY_ID,
+    CONF_SOURCE_NAME,
+    DOMAIN,
+    LLMVISION_DOMAIN,
+    LLMVISION_SEND_ALERTS,
+    LLMVISION_SEND_ALL,
+    LLMVISION_SEND_AUTO,
+    TYPE_ZONE,
+)
+from .entries import entry_name
 from .facts import FactStore
-from .frigate import fact_stores, frigate_config, genai_reviews_seen, review_severity
+from .frigate import fact_stores, frigate_config, genai_features, genai_reviews_seen, review_severity
+from .llmvision import async_describe_review, processor
 from .notifier import Notifier
-from .tracker import TYPE_GENAI, Decision, ReviewTracker, Settings, Wait
+from .tracker import SEVERITY_ALERT, SEVERITY_DETECTION, TYPE_GENAI, Decision, Review, ReviewTracker, Settings, Wait
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -48,6 +60,7 @@ class ReviewWatcher:
         settings = Settings.from_options(entry.options)
         name = entry.data[CONF_SOURCE_NAME]
         source_entry_id = entry.data.get(CONF_SOURCE_ENTRY_ID)
+        settings = replace(settings, processed=processed_severities(hass, entry))
 
         def severity(camera: str, label: str, zones: tuple[str, ...]) -> str | None:
             # by Frigate's config as it now is
@@ -104,6 +117,10 @@ class ReviewWatcher:
         return self.tracker.tracked
 
     def _act(self, outcome: Decision | Wait | None) -> None:
+        for review in self.tracker.take_to_process():
+            self.entry.async_create_background_task(
+                self.hass, self._async_process(review), f"{DOMAIN} llmvision {review.id}"
+            )
         if isinstance(outcome, Wait):
             self._wait(outcome)
         elif isinstance(outcome, Decision):
@@ -115,6 +132,16 @@ class ReviewWatcher:
         # done with, once the tracker is, or an object's description notified by itself, once its time is up
         for key in set(self._contexts) - set(self.tracker.tracked) - set(self.tracker.described):
             del self._contexts[key]
+
+    async def _async_process(self, review: Review) -> None:
+        """A review sent to LLM Vision, if it's still switched on, and its answer notified as a summary"""
+        if (chosen := processor(self.hass)) is None:
+            return
+        found = await async_describe_review(
+            self.hass, chosen, entry_name(self.entry), review.detections, f"It saw: {review.label}."
+        )
+        if found is not None:
+            self._act(self.tracker.on_processed(review.id, found.summary))
 
     def _wait(self, wait: Wait) -> None:
         if cancel := self._timers.pop(wait.review_id, None):
@@ -133,6 +160,25 @@ class ReviewWatcher:
             first = self._contexts[review_id] = Context()
             return first
         return Context(parent_id=first.id)
+
+
+def processed_severities(hass: HomeAssistant, entry: ConfigEntry) -> frozenset[str]:
+    """The severities of a camera's or zone's reviews sent to LLM Vision, where it's installed: those chosen, or
+    where none are, its alerts, unless Frigate's GenAI already summarises them"""
+    if not hass.config_entries.async_entries(LLMVISION_DOMAIN):
+        return frozenset()
+    send = entry.options.get(CONF_LLMVISION_SEND, LLMVISION_SEND_AUTO)
+    if send == LLMVISION_SEND_AUTO:
+        name = entry.data[CONF_SOURCE_NAME]
+        config = frigate_config(hass, entry.data.get(CONF_SOURCE_ENTRY_ID, ""))
+        is_zone = entry.data.get(CONF_TYPE) == TYPE_ZONE
+        summaries, _ = genai_features(config, zone=name) if is_zone else genai_features(config, camera=name)
+        send = LLMVISION_SEND_ALERTS if config is not None and not summaries else None
+    if send == LLMVISION_SEND_ALERTS:
+        return frozenset({SEVERITY_ALERT})
+    if send == LLMVISION_SEND_ALL:
+        return frozenset({SEVERITY_ALERT, SEVERITY_DETECTION})
+    return frozenset()
 
 
 @dataclass

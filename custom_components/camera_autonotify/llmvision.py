@@ -1,0 +1,199 @@
+"""LLM Vision, a processor: what a source saw is sent to it, and what it says comes back as a summary, as Frigate's
+GenAI gives one, with whether anything happened at all, so the source's notification can be updated by it, or for an
+ONVIF event sent to it, sent only on it. RFC 0016
+
+Only its actions are used, through Home Assistant, so nothing of LLM Vision is imported, and it's set up as its
+integration's provider entries say. Each call is with a JSON schema, which every provider of LLM Vision's supports, so
+the threat level is never read from the wording. A call that fails, or an answer that isn't as asked, is no summary,
+and leaves the notification as it was.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.exceptions import HomeAssistantError
+
+from .const import (
+    CONF_LLMVISION_MODEL,
+    CONF_LLMVISION_PROVIDER,
+    CONF_LLMVISION_USE,
+    GENAI_LLMVISION,
+    LLMVISION_DOMAIN,
+)
+from .entries import global_settings
+from .tracker import Summary
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
+
+_LOGGER = logging.getLogger(__name__)
+
+# LLM Vision's own entry for its timeline and memory, which is no provider
+SETTINGS_PROVIDER = "Settings"
+VIDEO_ANALYZER = "video_analyzer"
+IMAGE_ANALYZER = "image_analyzer"
+MAX_FRAMES = 3
+# fewer tokens than LLM Vision's own default of 3840
+TARGET_WIDTH = 1280
+MAX_TOKENS = 1000
+SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "activity": {"type": "boolean", "description": "Whether anything happened worth telling someone about"},
+        "title": {"type": "string", "description": "A few words, such as 'Courier at the door'"},
+        "description": {"type": "string", "description": "One or two sentences of what happened"},
+        "threat_level": {
+            "type": "integer",
+            "enum": [0, 1, 2],
+            "description": "0 normal, 1 suspicious, 2 critical",
+        },
+    },
+    "required": ["activity", "title", "description", "threat_level"],
+    "additionalProperties": False,
+}
+PROMPT = (
+    "You are watching a home security camera called {camera}. {seen} Describe what happens, focusing on people, "
+    "vehicles and animals and what they do, not on the scenery, and never mention images or frames: write as if "
+    "watching it happen. Say whether anything happened worth telling the household about, as activity. Rate the "
+    "threat: 0 for normal activity such as residents, visitors, deliveries and passing traffic, 1 for something "
+    "suspicious such as someone trying doors, lingering or hiding their face, 2 for something critical such as a "
+    "break-in, a weapon or violence. Write the title and description in the language whose code is {language}."
+)
+
+
+@dataclass(frozen=True)
+class Processor:
+    """LLM Vision as the global settings choose it: the provider entry and model, or the provider's own"""
+
+    provider: str
+    model: str | None = None
+
+
+def providers(hass: HomeAssistant) -> list[ConfigEntry]:
+    """LLM Vision's provider entries that are set up, not its settings entry"""
+    return [
+        entry
+        for entry in hass.config_entries.async_entries(LLMVISION_DOMAIN)
+        if entry.data.get("provider") != SETTINGS_PROVIDER and entry.state is ConfigEntryState.LOADED
+    ]
+
+
+def processor(hass: HomeAssistant, options: Mapping[str, Any] | None = None) -> Processor | None:
+    """LLM Vision where it's installed with a provider and switched on, by the global settings, or the options given:
+    the provider chosen, or else the first, with the model chosen, or else the provider's own default"""
+    if not hass.services.has_service(LLMVISION_DOMAIN, IMAGE_ANALYZER):
+        return None
+    if options is None:
+        settings = global_settings(hass)
+        options = settings.options if settings is not None else {}
+    if not options.get(CONF_LLMVISION_USE, True):
+        return None
+    found = {entry.entry_id: entry for entry in providers(hass)}
+    if not found:
+        return None
+    chosen = options.get(CONF_LLMVISION_PROVIDER)
+    provider = chosen if chosen in found else next(iter(found))
+    return Processor(provider, options.get(CONF_LLMVISION_MODEL) or None)
+
+
+def prompt(camera: str, seen: str, language: str) -> str:
+    return PROMPT.format(camera=camera, seen=seen, language=language)
+
+
+@dataclass(frozen=True)
+class Answer:
+    """What LLM Vision said: a summary as Frigate's GenAI gives one, whether anything happened, and its key frame"""
+
+    summary: Summary
+    activity: bool
+    key_frame: str | None = None
+
+
+def answer(response: Mapping[str, Any] | None) -> Answer | None:
+    """The answer from an action's response, its structured response, or its text where the provider gave JSON as
+    text, or nothing for one that isn't as asked"""
+    if not response:
+        return None
+    found: Any = response.get("structured_response")
+    if found is None and isinstance(text := response.get("response_text"), str):
+        try:
+            found = json.loads(text)
+        except ValueError:
+            found = None
+    if not isinstance(found, dict):
+        return None
+    title = str(found.get("title") or "").strip()
+    description = str(found.get("description") or "").strip()
+    try:
+        threat_level = min(max(int(found.get("threat_level") or 0), 0), 2)
+    except TypeError, ValueError:
+        return None
+    if not title and not description:
+        return None
+    key_frame = response.get("key_frame")
+    return Answer(
+        Summary(title, description, threat_level, by=GENAI_LLMVISION),
+        activity=bool(found.get("activity", True)),
+        key_frame=str(key_frame) if key_frame else None,
+    )
+
+
+async def async_process(
+    hass: HomeAssistant, chosen: Processor, action: str, message: str, **given: Any
+) -> Answer | None:
+    """One of LLM Vision's actions, with what it's to look at given as that action takes it, kept in its timeline,
+    and its answer"""
+    data: dict[str, Any] = {
+        "provider": chosen.provider,
+        "message": message,
+        "response_format": "json",
+        "structure": json.dumps(SCHEMA),
+        "title_field": "title",
+        "description_field": "description",
+        "store_in_timeline": True,
+        "max_tokens": MAX_TOKENS,
+        "target_width": TARGET_WIDTH,
+        **given,
+    }
+    if chosen.model:
+        data["model"] = chosen.model
+    try:
+        response = await hass.services.async_call(LLMVISION_DOMAIN, action, data, blocking=True, return_response=True)
+    except (HomeAssistantError, ValueError, KeyError, TypeError) as error:
+        _LOGGER.warning("CAMERA_AUTONOTIFY LLM Vision %s failed: %s", action, error)
+        return None
+    found = answer(response if isinstance(response, dict) else None)
+    if found is None:
+        _LOGGER.warning("CAMERA_AUTONOTIFY LLM Vision %s gave no answer as asked: %s", action, response)
+    return found
+
+
+async def async_describe_review(
+    hass: HomeAssistant, chosen: Processor, camera: str, detections: tuple[str, ...], seen: str
+) -> Answer | None:
+    """A Frigate review, by its objects' clips, which LLM Vision fetches through the Frigate integration"""
+    return await async_process(
+        hass,
+        chosen,
+        VIDEO_ANALYZER,
+        prompt(camera, seen, hass.config.language),
+        event_id="\n".join(detections),
+        max_frames=MAX_FRAMES,
+    )
+
+
+async def async_describe_camera(
+    hass: HomeAssistant, chosen: Processor, camera: str, entity_id: str, seen: str
+) -> Answer | None:
+    """What a camera shows now, by its snapshot"""
+    return await async_process(
+        hass, chosen, IMAGE_ANALYZER, prompt(camera, seen, hass.config.language), image_entity=[entity_id]
+    )

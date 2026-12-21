@@ -63,6 +63,28 @@ TYPE_ONVIF: Final[str] = "onvif"
 SOURCE_ONVIF: Final[str] = "onvif"
 CONF_ONVIF_EVENTS: Final[str] = "onvif_events"
 DEFAULT_ONVIF_QUIET_PERIOD: Final[int] = 60
+# LLM Vision, a processor: what a source saw sent to it, and notified from its answer. Switched on or off for every
+# camera in the global settings, with its provider and model, and for each camera which of its reviews are sent, by
+# severity, or for an ONVIF camera which of its events, notified only when LLM Vision says something happened
+LLMVISION_DOMAIN: Final[str] = "llmvision"
+CONF_LLMVISION_USE: Final[str] = "llmvision_use"
+CONF_LLMVISION_PROVIDER: Final[str] = "llmvision_provider"
+CONF_LLMVISION_MODEL: Final[str] = "llmvision_model"
+CONF_LLMVISION_SEND: Final[str] = "llmvision_send"
+CONF_ONVIF_LLMVISION_EVENTS: Final[str] = "onvif_llmvision_events"
+# where the camera has no Frigate GenAI summaries, its alerts, and otherwise nothing
+LLMVISION_SEND_AUTO: Final[str] = "auto"
+LLMVISION_SEND_ALERTS: Final[str] = "alerts"
+LLMVISION_SEND_ALL: Final[str] = "alerts_and_detections"
+LLMVISION_SEND_NONE: Final[str] = "none"
+LLMVISION_SENDS: Final[tuple[str, ...]] = (
+    LLMVISION_SEND_AUTO,
+    LLMVISION_SEND_ALERTS,
+    LLMVISION_SEND_ALL,
+    LLMVISION_SEND_NONE,
+)
+# who said what GenAI said of a review, passed on to Supernotify, Frigate's own being the tracker's
+GENAI_LLMVISION: Final[str] = "llmvision"
 # the camera of a primary integration, such as Frigate, that sees what anpr2mqtt reads plates from, chosen by itself
 # unless set
 CONF_LINKED_CAMERA_AUTO: Final[str] = "linked_camera_auto"

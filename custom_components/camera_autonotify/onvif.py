@@ -29,6 +29,7 @@ from .anpr import find_linked_camera, frigate_camera
 from .const import (
     CONF_CAMERA_ENTITY,
     CONF_ONVIF_EVENTS,
+    CONF_ONVIF_LLMVISION_EVENTS,
     CONF_PRIORITY,
     CONF_QUIET_PERIOD,
     CONF_SCENARIOS,
@@ -43,6 +44,7 @@ from .discovery import BINARY_SENSOR_DOMAIN, CAMERA_DOMAIN, event_entities
 from .entries import entry_name, global_settings
 from .frigate import camera_has_video, frigate_coordinator
 from .health import HealthSettings
+from .llmvision import async_describe_camera, processor
 from .notifier import async_notify_message
 from .texts import (
     ANPR_TITLE,
@@ -61,6 +63,9 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_PRIORITY = "medium"
+# the priority of what LLM Vision finds, by its threat level, never below the camera's own
+THREAT_PRIORITIES = ("medium", "high", "critical")
+PRIORITY_RANKS = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 MOTION = "motion"
 # what an event is, by what its entity's unique id has, `{camera}_{topic}_{source and rule}`, as the onvif_parsers
 # library of Home Assistant's ONVIF integration makes it. First by the ends some makers' have, several kinds sharing
@@ -78,6 +83,8 @@ KINDS_BY_END: dict[str, str] = {
     "_CAR_DETECTION_ALARM": "vehicle",
     "_SOUND_DETECTION_ALARM": "sound",
 }
+# kinds of event a model can add nothing to, being exactly what they say, so not sent to LLM Vision
+NOT_PROCESSED = frozenset({"digital_input", "relay", "storage_failure", "recording"})
 OBJECT_TOPIC = "_tns1:RuleEngine/ObjectDetection/Object_"
 KINDS_BY_OBJECT: dict[str, str] = {"_Human": "person", "_Vehicle": "vehicle", "_Pet": "pet"}
 KINDS_BY_TOPIC: dict[str, str] = {
@@ -156,8 +163,9 @@ class OnvifWatcher:
         self.hass = hass
         self.entry = entry
         self.source_entry_id: str = entry.data[CONF_SOURCE_ENTRY_ID]
-        # the unique id of each event's entity, by its entity id
+        # the unique id of each event's entity, by its entity id, those notified and those sent to LLM Vision
         self.entities: dict[str, str] = {}
+        self.processed: set[str] = set()
         # when each was last notified, every kind of motion as one, a camera often reporting the same by several
         self._notified: dict[str, float] = {}
         self._stop: list[CALLBACK_TYPE] = []
@@ -167,9 +175,13 @@ class OnvifWatcher:
     @callback
     def async_start(self) -> CALLBACK_TYPE:
         found = event_entities(self.hass, self.source_entry_id)
-        for unique_id in self.entry.options.get(CONF_ONVIF_EVENTS) or []:
+        notified = list(self.entry.options.get(CONF_ONVIF_EVENTS) or [])
+        sent = [e for e in self.entry.options.get(CONF_ONVIF_LLMVISION_EVENTS) or [] if e not in notified]
+        for unique_id in [*notified, *sent]:
             if unique_id in found:
                 self.entities[found[unique_id].entity_id] = unique_id
+                if unique_id in sent:
+                    self.processed.add(found[unique_id].entity_id)
             else:
                 _LOGGER.warning(
                     "CAMERA_AUTONOTIFY No enabled ONVIF entity for event %s of %s", unique_id, self.entry.title
@@ -191,6 +203,11 @@ class OnvifWatcher:
         self._health()
         entity_id = event.data["entity_id"]
         if not is_new(event.data["old_state"], event.data["new_state"]) or self.quiet(self.entities[entity_id]):
+            return
+        if entity_id in self.processed:
+            self.entry.async_create_background_task(
+                self.hass, self.async_process(entity_id), f"{DOMAIN} onvif llmvision {entity_id}"
+            )
             return
         self.entry.async_create_background_task(
             self.hass, self.async_notify(entity_id), f"{DOMAIN} onvif event {entity_id}"
@@ -240,7 +257,29 @@ class OnvifWatcher:
             return text(self.hass, ONVIF_EVENTS[kind])
         return (entity.original_name if entity is not None else None) or entity_id
 
-    async def async_notify(self, entity_id: str) -> None:
+    async def async_process(self, entity_id: str) -> None:
+        """An event sent to LLM Vision, with the camera's snapshot, and notified only if it says something happened,
+        as it says it, at a priority by its threat level"""
+        chosen = processor(self.hass)
+        camera = self.camera
+        if chosen is None or camera is None:
+            return
+        await async_load_texts(self.hass)
+        found = await async_describe_camera(
+            self.hass, chosen, entry_name(self.entry), camera, f"The camera itself reported: {self.said(entity_id)}."
+        )
+        if found is None or not found.activity:
+            _LOGGER.debug("CAMERA_AUTONOTIFY LLM Vision saw nothing of %s at %s", entity_id, self.entry.title)
+            return
+        summary = found.summary
+        own = str(self.entry.options.get(CONF_PRIORITY, DEFAULT_PRIORITY))
+        by_threat = THREAT_PRIORITIES[summary.threat_level]
+        priority = by_threat if PRIORITY_RANKS.get(by_threat, 1) > PRIORITY_RANKS.get(own, 1) else own
+        await self.async_notify(entity_id, title=summary.title, message=summary.short_summary, priority=priority)
+
+    async def async_notify(
+        self, entity_id: str, title: str | None = None, message: str = "", priority: str | None = None
+    ) -> None:
         await async_load_texts(self.hass)
         extra: dict[str, Any] = {
             "extra_data": {
@@ -255,9 +294,9 @@ class OnvifWatcher:
             extra["apply_scenarios"] = list(scenarios)
         await async_notify_message(
             self.hass,
-            text(self.hass, ANPR_TITLE, vehicle=self.said(entity_id), where=entry_name(self.entry)),
-            "",
-            str(self.entry.options.get(CONF_PRIORITY, DEFAULT_PRIORITY)),
+            title or text(self.hass, ANPR_TITLE, vehicle=self.said(entity_id), where=entry_name(self.entry)),
+            message,
+            priority or str(self.entry.options.get(CONF_PRIORITY, DEFAULT_PRIORITY)),
             extra["extra_data"]["mobile_push_notification_tag"],
             self.entry.options,
             extra,

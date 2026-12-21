@@ -17,6 +17,10 @@ from homeassistant.util import slugify
 
 SEVERITY_ALERT = "alert"
 SEVERITY_DETECTION = "detection"
+GENAI_FRIGATE = "frigate"
+# seconds an ended review sent to a processor is kept for its answer, at least, since a clip is only fetched once
+# Frigate has finished it
+PROCESS_WAIT = 300
 TYPE_NEW = "new"
 TYPE_UPDATE = "update"
 TYPE_END = "end"
@@ -88,6 +92,9 @@ class Settings:
     # reviews only, or objects no review has yet too, after waiting this many seconds for one
     notify_from: str = NOTIFY_FROM_EVENTS
     review_wait: float = 2
+    # the severities of the reviews notified that are sent to a processor once they end, such as LLM Vision, none
+    # unless it's installed, not a setting of its own
+    processed: frozenset[str] = frozenset()
 
     @classmethod
     def from_options(cls, options: Mapping[str, Any]) -> Settings:
@@ -104,7 +111,7 @@ class Settings:
 
     @property
     def genai(self) -> bool:
-        return self.summaries or self.descriptions
+        return self.summaries or self.descriptions or bool(self.processed)
 
 
 def _json(value: object) -> object:
@@ -127,6 +134,8 @@ class Summary:
     threat_level: int
     # those of the camera's `additional_concerns` that were seen
     other_concerns: tuple[str, ...] = ()
+    # who said it: Frigate's GenAI, or a processor such as LLM Vision
+    by: str = GENAI_FRIGATE
 
     @classmethod
     def from_metadata(cls, metadata: object) -> Summary | None:
@@ -402,6 +411,8 @@ class ReviewTracker:
         # each object considered from its event, once only, until it's forgotten
         self._considered: dict[str, float] = {}
         self._last_new: float | None = None
+        # notified and ended, to be sent to a processor
+        self._to_process: list[Review] = []
 
     def on_message(self, payload: str | bytes | bytearray | dict[str, Any], now: float) -> Decision | Wait | None:
         """A message from `{topic_prefix}/reviews`"""
@@ -518,6 +529,22 @@ class ReviewTracker:
     def described(self) -> list[str]:
         """Objects described before their review, if any, was known"""
         return list(self._described)
+
+    def take_to_process(self) -> list[Review]:
+        """The reviews notified and ended since last asked, to send to a processor"""
+        taken, self._to_process = self._to_process, []
+        return taken
+
+    def on_processed(self, review_id: str, summary: Summary) -> Decision | None:
+        """A processor's summary of a review, such as LLM Vision's, notified as Frigate's own would be, whether or not
+        Frigate's own are wanted"""
+        tracked = self._find(review_id)
+        if tracked is None or tracked.skipped or tracked.notified_at is None or tracked.waiting is not None:
+            return None
+        if summary.threat_level < self.settings.min_threat_level:
+            return None
+        tracked.review = replace(tracked.review, summary=summary)
+        return self._decide(tracked, Reason.SUMMARY)
 
     def _find(self, review_id: str) -> _Tracked | None:
         if (tracked := self._reviews.get(review_id)) is not None:
@@ -698,8 +725,13 @@ class ReviewTracker:
     def _retire(self, tracked: _Tracked, now: float) -> None:
         """Done with, but for what GenAI adds after, when that's wanted"""
         del self._reviews[tracked.review.id]
+        review = tracked.review
+        processed = review.severity in self.settings.processed and bool(review.detections) and not review.manual
+        if processed:
+            self._to_process.append(review)
         if self.settings.genai:
-            self._ended[tracked.review.id] = (tracked, now + self.settings.genai_wait)
+            wait = max(self.settings.genai_wait, PROCESS_WAIT) if processed else self.settings.genai_wait
+            self._ended[review.id] = (tracked, now + wait)
 
     def _decide(self, tracked: _Tracked, reason: Reason, description: Description | str | None = None) -> Decision:
         review = tracked.review

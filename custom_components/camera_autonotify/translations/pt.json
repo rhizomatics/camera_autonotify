@@ -52,17 +52,20 @@
                 "title": "Notificações de {name}",
                 "description": "De quais eventos de {name} quer ser notificado?\n\n{supernotify}",
                 "data": {
-                    "onvif_events": "Eventos"
+                    "onvif_events": "Eventos",
+                    "onvif_llmvision_events": "Enviar ao LLM Vision"
                 },
                 "data_description": {
-                    "onvif_events": "Só os escolhidos são notificados. Um específico, como uma pessoa, costuma avisar menos do que o movimento. Só são listados os eventos que a câmara reportou ao Home Assistant e cujas entidades estão ativadas. Se a câmara também está no Frigate, escolha só o que o Frigate não consegue ver, como o botão de uma campainha, uma entrada digital ou adulteração, para não ser avisado duas vezes."
+                    "onvif_events": "Só os escolhidos são notificados. Um específico, como uma pessoa, costuma avisar menos do que o movimento. Só são listados os eventos que a câmara reportou ao Home Assistant e cujas entidades estão ativadas. Se a câmara também está no Frigate, escolha só o que o Frigate não consegue ver, como o botão de uma campainha, uma entrada digital ou adulteração, para não ser avisado duas vezes.",
+                    "onvif_llmvision_events": "Não notificados por si: a imagem da câmara é enviada ao LLM Vision quando cada um começa, e notificada só se o LLM Vision disser que algo aconteceu, como ele disser. Não para eventos já escolhidos acima."
                 }
             }
         },
         "error": {
             "archive_unreadable": "Não foi possível ler o arquivo. Envie um .tar ou .tar.gz com o anpr2mqtt.yaml.",
             "no_onvif_events": "Essa câmara não tem eventos ativados no Home Assistant. Algumas câmaras só reportam um evento quando acontece pela primeira vez, por isso tente de novo depois, e verifique se as suas entidades não estão desativadas.",
-            "no_events_chosen": "Escolha pelo menos um evento"
+            "no_events_chosen": "Escolha pelo menos um evento",
+            "event_notified_and_sent": "Um evento pode ser notificado, ou enviado ao LLM Vision, mas não os dois"
         },
         "create_entry": {
             "anpr2mqtt_imported": "Importado do anpr2mqtt:\n\n{imported}"
@@ -219,6 +222,20 @@
                         "data_description": {
                             "onvif_discover": "Encontrar as câmaras ONVIF, cada uma oferecida como descoberta, para adicionar escolhendo que eventos notificar, ou ignorar. Desligado, ainda podem ser adicionadas com *Adicionar entrada*."
                         }
+                    },
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Descrever o que as câmaras veem com o fornecedor de IA do LLM Vision, conforme escolhido para cada câmara.",
+                        "data": {
+                            "llmvision_use": "Usar o LLM Vision",
+                            "llmvision_provider": "Fornecedor",
+                            "llmvision_model": "Modelo"
+                        },
+                        "data_description": {
+                            "llmvision_use": "Desligado, nada é enviado ao LLM Vision de nenhuma câmara, seja o que for que digam as definições dela, que são mantidas para quando for ligado de novo.",
+                            "llmvision_provider": "Qual fornecedor do LLM Vision usar. Deixe vazio para o primeiro.",
+                            "llmvision_model": "Deixe vazio para o modelo predefinido do fornecedor."
+                        }
                     }
                 }
             },
@@ -300,6 +317,16 @@
                             "late_after": "Quando o que o GenAI acrescenta conta como atrasado, para a prioridade e os cenários abaixo. 0 nunca.",
                             "late_priority": "A prioridade de um resumo atrasado com nível de ameaça normal, ou de uma descrição atrasada, ou Não notificar. Os suspeitos e críticos mantêm a sua, e uma regra ainda lhe pode dar uma.",
                             "late_scenarios": "Cenários do Supernotify acrescentados a uma notificação atrasada, para os seus próprios cenários atuarem, por exemplo só com o alarme ligado."
+                        }
+                    },
+                    "llmvision": {
+                        "name": "LLM Vision",
+                        "description": "Enviar as revisões desta câmara ao LLM Vision quando terminarem, e atualizar a notificação com o que ele disser, como para um resumo da GenAI do Frigate.",
+                        "data": {
+                            "llmvision_send": "Enviar ao LLM Vision"
+                        },
+                        "data_description": {
+                            "llmvision_send": "Cada revisão enviada é uma chamada ao fornecedor de IA. Automático envia os alertas onde a GenAI do Frigate não faz resumos para esta câmara, e nada onde faz."
                         }
                     },
                     "notify": {
@@ -472,6 +499,7 @@
                 "description": "O que a própria {name} reporta por ONVIF.",
                 "data": {
                     "onvif_events": "Eventos",
+                    "onvif_llmvision_events": "Enviar ao LLM Vision",
                     "camera_entity": "Câmara",
                     "quiet_period": "Período de silêncio",
                     "priority": "Prioridade",
@@ -480,6 +508,7 @@
                 },
                 "data_description": {
                     "onvif_events": "Só os escolhidos são notificados. Um específico, como uma pessoa, costuma avisar menos do que o movimento. Só são listados os eventos que a câmara reportou ao Home Assistant e cujas entidades estão ativadas. Se a câmara também está no Frigate, escolha só o que o Frigate não consegue ver, como o botão de uma campainha, uma entrada digital ou adulteração, para não ser avisado duas vezes.",
+                    "onvif_llmvision_events": "Não notificados por si: a imagem da câmara é enviada ao LLM Vision quando cada um começa, e notificada só se o LLM Vision disser que algo aconteceu, como ele disser. Não para eventos já escolhidos acima.",
                     "camera_entity": "A câmara cuja imagem é mostrada em cada notificação. Já vem preenchida com a encontrada automaticamente, a mesma câmara no Frigate pelo nome, ou senão a da própria câmara ONVIF. Escolha outra para mostrar a imagem dela.",
                     "quiet_period": "Não notificar de novo o mesmo evento dentro deste tempo. Todos os tipos de movimento contam como o mesmo.",
                     "priority": "Para todos os eventos escolhidos.",
@@ -509,7 +538,8 @@
         "error": {
             "summary_undeliverable": "Os relatórios periódicos não serão entregues: não há Entregas escolhidas para o Relatório periódico de GenAI do Frigate, e o Supernotify não tem entrega de e-mail para usar em vez disso. Escolha uma entrega, defina Enviar um relatório como Desligado, ou guarde de novo para manter como está.",
             "archive_unreadable": "Não foi possível ler o arquivo. Envie um .tar ou .tar.gz com o anpr2mqtt.yaml.",
-            "no_events_chosen": "Escolha pelo menos um evento"
+            "no_events_chosen": "Escolha pelo menos um evento",
+            "event_notified_and_sent": "Um evento pode ser notificado, ou enviado ao LLM Vision, mas não os dois"
         },
         "create_entry": {
             "anpr2mqtt_imported": "Importado do anpr2mqtt:\n\n{imported}"
@@ -630,6 +660,14 @@
             "options": {
                 "known": "Conhecido",
                 "dangerous": "Perigoso"
+            }
+        },
+        "llmvision_send": {
+            "options": {
+                "auto": "Automático",
+                "alerts": "Alertas",
+                "alerts_and_detections": "Alertas e deteções",
+                "none": "Nada"
             }
         }
     },
