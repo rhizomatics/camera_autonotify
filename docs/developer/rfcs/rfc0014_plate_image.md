@@ -1,8 +1,8 @@
 # RFC 0014 - Plate Image for Doubtful Reads
 
-**Status**: Implemented, with Supernotify v2.20.0's `media` list
-([supernotify#348](https://github.com/rhizomatics/supernotify/issues/348))
-2026-11-26, revised 2026-12-02
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+| 2026-11-26 | Implemented |  | With Supernotify v2.20.0's `media` list ([supernotify#348](https://github.com/rhizomatics/supernotify/issues/348)) |
 
 ## Summary
 

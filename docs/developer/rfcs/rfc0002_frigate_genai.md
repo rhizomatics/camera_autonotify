@@ -1,7 +1,8 @@
 # RFC 0002 - Frigate GenAI Notifications
 
-**Status**: Complete
-Built in 0.4.0, 2026-11-06
+| Raised | Status | Closed | Implementation |
+|---|---|---|---|
+|  | Implemented | 2026-11-06 | 0.4.0 |
 
 ## Summary
 
