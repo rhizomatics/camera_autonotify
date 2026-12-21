@@ -5,7 +5,10 @@
             "already_configured": "Ya está configurado",
             "already_in_progress": "La configuración ya está en curso",
             "global_settings_missing": "Configure primero los Ajustes globales de Camera Auto Notify",
-            "no_onvif_cameras": "Los Ajustes globales ya están configurados y no queda ninguna cámara ONVIF por añadir. Las cámaras de Frigate, anpr2mqtt y el procesamiento de imágenes se ofrecen como Descubiertas. Para una cámara ONVIF, configúrela primero en la integración ONVIF de Home Assistant."
+            "nothing_to_add": "Todo lo encontrado ya está añadido. Una cámara debe configurarse primero en su propia integración, como Frigate, ONVIF o anpr2mqtt por MQTT."
+        },
+        "initiate_flow": {
+            "user": "Añadir cámara"
         },
         "step": {
             "user": {
@@ -38,14 +41,14 @@
                 "title": "Notificaciones para {name}",
                 "description": "¿Recibir notificaciones cuando anpr2mqtt informe de {name}, como una cara o un cambio de escena, según las imágenes de la cámara?\n\n{supernotify}"
             },
-            "onvif": {
-                "title": "Añadir una cámara ONVIF",
-                "description": "La detección propia de una cámara suele dar más falsas alarmas o ser menos fiable que la de Frigate, así que ninguno de sus eventos se notifica hasta elegirlo.",
+            "add": {
+                "title": "Añadir una cámara",
+                "description": "Cualquier cámara encontrada y aún no añadida: cámaras y zonas de Frigate, cámaras y eventos de anpr2mqtt, entidades de procesamiento de imágenes y cámaras ONVIF, incluidas las ignoradas. Cada una se configura entonces como cuando se ofrece como descubierta.",
                 "data": {
-                    "source_entry_id": "Cámara"
+                    "camera": "Cámara"
                 },
                 "data_description": {
-                    "source_entry_id": "Una cámara ya configurada en la integración ONVIF de Home Assistant."
+                    "camera": "Su origen aparece después del nombre."
                 }
             },
             "onvif_events": {

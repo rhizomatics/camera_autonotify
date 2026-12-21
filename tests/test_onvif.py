@@ -105,7 +105,7 @@ async def add_camera(hass: HomeAssistant, events: list[str], name: str = "Yard",
     source = add_onvif(hass, name)
     await set_up_discovery(hass)
     form = await start(hass)
-    form = await submit(hass, form, {"source_entry_id": source.entry_id})
+    form = await submit(hass, form, {"camera": f"onvif:{source.entry_id}"})
     await submit(hass, form, {"onvif_events": events})
     await hass.async_block_till_done()
     entry = onvif_entries(hass)[0]
@@ -243,16 +243,18 @@ async def test_not_discovered_when_off(hass: HomeAssistant):
     async_discover(hass)
     await hass.async_block_till_done()
     assert offered(hass) == []
-    assert (await start(hass))["step_id"] == "onvif"
+    assert (await start(hass))["step_id"] == "add"
 
 
 async def test_added_by_hand(hass: HomeAssistant):
     source = add_onvif(hass)
     await set_up_discovery(hass)
     form = await start(hass)
-    assert form["step_id"] == "onvif"
-    assert fields_of(form)["source_entry_id"].config["options"] == [{"value": source.entry_id, "label": "Yard"}]
-    form = await submit(hass, form, {"source_entry_id": source.entry_id})
+    assert form["step_id"] == "add"
+    assert fields_of(form)["camera"].config["options"] == [
+        {"value": f"onvif:{source.entry_id}", "label": "Yard - ONVIF"}
+    ]
+    form = await submit(hass, form, {"camera": f"onvif:{source.entry_id}"})
     assert form["step_id"] == "onvif_events"
     # neither its sensor nor what's disabled, and nothing chosen to begin with
     options = fields_of(form)["onvif_events"].config["options"]
@@ -272,15 +274,15 @@ async def test_added_by_hand(hass: HomeAssistant):
     # what was waiting as discovered goes, and it's not offered again once added
     await hass.async_block_till_done()
     assert offered(hass) == []
-    assert (await start(hass))["reason"] == "no_onvif_cameras"
+    assert (await start(hass))["reason"] == "nothing_to_add"
 
 
 async def test_camera_without_events(hass: HomeAssistant):
     source = add_onvif(hass, events=False)
     await set_up_discovery(hass)
     form = await start(hass)
-    form = await submit(hass, form, {"source_entry_id": source.entry_id})
-    assert (form["step_id"], form["errors"]) == ("onvif", {"base": "no_onvif_events"})
+    form = await submit(hass, form, {"camera": f"onvif:{source.entry_id}"})
+    assert (form["step_id"], form["errors"]) == ("add", {"base": "no_onvif_events"})
 
 
 async def test_notified(hass: HomeAssistant):

@@ -65,8 +65,8 @@ async def test_only_one_discovery_entry(hass: HomeAssistant):
     await hass.config_entries.flow.async_configure(result["flow_id"], {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert result["type"] is FlowResultType.ABORT
-    # adding again is for an ONVIF camera, of which there's none
-    assert result["reason"] == "no_onvif_cameras"
+    # adding again is for any camera found and not yet added, of which there's none
+    assert result["reason"] == "nothing_to_add"
 
 
 async def test_deliveries_by_transport(hass: HomeAssistant):

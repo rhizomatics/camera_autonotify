@@ -5,7 +5,10 @@
             "already_configured": "This is already set up",
             "already_in_progress": "Set up of this is already in progress",
             "global_settings_missing": "Set up Camera Auto Notify's Global Settings first",
-            "no_onvif_cameras": "Global Settings are already set up, and there's no ONVIF camera left to add. Cameras from Frigate, anpr2mqtt and image processing are offered as Discovered. For an ONVIF camera, set it up in Home Assistant's ONVIF integration first."
+            "nothing_to_add": "Everything found is already added. A camera needs to be set up in its own integration first, such as Frigate, ONVIF or anpr2mqtt over MQTT."
+        },
+        "initiate_flow": {
+            "user": "Add camera"
         },
         "step": {
             "user": {
@@ -38,14 +41,14 @@
                 "title": "Notifications for {name}",
                 "description": "Get notified when anpr2mqtt reports {name}, such as a face or a scene change, by the camera's own images?\n\n{supernotify}"
             },
-            "onvif": {
-                "title": "Add an ONVIF camera",
-                "description": "A camera's own detection is often noisier or less reliable than Frigate's, so none of its events is notified until chosen.",
+            "add": {
+                "title": "Add a camera",
+                "description": "Any camera found and not yet added: Frigate's cameras and zones, anpr2mqtt's cameras and events, image processing entities and ONVIF cameras, including those ignored. Each is then set up as when offered as discovered.",
                 "data": {
-                    "source_entry_id": "Camera"
+                    "camera": "Camera"
                 },
                 "data_description": {
-                    "source_entry_id": "A camera already set up in Home Assistant's ONVIF integration."
+                    "camera": "Where it's from is after its name."
                 }
             },
             "onvif_events": {
