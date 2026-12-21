@@ -21,9 +21,13 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
+    CONF_LLMVISION_FRAMES,
     CONF_LLMVISION_MODEL,
     CONF_LLMVISION_PROVIDER,
     CONF_LLMVISION_USE,
+    CONF_LLMVISION_WIDTH,
+    DEFAULT_LLMVISION_FRAMES,
+    DEFAULT_LLMVISION_WIDTH,
     GENAI_LLMVISION,
     LLMVISION_DOMAIN,
 )
@@ -42,9 +46,6 @@ _LOGGER = logging.getLogger(__name__)
 SETTINGS_PROVIDER = "Settings"
 VIDEO_ANALYZER = "video_analyzer"
 IMAGE_ANALYZER = "image_analyzer"
-MAX_FRAMES = 3
-# fewer tokens than LLM Vision's own default of 3840
-TARGET_WIDTH = 1280
 MAX_TOKENS = 1000
 # seconds before trying once more, where the provider was busy or rate limited
 RETRY_DELAY = 45
@@ -90,10 +91,13 @@ PROMPT = (
 
 @dataclass(frozen=True)
 class Processor:
-    """LLM Vision as the global settings choose it: the provider entry and model, or the provider's own"""
+    """LLM Vision as the global settings choose it: the provider entry and model, or the provider's own, how many
+    frames of a clip, and how wide each image, fewer tokens than LLM Vision's own default of 3840"""
 
     provider: str
     model: str | None = None
+    frames: int = DEFAULT_LLMVISION_FRAMES
+    width: int = DEFAULT_LLMVISION_WIDTH
 
 
 def providers(hass: HomeAssistant) -> list[ConfigEntry]:
@@ -120,7 +124,12 @@ def processor(hass: HomeAssistant, options: Mapping[str, Any] | None = None) -> 
         return None
     chosen = options.get(CONF_LLMVISION_PROVIDER)
     provider = chosen if chosen in found else next(iter(found))
-    return Processor(provider, options.get(CONF_LLMVISION_MODEL) or None)
+    return Processor(
+        provider,
+        options.get(CONF_LLMVISION_MODEL) or None,
+        int(options.get(CONF_LLMVISION_FRAMES) or DEFAULT_LLMVISION_FRAMES),
+        int(options.get(CONF_LLMVISION_WIDTH) or DEFAULT_LLMVISION_WIDTH),
+    )
 
 
 def prompt(camera: str, seen: str, language: str) -> str:
@@ -185,7 +194,7 @@ async def async_process(
         "description_field": "description",
         "store_in_timeline": True,
         "max_tokens": MAX_TOKENS,
-        "target_width": TARGET_WIDTH,
+        "target_width": chosen.width,
         **given,
     }
     if chosen.model:
@@ -222,7 +231,7 @@ async def async_describe_review(
         VIDEO_ANALYZER,
         prompt(camera, seen, hass.config.language),
         event_id="\n".join(detections),
-        max_frames=MAX_FRAMES,
+        max_frames=chosen.frames,
     )
 
 

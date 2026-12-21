@@ -1,7 +1,7 @@
 # RFC 0016 - LLM Vision
 
-**Status**: Proposed
-2026-12-21
+**Status**: Early access, a basic set of working features, feedback wanted
+2026-12-21, in 1.4.0-beta3, with retries in beta4, and *Frames* and *Image width* after
 
 ## Summary
 
@@ -190,6 +190,40 @@ a repair issue saying it'll be notified twice, with a link to the automation.
 - `config_flow.py`: *Global Settings*' *LLM Vision* section, a Frigate camera's and zone's *LLM Vision* section, and
   an ONVIF camera's second list
 - `manifest.json`: `llmvision` in `after_dependencies`, so it's set up first where installed, but not needed
+
+## Built so far
+
+| Built | Not yet |
+|-------|---------|
+| *Use LLM Vision*, *Provider*, *Model*, *Frames* and *Image width* in *Global Settings* | *Keep in LLM Vision's timeline* and *Use LLM Vision's memory* as settings. The timeline is always on, memory off |
+| *Send to LLM Vision* for Frigate cameras and zones, *Automatic* by Frigate's GenAI | The custom prompt |
+| ONVIF's second list, notified on `activity` | *LLM Vision's key frame* as an image |
+| The JSON schema, the answer as a summary on the same tag | The `genai` fact for Supernotify, and keeping the higher threat level when both answer |
+| One retry when the provider is busy or rate limited | The repair issue for a failing provider, and for LLM Vision's blueprint on the same camera |
+
+## Findings on the live install
+
+From the first afternoon on the live install, 2026-12-21, with Frigate's GenAI on Gemini's free tier.
+
+- **A busy provider loses both.** The postman's driveway alert at 14:13 got nothing: Frigate's GenAI and LLM Vision
+  both had Gemini's 503 *high demand*, 9 seconds apart. Gemini's errors that day came in short spikes, 503s, a
+  timeout and a 429, which is why a busy or rate limited call is now tried once more after 45 seconds. LLM Vision
+  was then moved to an Anthropic provider, `claude-haiku-4-5`, leaving Frigate on Gemini.
+- **Quick, for a snapshot.** A call by hand on the front camera's snapshot answered in 2.1 seconds, with
+  `activity` false and an accurate description of an empty garden, so a cell motion event like it wouldn't have been
+  notified.
+- **Soon after the review, for a clip.** On a walk down the driveway, Frigate's review ended at 15:14:06, but its
+  `end` message only comes after the review's cutoff, about 40 seconds for alerts here. LLM Vision was called as it
+  came, at 15:14:43, and its description was notified 6 seconds later, 8 seconds before Frigate's own summary. Each
+  updated the same notification, Frigate's last, so last.
+- **Less accurate, with three small frames.** LLM Vision said *"A person wearing a red hat and dark hoodie jogged
+  down the driveway"*. Frigate's GenAI said *"An unidentified person walks into the driveway, briefly uses a
+  long-handled tool to scrape the ground, and then leaves"*. They were dragging a log with an orange handled
+  hookaroonie, and definitely not jogging. LLM Vision had three frames at 1280 pixels from a small model, so
+  *Frames* and *Image width* became settings, to try more of each, and a larger model, one at a time.
+- **Nothing to describe, unless something's looking.** A walk past the front and courtyard gave nothing at all:
+  Frigate's motion detection on the courtyard is off while the alarm is disarmed, on purpose, and neither camera's
+  own ONVIF event chosen fired. Only sources that see something can send it on.
 
 ## Same camera, several entries
 

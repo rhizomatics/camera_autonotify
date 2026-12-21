@@ -229,12 +229,16 @@
                         "data": {
                             "llmvision_use": "LLM Vision verwenden",
                             "llmvision_provider": "Anbieter",
-                            "llmvision_model": "Modell"
+                            "llmvision_model": "Modell",
+                            "llmvision_frames": "Bilder",
+                            "llmvision_width": "Bildbreite"
                         },
                         "data_description": {
                             "llmvision_use": "Ausgeschaltet wird von keiner Kamera etwas an LLM Vision gesendet, was auch immer deren Einstellungen sagen, die für das Wiedereinschalten erhalten bleiben.",
                             "llmvision_provider": "Welcher Anbieter von LLM Vision verwendet wird. Leer lassen für den ersten.",
-                            "llmvision_model": "Leer lassen für das Standardmodell des Anbieters."
+                            "llmvision_model": "Leer lassen für das Standardmodell des Anbieters.",
+                            "llmvision_frames": "Wie viele Bilder aus den Clips eines Frigate-Reviews gesendet werden, die mit der meisten Bewegung. Mehr zeigen mehr, etwa etwas Getragenes, aber jedes kostet mehr Tokens.",
+                            "llmvision_width": "Jedes Bild wird vor dem Senden auf diese Breite skaliert. Breiter zeigt mehr Details, etwa ein dünnes Werkzeug, kostet aber mehr Tokens."
                         }
                     }
                 }

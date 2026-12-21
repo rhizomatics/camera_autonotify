@@ -229,12 +229,16 @@
                         "data": {
                             "llmvision_use": "Usar LLM Vision",
                             "llmvision_provider": "Proveedor",
-                            "llmvision_model": "Modelo"
+                            "llmvision_model": "Modelo",
+                            "llmvision_frames": "Fotogramas",
+                            "llmvision_width": "Ancho de imagen"
                         },
                         "data_description": {
                             "llmvision_use": "Desactivado, no se envía nada a LLM Vision desde ninguna cámara, digan lo que digan sus ajustes, que se conservan para cuando se vuelva a activar.",
                             "llmvision_provider": "Qué proveedor de LLM Vision usar. Déjelo vacío para el primero.",
-                            "llmvision_model": "Déjelo vacío para el modelo predeterminado del proveedor."
+                            "llmvision_model": "Déjelo vacío para el modelo predeterminado del proveedor.",
+                            "llmvision_frames": "Cuántos fotogramas de los clips de una revisión de Frigate se envían, los de más movimiento. Más ven más, como algo que se lleva, pero cada uno cuesta más tokens.",
+                            "llmvision_width": "Cada imagen se escala a este ancho antes de enviarla. Más ancho muestra más detalle, como una herramienta fina, pero cuesta más tokens."
                         }
                     }
                 }
