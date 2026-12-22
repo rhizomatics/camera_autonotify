@@ -45,7 +45,7 @@ stationary, as the review would be, and once only. The review takes it over when
 
 Its image is the object's snapshot, but there's no clip to open until the review comes, and *View snapshot* finds
 nothing once Frigate has dropped an object that never moved. Set *Notify from* to *Reviews only*, in the camera's
-*Advanced* settings, to wait for reviews.
+*Advanced - Frigate* settings, to wait for reviews.
 
 ### What Frigate Knows
 

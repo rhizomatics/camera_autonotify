@@ -24,14 +24,12 @@ from .const import (
     CONF_LLMVISION_FRAMES,
     CONF_LLMVISION_MODEL,
     CONF_LLMVISION_PROVIDER,
-    CONF_LLMVISION_USE,
     CONF_LLMVISION_WIDTH,
     DEFAULT_LLMVISION_FRAMES,
     DEFAULT_LLMVISION_WIDTH,
     GENAI_LLMVISION,
     LLMVISION_DOMAIN,
 )
-from .entries import global_settings
 from .tracker import Summary
 
 if TYPE_CHECKING:
@@ -92,7 +90,7 @@ PROMPT = (
 
 @dataclass(frozen=True)
 class Processor:
-    """LLM Vision as the global settings choose it: the provider entry and model, or the provider's own, how many
+    """LLM Vision as an analyzer's entry sets it up: the provider entry and model, or the provider's own, how many
     frames of a clip, and how wide each image, fewer tokens than LLM Vision's own default of 3840"""
 
     provider: str
@@ -110,15 +108,10 @@ def providers(hass: HomeAssistant) -> list[ConfigEntry]:
     ]
 
 
-def processor(hass: HomeAssistant, options: Mapping[str, Any] | None = None) -> Processor | None:
-    """LLM Vision where it's installed with a provider and switched on, by the global settings, or the options given:
-    the provider chosen, or else the first, with the model chosen, or else the provider's own default"""
+def processor(hass: HomeAssistant, options: Mapping[str, Any]) -> Processor | None:
+    """LLM Vision where it's installed with a provider, by an analyzer's options: the provider chosen, or else the
+    first, with the model chosen, or else the provider's own default"""
     if not hass.services.has_service(LLMVISION_DOMAIN, IMAGE_ANALYZER):
-        return None
-    if options is None:
-        settings = global_settings(hass)
-        options = settings.options if settings is not None else {}
-    if not options.get(CONF_LLMVISION_USE, True):
         return None
     found = {entry.entry_id: entry for entry in providers(hass)}
     if not found:

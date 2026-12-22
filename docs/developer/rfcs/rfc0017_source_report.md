@@ -52,9 +52,9 @@ config and the GenAI provider change.
 | Notifications | Sent by source and priority, silenced by rules, held back by cooldown or quiet period | | Supernotify failures |
 
 LLM Vision's figures only cover calls Camera Auto Notify made, since it can only time those. They're what shows
-whether analysing before notifying is fast enough on a camera, so the report says, for each camera on *Notify, then
-analyse the clip*, how long its image analysis would have held the first notification, from its analyzer's image
-calls on other cameras, and for one on *Analyse the clip, then notify*, how often it fell back. Its timeline's events
+whether analysing before notifying is fast enough on a camera, so the report says, for each camera on *Notify
+first, then send the analysis*, how long an image analyzer would have held the first notification, from the image
+analyzer's calls on other cameras, and for one on *Wait for analysis* by the video analyzer, how often it fell back. Its timeline's events
 from anything else, such as LLM Vision's own blueprint, are counted, not timed.
 
 ### Seen by one source and not another

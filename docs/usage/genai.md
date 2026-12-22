@@ -84,7 +84,7 @@ review's first notification and its other updates, the snapshot with the object'
 A summary can only come once Frigate has ended the review, at least its `cutoff_time` after the object was last seen,
 40 seconds for alerts by default, and then GenAI takes its time, longer when its provider is busy. So it's usually a
 minute or two after what it describes, and now and then more, yet would read as though it's happening now. In each
-camera's or zone's *Late Analysis* settings, which apply as well to what a vision analysis service such as
+camera's or zone's *Late Analysis Handling* settings, which apply as well to what an analyzer such as
 [LLM Vision](llm_vision.md) says of a review:
 
 | Setting | Default | What it does |

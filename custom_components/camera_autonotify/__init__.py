@@ -14,6 +14,7 @@ from .actions import async_listen
 from .anpr import AnprWatcher, sensor_entity
 from .anpr_events import AnprEventWatcher, event_entity
 from .const import (
+    ANALYZER_TYPES,
     CONF_SOURCE_ENTRY_ID,
     DISCOVERY_TITLE,
     DISCOVERY_TITLE_BEFORE,
@@ -103,6 +104,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
             translation_placeholders={"name": entry_name(entry)},
         )
     ir.async_delete_issue(hass, DOMAIN, _issue_id(entry))
+    if entry.data.get(CONF_TYPE) in ANALYZER_TYPES:
+        # nothing to watch: each camera sending to it reads its settings as it does
+        return True
     if entry.data.get(CONF_TYPE) == TYPE_DISCOVERY:
         # no reviews to watch, only to look again now that what's discovered may have been switched, the health
         # of each Frigate server, and its daily summary
@@ -193,6 +197,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfig
 
 async def async_unload_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEntry) -> bool:
     # the subscription and timers are stopped by the entry's own unload callbacks
-    if entry.data.get(CONF_TYPE) != TYPE_DISCOVERY:
+    if entry.data.get(CONF_TYPE) not in (TYPE_DISCOVERY, *ANALYZER_TYPES):
         return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     return True

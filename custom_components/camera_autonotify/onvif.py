@@ -45,7 +45,7 @@ from .discovery import BINARY_SENSOR_DOMAIN, CAMERA_DOMAIN, event_entities
 from .entries import entry_name, global_settings
 from .frigate import camera_has_video, frigate_coordinator
 from .health import HealthSettings
-from .llmvision import Answer, async_describe_camera, async_describe_stream, processor, raised
+from .llmvision import Answer, raised
 from .notifier import async_notify_message
 from .texts import (
     ANPR_TITLE,
@@ -57,12 +57,12 @@ from .texts import (
     async_load_texts,
     text,
 )
-from .vision import async_run_flow, clip_seconds, flow
+from .vision import EVENTS_ANALYZER, analysis, async_run_flow, flow
+from .vision import chosen as vision_analyzer
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-    from .vision import Analysis
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -261,10 +261,10 @@ class OnvifWatcher:
 
     async def async_process(self, entity_id: str) -> None:
         """An event chosen to be analysed, by the flow chosen for the camera, its snapshot or a few seconds of its
-        stream sent to LLM Vision, and notified as it says, at a priority raised by its threat level, or not at all
-        where it says nothing happened before it's notified. Notified as it is where it can't be analysed, such as
-        with LLM Vision switched off"""
-        chosen = processor(self.hass)
+        stream sent to its analyzer, by the analyzer's kind, and notified as it says, at a priority raised by its
+        threat level, or not at all where it says nothing happened before it's notified. Notified as it is where it
+        can't be analysed, such as with its analyzer disabled"""
+        chosen = vision_analyzer(self.hass, self.entry.options, EVENTS_ANALYZER)
         camera = self.camera
         await async_load_texts(self.hass)
         seen = f"The camera itself reported: {self.said(entity_id)}."
@@ -280,21 +280,10 @@ class OnvifWatcher:
                 entity_id, title=summary.title, message=summary.short_summary, priority=raised(own, summary)
             )
 
-        image: Analysis | None = None
-        clip: Analysis | None = None
-        if chosen is not None and camera is not None:
-            by, entity_id_ = chosen, camera
-
-            async def image() -> Answer | None:
-                return await async_describe_camera(self.hass, by, name, entity_id_, seen)
-
-            async def clip() -> Answer | None:
-                return await async_describe_stream(
-                    self.hass, by, name, entity_id_, seen, clip_seconds(self.entry.options)
-                )
-
+        camera_ = [camera] if camera else []
+        analyse = analysis(self.hass, chosen, name, camera_, camera, seen)
         how, wait = flow(self.entry.options, DEFAULT_ONVIF_VISION_FLOW)
-        await async_run_flow(how, wait, notify, image, clip, gate=True)
+        await async_run_flow(how, wait, notify, analyse, gate=True)
 
     async def async_notify(
         self, entity_id: str, title: str | None = None, message: str = "", priority: str | None = None

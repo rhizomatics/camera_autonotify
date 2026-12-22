@@ -56,11 +56,11 @@
                 "description": "Über welche Ereignisse von {name} möchten Sie benachrichtigt werden?\n\n{supernotify}",
                 "data": {
                     "onvif_events": "Ereignisse",
-                    "onvif_llmvision_events": "An LLM Vision senden"
+                    "onvif_llmvision_events": "An den Analysator senden"
                 },
                 "data_description": {
                     "onvif_events": "Nur die gewählten werden gemeldet. Ein bestimmtes, etwa eine Person, meldet sich meist seltener als Bewegung. Aufgeführt sind nur Ereignisse, die die Kamera an Home Assistant gemeldet hat und deren Entitäten aktiviert sind. Ist die Kamera auch in Frigate, wählen Sie nur, was Frigate nicht sehen kann, etwa einen Klingelknopf, einen digitalen Eingang oder Manipulation, um nicht doppelt benachrichtigt zu werden.",
-                    "onvif_llmvision_events": "Nicht selbst gemeldet: Bei jedem Beginn wird das Bild der Kamera an LLM Vision gesendet und nur gemeldet, wenn LLM Vision sagt, dass etwas passiert ist, so wie es das beschreibt. Nicht für oben schon gewählte Ereignisse."
+                    "onvif_llmvision_events": "Nicht von selbst benachrichtigt: der Schnappschuss der Kamera wird beim Beginn jedes Ereignisses an den Bild-Analysator gesendet und nur benachrichtigt, wenn er sagt, dass etwas passiert ist, so wie er es sagt. Der Analysator und wie er genutzt wird, lassen sich nach dem Hinzufügen in den Einstellungen der Kamera ändern. Nicht für Ereignisse, die auch oben gewählt sind."
                 }
             }
         },
@@ -68,7 +68,7 @@
             "archive_unreadable": "Das Archiv konnte nicht gelesen werden. Laden Sie ein .tar oder .tar.gz mit anpr2mqtt.yaml hoch.",
             "no_onvif_events": "Für diese Kamera sind in Home Assistant keine Ereignisse aktiviert. Manche Kameras melden ein Ereignis erst, wenn es zum ersten Mal eintritt. Versuchen Sie es danach erneut und prüfen Sie, ob ihre Entitäten deaktiviert sind.",
             "no_events_chosen": "Wählen Sie mindestens ein Ereignis",
-            "event_notified_and_sent": "Ein Ereignis kann gemeldet oder an LLM Vision gesendet werden, aber nicht beides"
+            "event_notified_and_sent": "Ein Ereignis kann benachrichtigt oder an den Analysator gesendet werden, aber nicht beides"
         },
         "create_entry": {
             "anpr2mqtt_imported": "Aus anpr2mqtt importiert:\n\n{imported}"
@@ -161,7 +161,15 @@
                             "known_category": "Benachrichtigungen zu einem unbekannten Fahrzeug haben eine Schaltfläche Bekanntes Fahrzeug. Sie fügt das Kennzeichen mit einer eingegebenen Beschreibung dieser Fahrzeugkategorie hinzu, die angelegt wird, falls sie nicht existiert.",
                             "vehicle_events": "Für jede Sichtung ein camera_autonotify_vehicle-Event mit dem Kennzeichen auslösen, für Automationen. Standardmäßig aus, da der Recorder das Kennzeichen dann im Klartext speichert.",
                             "plate_image_below": "Eine Nahaufnahme des Kennzeichens neben dem Snapshot an die E-Mail anhängen, wenn Frigates Score für ein unbekanntes Kennzeichen darunter liegt, um die Erkennung zu prüfen. Benötigt ein Modell mit license_plate als Attribut, etwa das von Frigate+. 0 nie.",
-                            "track_visits": "Die Sichtungen jedes Kennzeichens speichern, um in Benachrichtigungen zu sagen, wie oft und wann es üblicherweise gesehen wird. Ausschalten, um keine zu speichern. Bereits gespeicherte Sichtungen bleiben bis zum Zurücksetzen."
+                            "track_visits": "Die Sichtungen jedes Kennzeichens speichern, um in Benachrichtigungen zu sagen, wie oft und wann es üblicherweise gesehen wird. Ausschalten, um keine zu speichern. Bereits gespeicherte Sichtungen bleiben bis zum Zurücksetzen.",
+                            "vehicle_priority_known": "Die Priorität einer Benachrichtigung über ein Fahrzeug in einer bekannten Kategorie.",
+                            "vehicle_scenarios_known": "Supernotify-Szenarien, die einer Benachrichtigung über ein bekanntes Fahrzeug hinzugefügt werden, für eigene Szenarien.",
+                            "vehicle_priority_dangerous": "Die Priorität einer Benachrichtigung über ein Fahrzeug in einer gefährlichen Kategorie.",
+                            "vehicle_scenarios_dangerous": "Supernotify-Szenarien, die einer Benachrichtigung über ein gefährliches Fahrzeug hinzugefügt werden, für eigene Szenarien.",
+                            "vehicle_priority_unknown": "Die Priorität einer Benachrichtigung über ein Fahrzeug in keiner Kategorie.",
+                            "vehicle_scenarios_unknown": "Supernotify-Szenarien, die einer Benachrichtigung über ein unbekanntes Fahrzeug hinzugefügt werden, für eigene Szenarien.",
+                            "vehicle_priority_unreadable": "Die Priorität einer Benachrichtigung über ein Fahrzeug, dessen Kennzeichen nicht gelesen werden konnte.",
+                            "vehicle_scenarios_unreadable": "Supernotify-Szenarien, die einer Benachrichtigung über ein Fahrzeug mit unlesbarem Kennzeichen hinzugefügt werden, für eigene Szenarien."
                         }
                     },
                     "vehicle_lookup": {
@@ -234,22 +242,14 @@
                             "onvif_discover": "ONVIF-Kameras finden, jeweils als entdeckt angeboten, zum Hinzufügen mit Auswahl der zu meldenden Ereignisse oder zum Ignorieren. Ausgeschaltet können sie weiterhin mit *Eintrag hinzufügen* hinzugefügt werden."
                         }
                     },
-                    "llmvision": {
-                        "name": "LLM Vision",
-                        "description": "Beschreiben, was die Kameras sehen, mit dem KI-Anbieter von LLM Vision, wie für jede Kamera gewählt.",
+                    "advanced_llmvision": {
+                        "name": "Erweitert - LLM Vision",
+                        "description": "Die zwei Analysatoren von LLM Vision, LLM Vision Image Analysis und LLM Vision Video Analysis, jeder ein eigener Eintrag, mit Anbieter und Modell in seinen Einstellungen.",
                         "data": {
-                            "llmvision_use": "LLM Vision verwenden",
-                            "llmvision_provider": "Anbieter",
-                            "llmvision_model": "Modell",
-                            "llmvision_frames": "Bilder",
-                            "llmvision_width": "Bildbreite"
+                            "llmvision_discover": "Automatisch finden"
                         },
                         "data_description": {
-                            "llmvision_use": "Ausgeschaltet wird von keiner Kamera etwas an LLM Vision gesendet, was auch immer deren Einstellungen sagen, die für das Wiedereinschalten erhalten bleiben.",
-                            "llmvision_provider": "Welcher Anbieter von LLM Vision verwendet wird. Leer lassen für den ersten.",
-                            "llmvision_model": "Leer lassen für das Standardmodell des Anbieters.",
-                            "llmvision_frames": "Wie viele Bilder aus den Clips eines Frigate-Reviews gesendet werden, die mit der meisten Bewegung. Mehr zeigen mehr, etwa etwas Getragenes, aber jedes kostet mehr Tokens.",
-                            "llmvision_width": "Jedes Bild wird vor dem Senden auf diese Breite skaliert. Breiter zeigt mehr Details, etwa ein dünnes Werkzeug, kostet aber mehr Tokens."
+                            "llmvision_discover": "Die Analysatoren von LLM Vision von selbst hinzufügen, solange LLM Vision installiert ist. Ausgeschaltet bleiben bereits hinzugefügte, bis sie gelöscht werden. Um einen nicht mehr zu nutzen, solange dies an ist, seinen Eintrag deaktivieren statt löschen, da ein gelöschter wieder hinzugefügt wird."
                         }
                     }
                 }
@@ -302,7 +302,7 @@
                     },
                     "vision": {
                         "name": "Bildanalyse",
-                        "description": "Wie die Reviews dieser Kamera analysiert werden. Wo ein Bildanalysedienst eingerichtet ist, an welchen sie nach ihrem Ende gesendet werden, wobei seine Antwort die Benachrichtigung aktualisiert wie eine Zusammenfassung von Frigates GenAI. Für ihn und Frigates GenAI die Priorität nach Bedrohungsstufe und das gezeigte Bild.",
+                        "description": "Ob und wie die Überprüfungen dieser Kamera von einem Analysator analysiert werden, und was mit dem geschieht, was er oder Frigates GenAI sagt: die Priorität nach Bedrohungsstufe und das gezeigte Bild.",
                         "data": {
                             "vision_analyzer": "Analysator",
                             "vision_flow": "Analyse",
@@ -316,10 +316,10 @@
                             "genai_image": "Gezeigtes Bild"
                         },
                         "data_description": {
-                            "vision_analyzer": "An welchen der eingerichteten Analysatoren die Reviews dieser Kamera gesendet werden, vorerst LLM Vision, wie in den globalen Einstellungen eingerichtet. Leer lassen für den ersten.",
-                            "vision_flow": "Nicht analysiert sendet nichts an den Analysator. Zuerst analysieren hält die erste Benachrichtigung zurück, bis der Analysator antwortet, und sendet dann, was er sagt, oder nichts, wenn er sagt, dass nichts geschehen ist. Antwortet er nicht innerhalb von Auf Analyse warten oder scheitert er, wird das Review so gemeldet, wie es ist, und die Antwort folgt als Aktualisierung. Das Bild ist die Kamera zu Beginn des Reviews, was schnell geht. Der Clip ist erst bereit, wenn Frigate das Review beendet, etwa 40 Sekunden nachdem das Objekt zuletzt gesehen wurde. Benachrichtigen, dann analysieren sendet das Review sofort und aktualisiert es mit der Analyse des Clips.",
-                            "llmvision_send": "Welche Reviews analysiert werden, jedes ein Aufruf beim KI-Anbieter. Automatisch sendet Alarme, wo die GenAI-Review-Zusammenfassungen von Frigate für diese Kamera nicht verwendet werden oder vor dem Benachrichtigen analysiert wird, und sonst nichts.",
-                            "vision_wait": "Wie lange die erste Benachrichtigung höchstens auf eine Analyse davor wartet. Ein Clip braucht länger als ein Bild, da er erst bereit ist, wenn Frigate das Review beendet.",
+                            "vision_analyzer": "An welchen Analysator die Überprüfungen dieser Kamera gesendet werden, was auch entscheidet, was gesendet wird. Einem Bild-Analysator wird der Schnappschuss der Kamera gesendet, wenn die Überprüfung beginnt, was schnell ist. Einem Video-Analysator wird der Clip der Überprüfung gesendet, erst fertig, wenn Frigate die Überprüfung beendet, etwa 40 Sekunden nachdem das Objekt zuletzt gesehen wurde. Leer lassen für den Video-Analysator. Anbieter und Modell jedes Analysators sind in den Einstellungen seines eigenen Eintrags.",
+                            "vision_flow": "Keine Analyse benachrichtigt die Überprüfung so, wie Frigate sie meldet, und sendet nichts an den Analysator. Auf Analyse warten hält die erste Benachrichtigung zurück, bis der Analysator antwortet, und sendet dann, was er sagt, oder nichts, wo er sagt, dass nichts passiert ist. Hat er innerhalb von Auf Analyse warten nicht geantwortet oder schlägt fehl, wird die Überprüfung so benachrichtigt, wie sie ist, und die Antwort folgt als Aktualisierung. Zuerst benachrichtigen, dann die Analyse senden benachrichtigt die Überprüfung sofort und aktualisiert die Benachrichtigung dann mit dem, was der Analysator sagt.",
+                            "llmvision_send": "Welche Überprüfungen analysiert werden, jede ein Aufruf beim KI-Anbieter. Automatisch sendet Alarme, wo die GenAI-Zusammenfassungen von Frigate für diese Kamera nicht genutzt werden oder wo Auf Analyse warten gewählt ist, und sonst nichts.",
+                            "vision_wait": "Bei Auf Analyse warten, wie lange die erste Benachrichtigung höchstens auf den Analysator wartet. Ein Video-Analysator braucht länger als ein Bild-Analysator, da der Clip erst fertig ist, wenn Frigate die Überprüfung beendet.",
                             "summaries": "Die Benachrichtigung nach Ende des Reviews mit der GenAI-Zusammenfassung von Frigate aktualisieren. Aus, werden sie hier nicht verwendet, aber Frigate erstellt sie weiterhin, und sein Anbieter berechnet sie weiterhin: um das zu beenden, Review-GenAI in Frigates Konfiguration ausschalten. Objektbeschreibungen stehen unter Erweitert - Frigate GenAI.",
                             "min_threat_level": "Was die KI-Analyse unter dieser Bedrohungsstufe sagt, weglassen: 0 normal, 1 verdächtig, 2 kritisch.",
                             "priority_normal": "Die Priorität einer Zusammenfassung mit Bedrohungsstufe 0.",
@@ -328,22 +328,8 @@
                             "genai_image": "Das Bild, das mit dem gezeigt wird, was die KI-Analyse für diese Kamera oder Zone hinzufügt, statt des Bildes aus den globalen Einstellungen. Nicht das, was an die KI gesendet wird."
                         }
                     },
-                    "genai": {
-                        "name": "Erweitert - Frigate GenAI",
-                        "description": "Frigates eigene GenAI-Einstellungen: welche seiner Objektbeschreibungen gemeldet werden, die jeweils die Benachrichtigung des Reviews ersetzen, und wie lange auf das gewartet wird, was es hinzufügt. Ob seine Review-Zusammenfassungen verwendet werden, steht unter Bildanalyse.",
-                        "data": {
-                            "descriptions": "Objektbeschreibungen",
-                            "unreviewed_descriptions": "Beschreibungen ohne Review",
-                            "genai_wait": "Auf GenAI warten"
-                        },
-                        "data_description": {
-                            "descriptions": "Die Benachrichtigung mit Frigates Beschreibung jedes Objekts im Review aktualisieren.",
-                            "unreviewed_descriptions": "Auch Beschreibungen von Objekten melden, zu denen Frigate kein Review erstellt hat, etwa außerhalb der Zonen, die ein Alarm braucht.",
-                            "genai_wait": "Wie lange ein beendetes Review für die Ergänzungen von GenAI aufbewahrt wird, und eine Beschreibung für ihr Review."
-                        }
-                    },
                     "late": {
-                        "name": "Verspätete Analyse",
+                        "name": "Umgang mit später Analyse",
                         "description": "Was mit dem geschieht, was die KI-Analyse hinzufügt, Frigates GenAI oder ein Bildanalysedienst, wenn es lange nach dem Ende des Beschriebenen kommt.",
                         "data": {
                             "late_said_after": "Sagen, wie lange her, ab",
@@ -383,7 +369,7 @@
                         }
                     },
                     "advanced": {
-                        "name": "Erweitert",
+                        "name": "Erweitert - Frigate",
                         "description": "Was eine Benachrichtigung auslöst. Frigate lässt ein Objekt aus Reviews heraus, bis es sich bewegt hat, daher kann ein Auto, das beim Erscheinen anhält, minutenlang auf eines warten.",
                         "data": {
                             "notify_from": "Benachrichtigen aus",
@@ -392,6 +378,20 @@
                         "data_description": {
                             "notify_from": "Nur Frigates Reviews, aus dem MQTT-Topic `reviews`, wie der Frigate-Blueprint, oder auch seine Events, aus dem Topic `events`, die verfolgten Objekte, sodass ein Objekt ohne Review gemeldet wird, sobald es in einer Zone ist; das Review übernimmt die Benachrichtigung, wenn es kommt.",
                             "review_wait": "Wie lange ein Objekt auf sein Review wartet, bevor es allein gemeldet wird. Fast alle Reviews kommen innerhalb von 2 Sekunden."
+                        }
+                    },
+                    "genai": {
+                        "name": "Erweitert - Frigate GenAI",
+                        "description": "Frigates eigene GenAI-Einstellungen: welche seiner Objektbeschreibungen gemeldet werden, die jeweils die Benachrichtigung des Reviews ersetzen, und wie lange auf das gewartet wird, was es hinzufügt. Ob seine Review-Zusammenfassungen verwendet werden, steht unter Bildanalyse.",
+                        "data": {
+                            "descriptions": "Objektbeschreibungen",
+                            "unreviewed_descriptions": "Beschreibungen ohne Review",
+                            "genai_wait": "Auf GenAI warten"
+                        },
+                        "data_description": {
+                            "descriptions": "Die Benachrichtigung mit Frigates Beschreibung jedes Objekts im Review aktualisieren.",
+                            "unreviewed_descriptions": "Auch Beschreibungen von Objekten melden, zu denen Frigate kein Review erstellt hat, etwa außerhalb der Zonen, die ein Alarm braucht.",
+                            "genai_wait": "Wie lange ein beendetes Review für die Ergänzungen von GenAI aufbewahrt wird, und eine Beschreibung für ihr Review."
                         }
                     }
                 }
@@ -424,23 +424,30 @@
                         },
                         "data_description": {
                             "anpr_own_classification": "anpr2mqtts eigene Einordnung als bekannt, gefährlich und ignoriert, Verlauf und DVLA-Daten für seine Sichtungen behalten. Ausschalten, um sie hier mit den Fahrzeugkategorien einzuordnen, wie Frigates Kennzeichen, anpr2mqtt ist dann nur Quelle von Kennzeichen und Bild.",
-                            "priority_known": "Wie anpr2mqtt sagt ist die Priorität, die anpr2mqtt dem Ziel oder der Gruppe des Fahrzeugs gibt, oder mittel."
+                            "priority_known": "Wie anpr2mqtt sagt ist die Priorität, die anpr2mqtt dem Ziel oder der Gruppe des Fahrzeugs gibt, oder mittel.",
+                            "priority_dangerous": "Die Priorität eines Fahrzeugs, das anpr2mqtt als gefährlich einstuft, oder keine Benachrichtigung.",
+                            "priority_unknown": "Die Priorität eines Fahrzeugs, das anpr2mqtt nicht kennt, oder keine Benachrichtigung.",
+                            "priority_ignored": "Die Priorität eines Fahrzeugs, das anpr2mqtt ignoriert, oder keine Benachrichtigung.",
+                            "scenarios_dangerous": "Supernotify-Szenarien, die einer Benachrichtigung über ein gefährliches Fahrzeug hinzugefügt werden.",
+                            "scenarios_unknown": "Supernotify-Szenarien, die einer Benachrichtigung über ein unbekanntes Fahrzeug hinzugefügt werden.",
+                            "scenarios_known": "Supernotify-Szenarien, die einer Benachrichtigung über ein bekanntes Fahrzeug hinzugefügt werden.",
+                            "scenarios_ignored": "Supernotify-Szenarien, die einer Benachrichtigung über ein ignoriertes Fahrzeug hinzugefügt werden."
                         }
                     },
                     "vision": {
                         "name": "Bildanalyse",
-                        "description": "Die Ereignisse dieser Kamera, deren Benachrichtigungen LLM Vision beschreibt, in jedem Eintrag der Kamera gleich.",
+                        "description": "Die Ereignisse dieser Kamera, deren Benachrichtigungen ein Analysator beschreibt, gleich in jedem Eintrag der Kamera.",
                         "data": {
                             "llmvision_events": "Analysiert",
+                            "vision_analyzer": "Analysator",
                             "vision_flow": "Analyse",
-                            "vision_wait": "Auf Analyse warten",
-                            "vision_clip_seconds": "Cliplänge"
+                            "vision_wait": "Auf Analyse warten"
                         },
                         "data_description": {
-                            "llmvision_events": "Wie Analyse es wählt, werden seine Bilder oder ein Clip an den Analysator gesendet, und die Benachrichtigung sagt, was er als geschehen nennt, mit höherer Priorität, wenn er eine Bedrohung sieht. Nur die hier hinzugefügten werden aufgeführt. Ein Kennzeichen wird nur über Supernotify analysiert.",
-                            "vision_flow": "Wie die gewählten Ereignisse den Analysator durchlaufen, gleich in jedem Eintrag der Kamera. Zuerst analysieren hält die Benachrichtigung zurück, bis der Analysator antwortet, und sendet dann, was er sagt. Antwortet er nicht innerhalb von Auf Analyse warten oder scheitert er, wird das Ereignis so gemeldet, wie es ist, und die Antwort folgt als Aktualisierung. anpr2mqtt hat bereits etwas gefunden, daher wird immer gemeldet, auch wenn der Analysator sagt, dass nichts geschehen ist. Der Clip sind einige Sekunden des Streams der verknüpften Kamera.",
-                            "vision_wait": "Wie lange eine Benachrichtigung höchstens auf eine Analyse davor wartet. Ein Clip dauert länger als ein Bild, da zuerst einige Sekunden des Streams aufgenommen werden.",
-                            "vision_clip_seconds": "Wie viele Sekunden des Kamerastreams für einen Clip aufgenommen werden, bevor er analysiert wird. Länger zeigt mehr, hält die Benachrichtigung aber länger zurück und kostet mehr Tokens."
+                            "llmvision_events": "Ihre Benachrichtigungen sagen, was laut Analysator passiert ist, mit höherer Priorität, wenn er eine Bedrohung sieht. Nur hier hinzugefügte werden aufgeführt. Ein Kennzeichen wird nur über Supernotify analysiert.",
+                            "vision_analyzer": "An welchen Analysator die gewählten Ereignisse gesendet werden, was auch entscheidet, was gesendet wird: einem Bild-Analysator die Bilder von anpr2mqtt von Kennzeichen oder Gesicht und der Szene, einem Video-Analysator einige Sekunden des Streams der verknüpften Kamera, so lang wie seine Cliplänge. Leer lassen für den Bild-Analysator. Gleich in jedem Eintrag der Kamera.",
+                            "vision_flow": "Keine Analyse benachrichtigt die gewählten Ereignisse so, wie sie sind. Auf Analyse warten hält die Benachrichtigung zurück, bis der Analysator antwortet, und sendet dann, was er sagt. Hat er innerhalb von Auf Analyse warten nicht geantwortet oder schlägt fehl, wird das Ereignis so benachrichtigt, wie es ist, und die Antwort folgt als Aktualisierung. Zuerst benachrichtigen, dann die Analyse senden benachrichtigt sofort und aktualisiert die Benachrichtigung dann mit dem, was der Analysator sagt. anpr2mqtt hat bereits etwas gefunden, daher wird immer benachrichtigt, auch wo der Analysator sagt, dass nichts passiert ist. Gleich in jedem Eintrag der Kamera.",
+                            "vision_wait": "Bei Auf Analyse warten, wie lange eine Benachrichtigung höchstens auf den Analysator wartet. Ein Video-Analysator braucht länger als ein Bild-Analysator, da er zuerst seinen Clip aufnimmt, daher länger als seine Cliplänge halten."
                         }
                     },
                     "notify": {
@@ -523,18 +530,18 @@
                 "sections": {
                     "vision": {
                         "name": "Bildanalyse",
-                        "description": "Die Ereignisse dieser Kamera, deren Benachrichtigungen LLM Vision beschreibt, in jedem Eintrag der Kamera gleich.",
+                        "description": "Die Ereignisse dieser Kamera, deren Benachrichtigungen ein Analysator beschreibt, gleich in jedem Eintrag der Kamera.",
                         "data": {
                             "llmvision_events": "Analysiert",
+                            "vision_analyzer": "Analysator",
                             "vision_flow": "Analyse",
-                            "vision_wait": "Auf Analyse warten",
-                            "vision_clip_seconds": "Cliplänge"
+                            "vision_wait": "Auf Analyse warten"
                         },
                         "data_description": {
-                            "llmvision_events": "Wie Analyse es wählt, werden seine Bilder oder ein Clip an den Analysator gesendet, und die Benachrichtigung sagt, was er als geschehen nennt, mit höherer Priorität, wenn er eine Bedrohung sieht. Nur die hier hinzugefügten werden aufgeführt. Ein Kennzeichen wird nur über Supernotify analysiert.",
-                            "vision_flow": "Wie die gewählten Ereignisse den Analysator durchlaufen, gleich in jedem Eintrag der Kamera. Zuerst analysieren hält die Benachrichtigung zurück, bis der Analysator antwortet, und sendet dann, was er sagt. Antwortet er nicht innerhalb von Auf Analyse warten oder scheitert er, wird das Ereignis so gemeldet, wie es ist, und die Antwort folgt als Aktualisierung. anpr2mqtt hat bereits etwas gefunden, daher wird immer gemeldet, auch wenn der Analysator sagt, dass nichts geschehen ist. Der Clip sind einige Sekunden des Streams der verknüpften Kamera.",
-                            "vision_wait": "Wie lange eine Benachrichtigung höchstens auf eine Analyse davor wartet. Ein Clip dauert länger als ein Bild, da zuerst einige Sekunden des Streams aufgenommen werden.",
-                            "vision_clip_seconds": "Wie viele Sekunden des Kamerastreams für einen Clip aufgenommen werden, bevor er analysiert wird. Länger zeigt mehr, hält die Benachrichtigung aber länger zurück und kostet mehr Tokens."
+                            "llmvision_events": "Ihre Benachrichtigungen sagen, was laut Analysator passiert ist, mit höherer Priorität, wenn er eine Bedrohung sieht. Nur hier hinzugefügte werden aufgeführt. Ein Kennzeichen wird nur über Supernotify analysiert.",
+                            "vision_analyzer": "An welchen Analysator die gewählten Ereignisse gesendet werden, was auch entscheidet, was gesendet wird: einem Bild-Analysator die Bilder von anpr2mqtt von Kennzeichen oder Gesicht und der Szene, einem Video-Analysator einige Sekunden des Streams der verknüpften Kamera, so lang wie seine Cliplänge. Leer lassen für den Bild-Analysator. Gleich in jedem Eintrag der Kamera.",
+                            "vision_flow": "Keine Analyse benachrichtigt die gewählten Ereignisse so, wie sie sind. Auf Analyse warten hält die Benachrichtigung zurück, bis der Analysator antwortet, und sendet dann, was er sagt. Hat er innerhalb von Auf Analyse warten nicht geantwortet oder schlägt fehl, wird das Ereignis so benachrichtigt, wie es ist, und die Antwort folgt als Aktualisierung. Zuerst benachrichtigen, dann die Analyse senden benachrichtigt sofort und aktualisiert die Benachrichtigung dann mit dem, was der Analysator sagt. anpr2mqtt hat bereits etwas gefunden, daher wird immer benachrichtigt, auch wo der Analysator sagt, dass nichts passiert ist. Gleich in jedem Eintrag der Kamera.",
+                            "vision_wait": "Bei Auf Analyse warten, wie lange eine Benachrichtigung höchstens auf den Analysator wartet. Ein Video-Analysator braucht länger als ein Bild-Analysator, da er zuerst seinen Clip aufnimmt, daher länger als seine Cliplänge halten."
                         }
                     },
                     "notify": {
@@ -577,18 +584,18 @@
                 "sections": {
                     "vision": {
                         "name": "Bildanalyse",
-                        "description": "Ereignisse, die stattdessen an LLM Vision gesendet werden, und nur gemeldet, wenn es sagt, dass etwas passiert ist.",
+                        "description": "Ereignisse, die an einen Analysator gesendet werden, statt so benachrichtigt zu werden, wie sie sind, und so benachrichtigt, wie er sagt, oder gar nicht, wo er sagt, dass nichts passiert ist.",
                         "data": {
                             "onvif_llmvision_events": "An den Analysator senden",
+                            "vision_analyzer": "Analysator",
                             "vision_flow": "Analyse",
-                            "vision_wait": "Auf Analyse warten",
-                            "vision_clip_seconds": "Cliplänge"
+                            "vision_wait": "Auf Analyse warten"
                         },
                         "data_description": {
-                            "onvif_llmvision_events": "Analysiert, wie Analyse es wählt, statt so gemeldet, wie sie sind, damit eine von einem Schatten überquerte Linie nicht gemeldet werden muss. So gemeldet, wie sie sind, wenn LLM Vision ausgeschaltet ist. Nicht für Ereignisse, die auch oben gewählt sind.",
-                            "vision_flow": "Wie die unten gewählten Ereignisse den Analysator durchlaufen. Zuerst analysieren hält die Benachrichtigung zurück, bis der Analysator antwortet, und sendet dann, was er sagt, oder nichts, wenn er sagt, dass nichts geschehen ist. Antwortet er nicht innerhalb von Auf Analyse warten oder scheitert er, wird das Ereignis so gemeldet, wie es ist, und die Antwort folgt als Aktualisierung. Der Clip sind einige Sekunden des Kamerastreams, aufgenommen, wenn das Ereignis beginnt.",
-                            "vision_wait": "Wie lange eine Benachrichtigung höchstens auf eine Analyse davor wartet. Ein Clip dauert länger als ein Bild, da zuerst einige Sekunden des Streams aufgenommen werden.",
-                            "vision_clip_seconds": "Wie viele Sekunden des Kamerastreams für einen Clip aufgenommen werden, bevor er analysiert wird. Länger zeigt mehr, hält die Benachrichtigung aber länger zurück und kostet mehr Tokens."
+                            "onvif_llmvision_events": "Analysiert, wie Analyse es wählt, statt so benachrichtigt, wie sie sind, damit eine von einem Schatten überquerte Linie nicht benachrichtigt werden muss. So benachrichtigt, wie sie sind, wo der Analysator nicht genutzt werden kann, etwa wenn sein Eintrag deaktiviert ist. Nicht für Ereignisse, die auch oben gewählt sind.",
+                            "vision_analyzer": "An welchen Analysator die gewählten Ereignisse gesendet werden, was auch entscheidet, was gesendet wird: einem Bild-Analysator der Schnappschuss der Kamera, wenn das Ereignis beginnt, einem Video-Analysator einige Sekunden des Kamerastreams, so lang wie seine Cliplänge. Leer lassen für den Bild-Analysator.",
+                            "vision_flow": "Keine Analyse benachrichtigt die gewählten Ereignisse so, wie sie sind. Auf Analyse warten hält die Benachrichtigung zurück, bis der Analysator antwortet, und sendet dann, was er sagt, oder nichts, wo er sagt, dass nichts passiert ist. Hat er innerhalb von Auf Analyse warten nicht geantwortet oder schlägt fehl, wird das Ereignis so benachrichtigt, wie es ist, und die Antwort folgt als Aktualisierung. Zuerst benachrichtigen, dann die Analyse senden benachrichtigt sofort und aktualisiert die Benachrichtigung dann mit dem, was der Analysator sagt.",
+                            "vision_wait": "Bei Auf Analyse warten, wie lange eine Benachrichtigung höchstens auf den Analysator wartet. Ein Video-Analysator braucht länger als ein Bild-Analysator, da er zuerst seinen Clip aufnimmt, daher länger als seine Cliplänge halten."
                         }
                     },
                     "notify": {
@@ -608,13 +615,45 @@
                         }
                     }
                 }
+            },
+            "image_analyzer": {
+                "title": "{name}",
+                "description": "Ein Bild-Analysator, dem ein Schnappschuss gesendet wird: der einer Frigate-Kamera, wenn die Überprüfung beginnt, der einer ONVIF-Kamera, wenn ihr Ereignis beginnt, oder die Bilder von anpr2mqtt von Kennzeichen oder Gesicht und der Szene. Jede Kamera wählt ihren Analysator in ihren Einstellungen unter Bildanalyse.",
+                "data": {
+                    "llmvision_provider": "Anbieter",
+                    "llmvision_model": "Modell",
+                    "llmvision_width": "Bildbreite"
+                },
+                "data_description": {
+                    "llmvision_provider": "Welchen KI-Anbieter von LLM Vision dieser Analysator nutzt. Leer lassen für den ersten.",
+                    "llmvision_model": "Leer lassen für das Standardmodell des Anbieters.",
+                    "llmvision_width": "Jedes Bild wird vor dem Senden auf diese Breite skaliert. Breiter zeigt mehr Details, etwa ein dünnes Werkzeug, kostet aber mehr Tokens."
+                }
+            },
+            "video_analyzer": {
+                "title": "{name}",
+                "description": "Ein Video-Analysator, dem ein Clip gesendet wird: der eigene einer Frigate-Überprüfung, sobald Frigate sie beendet, oder bei einer ONVIF- oder anpr2mqtt-Kamera einige Sekunden ihres Streams. Jede Kamera wählt ihren Analysator in ihren Einstellungen unter Bildanalyse.",
+                "data": {
+                    "llmvision_provider": "Anbieter",
+                    "llmvision_model": "Modell",
+                    "llmvision_width": "Bildbreite",
+                    "llmvision_frames": "Bilder",
+                    "vision_clip_seconds": "Cliplänge"
+                },
+                "data_description": {
+                    "llmvision_provider": "Welchen KI-Anbieter von LLM Vision dieser Analysator nutzt. Leer lassen für den ersten.",
+                    "llmvision_model": "Leer lassen für das Standardmodell des Anbieters.",
+                    "llmvision_width": "Jedes Bild wird vor dem Senden auf diese Breite skaliert. Breiter zeigt mehr Details, etwa ein dünnes Werkzeug, kostet aber mehr Tokens.",
+                    "llmvision_frames": "Wie viele Bilder des Clips gesendet werden, die mit der meisten Bewegung. Mehr sehen mehr, etwa etwas Getragenes, aber jedes kostet mehr Tokens.",
+                    "vision_clip_seconds": "Bei einer ONVIF- oder anpr2mqtt-Kamera, wie viele Sekunden ihres Streams als Clip aufgenommen werden, bevor er analysiert wird. Länger sieht mehr, hält aber die Benachrichtigung länger zurück und kostet mehr Tokens. Eine Frigate-Überprüfung hat ihren eigenen Clip."
+                }
             }
         },
         "error": {
             "summary_undeliverable": "Regelmäßige Berichte werden gar nicht zugestellt: Für den regelmäßigen GenAI-Bericht von Frigate sind keine Zustellungen gewählt, und Supernotify hat keine E-Mail-Zustellung als Ersatz. Wähle eine Zustellung, setze Bericht senden auf Aus, oder speichere erneut, um es so zu belassen.",
             "archive_unreadable": "Das Archiv konnte nicht gelesen werden. Laden Sie ein .tar oder .tar.gz mit anpr2mqtt.yaml hoch.",
             "no_events_chosen": "Wählen Sie mindestens ein Ereignis",
-            "event_notified_and_sent": "Ein Ereignis kann gemeldet oder an LLM Vision gesendet werden, aber nicht beides"
+            "event_notified_and_sent": "Ein Ereignis kann benachrichtigt oder an den Analysator gesendet werden, aber nicht beides"
         },
         "create_entry": {
             "anpr2mqtt_imported": "Aus anpr2mqtt importiert:\n\n{imported}"
@@ -745,25 +784,11 @@
                 "none": "Nichts"
             }
         },
-        "vision_analyzer": {
-            "options": {
-                "llmvision": "LLM Vision"
-            }
-        },
         "vision_flow": {
             "options": {
-                "none": "Nicht analysiert",
-                "image_first": "Bild analysieren, dann benachrichtigen",
-                "clip_first": "Clip analysieren, dann benachrichtigen",
-                "notify_first": "Benachrichtigen, dann Clip analysieren"
-            }
-        },
-        "vision_flow_events": {
-            "options": {
-                "none": "Nicht analysiert",
-                "image_first": "Bild analysieren, dann benachrichtigen",
-                "clip_first": "Clip des Streams analysieren, dann benachrichtigen",
-                "notify_first": "Benachrichtigen, dann Bild analysieren"
+                "none": "Keine Analyse",
+                "wait": "Auf Analyse warten",
+                "notify_first": "Zuerst benachrichtigen, dann die Analyse senden"
             }
         }
     },
@@ -792,7 +817,8 @@
                         "priority": "Mit dieser Priorität senden. Leer lassen, um die der Benachrichtigung zu behalten.",
                         "silence": "Die Benachrichtigung gar nicht senden.",
                         "remove": "Den gefundenen Text aus der Nachricht entfernen, etwa eine Risikostufe am Anfang.",
-                        "scenarios": "Diese Supernotify-Szenarien auf die Benachrichtigung anwenden."
+                        "scenarios": "Diese Supernotify-Szenarien auf die Benachrichtigung anwenden.",
+                        "name": "Wie die Regel in der Liste der Regeln heißt."
                     }
                 },
                 "reconfigure": {
@@ -813,7 +839,8 @@
                         "priority": "Mit dieser Priorität senden. Leer lassen, um die der Benachrichtigung zu behalten.",
                         "silence": "Die Benachrichtigung gar nicht senden.",
                         "remove": "Den gefundenen Text aus der Nachricht entfernen, etwa eine Risikostufe am Anfang.",
-                        "scenarios": "Diese Supernotify-Szenarien auf die Benachrichtigung anwenden."
+                        "scenarios": "Diese Supernotify-Szenarien auf die Benachrichtigung anwenden.",
+                        "name": "Wie die Regel in der Liste der Regeln heißt."
                     }
                 }
             },
@@ -846,7 +873,10 @@
                         "ignore": "Ihre Kennzeichen verwerfen, ohne Benachrichtigung oder Sichtung, etwa das als Kennzeichen falsch gelesene Logo eines Tankwagens.",
                         "description": "In einer Benachrichtigung genannt, wo ein Kennzeichen keine eigene Beschreibung hat.",
                         "lookup": "Ihre Kennzeichen im Fahrzeugregister nachschlagen. Kennzeichen ohne Kategorie werden immer nachgeschlagen.",
-                        "plates": "Jeweils ein Kennzeichen oder ein regulärer Ausdruck für eine Reihe von Kennzeichen, mit eigener Beschreibung und den Lesungen, die eigentlich es sind."
+                        "plates": "Jeweils ein Kennzeichen oder ein regulärer Ausdruck für eine Reihe von Kennzeichen, mit eigener Beschreibung und den Lesungen, die eigentlich es sind.",
+                        "name": "Wie die Kategorie heißt, wie in einer Benachrichtigung über ihre Fahrzeuge gesagt.",
+                        "kind": "Ob ihre Fahrzeuge bekannt sind, etwa die Autos der Familie, oder gefährlich, was ihre Priorität und Szenarien festlegt, wie unter Fahrzeuge in den globalen Einstellungen.",
+                        "icon": "Ein Symbol für die Kategorie, mit jeder Sichtung ihrer Kennzeichen weitergegeben, wie im Fahrzeugereignis, für ein Dashboard."
                     }
                 },
                 "reconfigure": {
@@ -865,7 +895,10 @@
                         "ignore": "Ihre Kennzeichen verwerfen, ohne Benachrichtigung oder Sichtung, etwa das als Kennzeichen falsch gelesene Logo eines Tankwagens.",
                         "description": "In einer Benachrichtigung genannt, wo ein Kennzeichen keine eigene Beschreibung hat.",
                         "lookup": "Ihre Kennzeichen im Fahrzeugregister nachschlagen. Kennzeichen ohne Kategorie werden immer nachgeschlagen.",
-                        "plates": "Jeweils ein Kennzeichen oder ein regulärer Ausdruck für eine Reihe von Kennzeichen, mit eigener Beschreibung und den Lesungen, die eigentlich es sind."
+                        "plates": "Jeweils ein Kennzeichen oder ein regulärer Ausdruck für eine Reihe von Kennzeichen, mit eigener Beschreibung und den Lesungen, die eigentlich es sind.",
+                        "name": "Wie die Kategorie heißt, wie in einer Benachrichtigung über ihre Fahrzeuge gesagt.",
+                        "kind": "Ob ihre Fahrzeuge bekannt sind, etwa die Autos der Familie, oder gefährlich, was ihre Priorität und Szenarien festlegt, wie unter Fahrzeuge in den globalen Einstellungen.",
+                        "icon": "Ein Symbol für die Kategorie, mit jeder Sichtung ihrer Kennzeichen weitergegeben, wie im Fahrzeugereignis, für ein Dashboard."
                     }
                 }
             },

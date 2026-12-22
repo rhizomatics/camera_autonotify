@@ -27,7 +27,7 @@ from custom_components.camera_autonotify.texts import ONVIF_EVENTS
 from tests.ha_testing import MockConfigEntry, MockModule, async_fire_time_changed, mock_integration
 
 from .conftest import english, mock_supernotify
-from .test_discovery import set_up_discovery
+from .test_discovery import by_entry, set_up_discovery
 from .test_health import loaded_frigate
 from .test_notifier import loaded_supernotify
 from .test_settings import fields_of
@@ -109,6 +109,7 @@ async def add_camera(hass: HomeAssistant, events: list[str], name: str = "Yard",
     await submit(hass, form, {"onvif_events": events})
     await hass.async_block_till_done()
     entry = onvif_entries(hass)[0]
+    options = by_entry(hass, options)
     if options:
         hass.config_entries.async_update_entry(entry, options=dict(entry.options) | options)
         await hass.config_entries.async_reload(entry.entry_id)

@@ -1,5 +1,5 @@
 """Find Frigate cameras, and zones if wanted, anpr2mqtt's cameras, Home Assistant's image processing entities, and ONVIF
-cameras, and set each up or offer it as a discovered config entry"""
+cameras, and set each up or offer it as a discovered config entry, and LLM Vision's analyzers, set up without asking"""
 
 from __future__ import annotations
 
@@ -7,15 +7,23 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.config_entries import SOURCE_IMPORT, SOURCE_INTEGRATION_DISCOVERY
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    SOURCE_IMPORT,
+    SOURCE_INTEGRATION_DISCOVERY,
+    ConfigEntry,
+    ConfigEntryChange,
+)
 from homeassistant.const import CONF_DEVICE_ID, CONF_NAME, CONF_TYPE
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import discovery_flow
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.start import async_at_started
 
 from .const import (
+    CONF_ANALYZER_SERVICE,
     CONF_ANPR2MQTT_DISCOVER,
     CONF_ANPR2MQTT_SILENT,
     CONF_AUTO_DISCOVER,
@@ -25,12 +33,19 @@ from .const import (
     CONF_IMAGE_PROCESSING_DISCOVER,
     CONF_IMAGE_PROCESSING_EVENTS,
     CONF_IMAGE_PROCESSING_SILENT,
+    CONF_LLMVISION_DISCOVER,
+    CONF_LLMVISION_FRAMES,
+    CONF_LLMVISION_MODEL,
+    CONF_LLMVISION_PROVIDER,
+    CONF_LLMVISION_USE,
+    CONF_LLMVISION_WIDTH,
     CONF_ONVIF_DISCOVER,
     CONF_SOURCE,
     CONF_SOURCE_ENTRY_ID,
     CONF_SOURCE_NAME,
     DOMAIN,
     FRIGATE_DOMAIN,
+    LLMVISION_DOMAIN,
     ONVIF_DOMAIN,
     SOURCE_ANPR2MQTT,
     SOURCE_FRIGATE,
@@ -40,9 +55,12 @@ from .const import (
     TYPE_ANPR_EVENT,
     TYPE_CAMERA,
     TYPE_DISCOVERY,
+    TYPE_IMAGE_ANALYZER,
     TYPE_IMAGE_PROCESSING,
     TYPE_ONVIF,
+    TYPE_VIDEO_ANALYZER,
     TYPE_ZONE,
+    VISION_LLMVISION,
 )
 from .imaging import IMAGE_PROCESSING_DOMAIN, kind_of
 
@@ -196,6 +214,37 @@ def event_entities(hass: HomeAssistant, source_entry_id: str) -> dict[str, er.Re
     return {e.unique_id: e for domain in (BINARY_SENSOR_DOMAIN, EVENT_DOMAIN) for e in entities if e.domain == domain}
 
 
+# LLM Vision's analyzers, by their kind, as titled, and the settings of each that 1.4.0-beta8 had for LLM Vision in
+# Global Settings, to start from, the frames only for clips
+LLMVISION_ANALYZERS = {
+    TYPE_IMAGE_ANALYZER: "LLM Vision Image Analysis",
+    TYPE_VIDEO_ANALYZER: "LLM Vision Video Analysis",
+}
+LLMVISION_SETTINGS = {
+    TYPE_IMAGE_ANALYZER: (CONF_LLMVISION_PROVIDER, CONF_LLMVISION_MODEL, CONF_LLMVISION_WIDTH),
+    TYPE_VIDEO_ANALYZER: (CONF_LLMVISION_PROVIDER, CONF_LLMVISION_MODEL, CONF_LLMVISION_WIDTH, CONF_LLMVISION_FRAMES),
+}
+# what the config flow is given of an analyzer found, its settings to start from
+ANALYZER_OPTIONS = "options"
+
+
+@callback
+def find_analyzers(hass: HomeAssistant, options: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """LLM Vision's image and video analyzers, once it's installed, with its settings in Global Settings as
+    1.4.0-beta8 had them"""
+    if not hass.config_entries.async_entries(LLMVISION_DOMAIN, include_ignore=False):
+        return []
+    return [
+        {
+            CONF_NAME: title,
+            CONF_TYPE: kind,
+            CONF_ANALYZER_SERVICE: VISION_LLMVISION,
+            ANALYZER_OPTIONS: {key: options[key] for key in LLMVISION_SETTINGS[kind] if options.get(key)},
+        }
+        for kind, title in LLMVISION_ANALYZERS.items()
+    ]
+
+
 @dataclass(frozen=True)
 class SourceDiscovery:
     """Whether a source's cameras and the like are found, and if so, set up without asking rather than offered as
@@ -210,6 +259,7 @@ FRIGATE = "frigate"
 ANPR2MQTT = "anpr2mqtt"
 IMAGE_PROCESSING = "image_processing"
 ONVIF = "onvif"
+LLMVISION = "llmvision"
 SOURCE_OF = {
     TYPE_ANPR: ANPR2MQTT,
     TYPE_ANPR_EVENT: ANPR2MQTT,
@@ -235,6 +285,11 @@ def discovery_settings(options: Mapping[str, Any]) -> dict[str, SourceDiscovery]
         ),
         # never without asking, there being nothing to notify until its events are chosen
         ONVIF: SourceDiscovery(bool(options.get(CONF_ONVIF_DISCOVER, True))),
+        # always without asking, an analyzer sending nothing until a camera does, and not where 1.4.0-beta8 had LLM
+        # Vision switched off, until saved again
+        LLMVISION: SourceDiscovery(
+            bool(options.get(CONF_LLMVISION_DISCOVER, options.get(CONF_LLMVISION_USE, True))), silent=True
+        ),
     }
 
 
@@ -269,6 +324,9 @@ def async_discover(hass: HomeAssistant) -> None:
         source = SOURCE_IMPORT if settings[SOURCE_OF.get(item.type, FRIGATE)].silent else SOURCE_INTEGRATION_DISCOVERY
         # those already configured, ignored or in progress are dropped by the flow's unique id
         discovery_flow.async_create_flow(hass, DOMAIN, context={"source": source}, data=flow_data(item))
+    if settings[LLMVISION].find:
+        for analyzer in find_analyzers(hass, options):
+            discovery_flow.async_create_flow(hass, DOMAIN, context={"source": SOURCE_IMPORT}, data=analyzer)
 
 
 def flow_data(item: Found) -> dict[str, Any]:
@@ -291,7 +349,7 @@ def find_all(hass: HomeAssistant) -> list[dict[str, Any]]:
 @callback
 def async_start_discovery(hass: HomeAssistant) -> None:
     """Look for cameras now, again whenever Frigate, MQTT or ONVIF adds an entity, as for a new camera or zone, and once Home
-    Assistant has started, for image processing entities"""
+    Assistant has started, for image processing entities, and for analyzers, whenever LLM Vision is added"""
 
     @callback
     def entity_registry_updated(event: Event[EventEntityRegistryUpdatedData]) -> None:
@@ -302,6 +360,14 @@ def async_start_discovery(hass: HomeAssistant) -> None:
             async_discover(hass)
 
     hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, entity_registry_updated)
+
+    @callback
+    def config_entry_changed(change: ConfigEntryChange, entry: ConfigEntry) -> None:
+        # LLM Vision installed, for its analyzers
+        if change is ConfigEntryChange.ADDED and entry.domain == LLMVISION_DOMAIN:
+            async_discover(hass)
+
+    async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, config_entry_changed)
     async_discover(hass)
 
     @callback

@@ -66,7 +66,7 @@ from .const import (
 from .entries import entry_name, global_settings, sent_to_llmvision
 from .frigate import base_url, hls_url, notifications_url, snapshot_url
 from .health import HealthSettings
-from .llmvision import Answer, async_describe_images, async_describe_stream, processor, raised
+from .llmvision import Answer, raised
 from .notifier import async_notified, async_notify_message, mobile_app_targets
 from .supernotify_api import source, supernotify_available
 from .texts import (
@@ -85,12 +85,12 @@ from .texts import (
     text,
 )
 from .vehicles import vehicle_named, vehicle_outcome, vehicles
-from .vision import async_run_flow, clip_seconds, flow
+from .vision import EVENTS_ANALYZER, analysis, async_run_flow, flow
+from .vision import chosen as vision_analyzer
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-    from .vision import Analysis
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -537,31 +537,18 @@ class AnprNotifier:
             if found is None:
                 async_notified(self.hass, self.entry.entry_id)
 
-        chosen = processor(self.hass) if sent_to_llmvision(self.entry) else None
+        chosen = (
+            vision_analyzer(self.hass, self.entry.options, EVENTS_ANALYZER) if sent_to_llmvision(self.entry) else None
+        )
         camera = self.linked_camera(sighting)
         sensor = sensor_entity(self.hass, self.entry)
         image = image_entity(self.hass, sensor) if sensor is not None else None
         images = [image] if image else [camera] if camera else []
         where = self.where(sighting, camera)
         seen = f"anpr2mqtt read a vehicle's number plate, {sighting.plate}."
-        analyse_image: Analysis | None = None
-        analyse_clip: Analysis | None = None
-        if chosen is not None and images:
-            by = chosen
-
-            async def analyse_image() -> Answer | None:
-                return await async_describe_images(self.hass, by, where, images, seen)
-
-            if camera:
-                stream = camera
-
-                async def analyse_clip() -> Answer | None:
-                    return await async_describe_stream(
-                        self.hass, by, where, stream, seen, clip_seconds(self.entry.options)
-                    )
-
+        analyse = analysis(self.hass, chosen, where, images, camera, seen)
         how, wait = flow(self.entry.options, DEFAULT_ANPR_VISION_FLOW) if chosen else (VISION_FLOW_NONE, 0.0)
-        await async_run_flow(how, wait, notify, analyse_image, analyse_clip, gate=False)
+        await async_run_flow(how, wait, notify, analyse, gate=False)
 
 
 def dvla(reg_info: object) -> str | None:

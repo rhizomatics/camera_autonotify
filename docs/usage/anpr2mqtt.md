@@ -84,9 +84,9 @@ anpr2mqtt reading the same plate from both Frigate and an ANPR/ALPR camera's ima
 ## LLM Vision
 
 With [LLM Vision](llm_vision.md) installed and an AI provider added, each anpr2mqtt entry has a *Vision Analysis*
-section, collapsed until opened, to choose which of the camera's plates and other events it analyses, and how, of
-the four options in [Vision Analysis](vision_analysis.md#the-four-options). The choice is the camera's, the same in
-each of its entries. Each notification chosen says what LLM Vision says is going on around the plate or face, such
+section, collapsed until opened, to choose which of the camera's plates and other events are analysed, by which
+analyzer, the image or the video analyzer, and how, as set out in [Vision Analysis](vision_analysis.md#the-options).
+The choice is the camera's, the same in each of its entries. Each notification chosen says what LLM Vision says is going on around the plate or face, such
 as a delivery van backing up. See
 [anpr2mqtt Cameras](llm_vision.md#anpr2mqtt-cameras).
 
