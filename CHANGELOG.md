@@ -40,6 +40,7 @@ title: What's New
 - Titles say where an entry is from after a dash, *Driveway - Frigate*, *Driveway - ONVIF*, *Driveway - Image processing* or *plate driveway - anpr2mqtt*, as Appliance AutoNotify titles its appliances, rather than in brackets. Titles with it in brackets, as *Driveway (Frigate)*, are changed to match, and anpr2mqtt's, which had their device to say so, have it added unless they say anpr2mqtt already
 - No device of Camera Auto Notify's beside each camera's own, as there was from Home Assistant 2026.8: the *Last notification snapshot* camera is on the camera's own device, keeping its entity id, as Home Assistant's own helpers put theirs. The device made by earlier betas is removed
 - *Add camera* on Camera Auto Notify's page, which said *Add service*, lists every camera found and not yet added, from Frigate, anpr2mqtt, image processing and ONVIF, an ignored one too. It was only for ONVIF cameras once Global Settings was set up
+- Tested with Home Assistant 2026.12.3
 ## 🐞 Fixes
 - Frigate cameras and zones, and image processing entities, added before 1.0.0 are now titled as *Driveway - Frigate*, as later ones are, so a camera's Frigate, ONVIF and anpr2mqtt entries can be told apart. Notifications still say just *Driveway*. A title changed by hand since isn't changed again
 - A GenAI description or summary whose priority a rule chose, such as *HIGH RISK* at `high`, now sounds at that priority with *Sound only the first* on.
