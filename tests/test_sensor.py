@@ -35,7 +35,13 @@ WHEN = "2026-12-20T10:00:00+00:00"
 def signals(hass: HomeAssistant, entry_id: str = ENTRY_ID) -> list[datetime]:
     """The times the entry's notifications were said to have gone"""
     found: list[datetime] = []
-    async_dispatcher_connect(hass, SIGNAL_NOTIFIED.format(entry_id), lambda when, _: found.append(when))
+
+    # in the event loop, not a thread, which might not have run by the time the test looks
+    @callback
+    def notified(when: datetime, _: Context) -> None:
+        found.append(when)
+
+    async_dispatcher_connect(hass, SIGNAL_NOTIFIED.format(entry_id), notified)
     return found
 
 

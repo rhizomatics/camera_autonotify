@@ -3,7 +3,7 @@ name = "camera_autonotify"
 description = "Home Assistant custom component for automatic camera notifications through Supernotify, starting with Frigate"
 readme = "README.md"
 dynamic = ["version"]
-requires-python = ">=3.14.2"
+requires-python = ">=3.14.5"
 dependencies = [
     "homeassistant>=2026.12.3",
 ]
