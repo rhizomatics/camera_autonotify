@@ -24,11 +24,12 @@ See [RFCs](../developer/rfcs/index.md)
       the text. Its `event_reel_event` might instead make it a source. Ideas worth taking from it: a shorter cooldown
       when the AI saw nothing or failed, a backup camera for the same place when the first's frames fail, extra
       instructions for each camera, and one job at a time for a local model
-- Analyzers: an *Add analyzer* button in *Global Settings*, making a subentry as rules and vehicle categories are.
-  An analyzer is a named way of analysing, not a service: the vision analysis service it uses, with that service's
-  settings, such as LLM Vision's provider and model, and its own prompt, max tokens, frames and image width. A
-  camera's *Vision Analysis* already chooses an *Analyzer*, for now just one for each service, so one service can
-  then have several:
+- More analyzers: an *Add analyzer* button, making another analyzer entry. An analyzer is a named way of
+  analysing, not a service: the vision analysis service it uses, with that service's settings, such as LLM Vision's
+  provider and model, and its own prompt, max tokens, frames and image width. Started in 1.4.0: LLM Vision's image
+  and video analyzers are entries of their own, added by themselves, with the provider, model, frames, image width
+  and clip length, and a camera's *Vision Analysis* chooses one by its entry. Still to come, so one service can have
+  several of each kind:
     - LLM Vision with a prompt for the drive, about vehicles and deliveries, and another for the garden, about
       wildlife, each chosen by the cameras it suits
     - A small, cheap model by day, and a larger one at night, with a prompt for infrared's grey images. Chosen by
@@ -37,8 +38,7 @@ See [RFCs](../developer/rfcs/index.md)
     - The prompt changes, but not what's asked for: the JSON schema of title, description, threat level and whether
       anything happened stays Camera Auto Notify's, so every analyzer's answer is read the same way. A prompt of
       your own replaces only the instructions, with the camera's name and what it saw still filled in
-    - Today's *LLM Vision* section of *Global Settings* becomes the first analyzer, the default, used by any camera
-      that doesn't choose one, so nothing set now is lost
+    - Max tokens and the prompt as settings of each analyzer
     - An analyzer for a service not known here, by its action and what it takes. Hard, since Home Assistant has no
       way to use an action's schema as a template: a field taking a camera only takes a real one, not a placeholder
       for the camera being notified, and each answer still has to be read as a title, description and threat level.

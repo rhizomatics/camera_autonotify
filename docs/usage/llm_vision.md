@@ -27,15 +27,22 @@ the wording. Each is also kept in LLM Vision's own timeline.
 ## Setting Up
 
 1. Install LLM Vision and add an AI provider in its integration
-2. That's all: Camera Auto Notify finds the provider, and *Global Settings* gets an *LLM Vision* section
+2. That's all: Camera Auto Notify adds two [analyzers](vision_analysis.md#analyzers), *LLM Vision Image Analysis*
+   and *LLM Vision Video Analysis*, each an entry of its own, listed with the cameras
+
+Each analyzer's own settings, from its *Configure* button:
 
 | Setting | Default | |
 |---------|---------|-|
-| *Use LLM Vision* | On | Off sends nothing to LLM Vision from any camera, whatever each camera's settings say |
 | *Provider* | The first | Which of LLM Vision's providers |
 | *Model* | The provider's own | Such as a larger model, where the provider's default misses detail |
-| *Frames* | 3 | How many frames of a Frigate review's clips are sent, those with the most movement |
 | *Image width* | 1280 pixels | Each image is scaled to this width before it's sent |
+| *Frames* | 3 | The video analyzer only: how many frames of the clip are sent, those with the most movement |
+| *Clip length* | 5 seconds | The video analyzer only: how many seconds of an ONVIF or anpr2mqtt camera's stream make its clip |
+
+To stop using one, disable its entry: a deleted one is added again. To stop them being added at all, turn off *Find
+automatically* in *Advanced - LLM Vision* in *Global Settings*. Up to 1.4.0-beta8, *Provider*, *Model*, *Frames* and
+*Image width* were in *Global Settings*, with *Use LLM Vision*. The analyzers start from them.
 
 More frames and wider images show more, such as something carried, but cost more tokens on each call. In an early
 test, three frames at 1280 pixels with a small model described someone dragging a log with a hookaroonie as
@@ -47,14 +54,15 @@ GenAI uses the same provider account, they share it.
 
 ## Frigate Cameras
 
-In a camera's or zone's settings, *Vision Analysis* has *Analyzer*, the analyzer reviews are sent to, LLM Vision
-as *Global Settings* sets it being the only one so far. *Analysis* chooses how: the camera's image or the review's
-clip analysed before the first notification, the clip analysed after it, or not at all, as set out in
-[Vision Analysis](vision_analysis.md#the-four-options). *Send* chooses which reviews:
+In a camera's or zone's settings, *Vision Analysis* has *Analyzer*, the analyzer reviews are sent to: the image
+analyzer, sent the camera's image as the review starts, or the video analyzer, sent the review's clip once it ends,
+which is the one used when none is chosen. *Analysis* chooses whether the first notification waits for it, or is
+sent first and updated, or nothing is analysed, as set out in [Vision Analysis](vision_analysis.md#the-options).
+*Send* chooses which reviews:
 
 | Choice | What's sent |
 |--------|-------------|
-| *Automatic* | Alerts, where Frigate's GenAI summaries aren't used for the camera, or it's analysed before notifying, and otherwise nothing |
+| *Automatic* | Alerts, where Frigate's GenAI summaries aren't used for the camera, or *Wait for analysis* is chosen, and otherwise nothing |
 | *Alerts* | Each alert notified |
 | *Alerts and detections* | Each review notified |
 
@@ -62,20 +70,20 @@ A review is only sent if it was to be notified, after the camera's filters, cool
 nothing. LLM Vision fetches the clips of the review's objects from Frigate, and what it says updates the notification
 already sent, as a Frigate GenAI summary does: its title and description, a priority by its threat level, the
 camera's other *Vision Analysis* settings for the threat priorities, the lowest threat level and the image shown, and its *Late
-Analysis* settings for when it comes long after the review ended, as for Frigate's GenAI. The image shown is only
-what's notified: LLM Vision is sent the review's clips, of which it looks at *Frames* frames. See [When GenAI Is Late](genai.md#when-genai-is-late).
+Analysis Handling* settings for when it comes long after the review ended, as for Frigate's GenAI. The image shown is
+only what's notified: the video analyzer sends LLM Vision the review's clips, of which it looks at *Frames* frames. See [When GenAI Is Late](genai.md#when-genai-is-late).
 
 With Frigate's GenAI on too, each updates the notification as it comes.
 
 ## ONVIF Cameras
 
 An ONVIF camera's settings have a second list of events, *Send to the analyzer*, in their own *Vision Analysis*
-section, collapsed until opened, with *Analysis* and *Wait for analysis*, as for a Frigate camera. To begin with, an
-event there is analysed by the camera's snapshot as it starts, and notified only if LLM Vision says something
-happened, with its title and description, at the camera's priority, raised by the threat level. So a line crossed by
-a shadow isn't notified, and one crossed by a person is. *Analyse a clip of the stream, then notify* sends a few
-seconds of the camera's stream instead, and *Notify, then analyse the image* notifies first. If LLM Vision is slow,
-fails or is switched off, the event is notified as it is. See [Other Sources](vision_analysis.md#other-sources).
+section, collapsed until opened, with *Analyzer*, *Analysis* and *Wait for analysis*, as for a Frigate camera. To
+begin with, an event there is sent to the image analyzer, the camera's snapshot as it starts, and notified only if
+LLM Vision says something happened, with its title and description, at the camera's priority, raised by the threat
+level. So a line crossed by a shadow isn't notified, and one crossed by a person is. The video analyzer sends a few
+seconds of the camera's stream instead, and *Notify first, then send the analysis* notifies first. If LLM Vision is
+slow, fails or its analyzer is disabled, the event is notified as it is. See [Other Sources](vision_analysis.md#other-sources).
 
 Digital inputs, relays, storage failures and recordings aren't offered, since a model can't add anything to them. An
 event can be in one list or the other, not both. The quiet period applies before anything is sent.
@@ -87,11 +95,11 @@ going on around it, such as a delivery van backing up, or someone with their fac
 
 Each anpr2mqtt camera's entries, one for its plates and one for each other event such as a face, have a *Vision
 Analysis* section, collapsed until opened, with *Analysed*. It lists the camera's events added to Camera Auto
-Notify, and what's chosen in one entry is the same in the camera's others, as are *Analysis* and *Wait for
-analysis*. To begin with, as each chosen event is notified, its images are sent to LLM Vision, the face then the
-whole scene, or the plate image, and the notification is updated with what it says happened, at a higher priority if
-it sees a threat, never lower. *Analyse the image, then notify* waits for that before notifying, and *Analyse a clip
-of the stream, then notify* sends a few seconds of the linked camera's stream. Where it says nothing happened, the
+Notify, and what's chosen in one entry is the same in the camera's others, as are *Analyzer*, *Analysis* and *Wait
+for analysis*. To begin with, as each chosen event is notified, its images are sent to the image analyzer, the face
+then the whole scene, or the plate image, and the notification is updated with what it says happened, at a higher
+priority if it sees a threat, never lower. *Wait for analysis* waits for that before notifying, and the video
+analyzer sends a few seconds of the linked camera's stream instead. Where it says nothing happened, the
 event is notified as it is, since anpr2mqtt has already found something.
 
 For a plate, the description goes before the plate's history, and only through Supernotify, since without it
@@ -104,7 +112,7 @@ automation. The two can't both describe the same camera without notifying twice.
 
 | | LLM Vision's blueprint | Camera Auto Notify |
 |---|---|---|
-| Setting up | An automation from the blueprint for a set of cameras, with about 40 inputs in five sections | Found once LLM Vision has a provider. Global settings, and one choice for each camera |
+| Setting up | An automation from the blueprint for a set of cameras, with about 40 inputs in five sections | Its two analyzers added once LLM Vision is installed, each with its provider and model, and one choice for each camera |
 | What starts it | A camera entity changing to a state, such as `recording`, or a motion sensor for each camera, in the same order as the cameras | A Frigate review notified, after the camera's labels, zones, severity, cooldown and rules, or an ONVIF event chosen |
 | What's sent | A few seconds of the camera's live stream, recorded from when it starts, by `stream_analyzer` | The clips of the review's objects from Frigate, by `video_analyzer`, once the review ends. For ONVIF, the camera's snapshot |
 | What comes back | Free text, with an optional title | A title, a description, whether anything happened and a threat level, by a JSON schema |

@@ -20,8 +20,8 @@ from .conftest import mock_supernotify
 from .test_anpr import IMAGE, add_anpr
 from .test_anpr import state as plate_state
 from .test_anpr_events import EVENT, FACE, NOW, SCENE, add_events, event_entries, fired
-from .test_discovery import set_up_discovery
-from .test_llmvision import SAID, add_llmvision, schema_of
+from .test_discovery import by_entry, set_up_discovery
+from .test_llmvision import SAID, add_analyzers, add_llmvision, analyzer_id, schema_of
 from .test_settings import fields_of
 
 FACE_UID = "anpr2mqtt:event:face_front"
@@ -48,14 +48,22 @@ async def test_section_shared_by_the_camera(hass: HomeAssistant):
         # the face already in its name
         FACE_UID: "face front",
     }
-    assert fields_of(dict(form))["vision.vision_flow"].config["translation_key"] == "vision_flow_events"
+    shown = fields_of(dict(form))
+    assert [name for name in shown if name.startswith("vision.")] == [
+        "vision.llmvision_events",
+        "vision.vision_analyzer",
+        "vision.vision_flow",
+        "vision.vision_wait",
+    ]
+    assert shown["vision.vision_flow"].config["options"] == ["none", "wait", "notify_first"]
+    video = analyzer_id(hass, "video_analyzer")
     given: dict[str, Any] = {
         "notify": {},
         "vision": {
             "llmvision_events": [FACE_UID, PLATE_UID],
-            "vision_flow": "image_first",
+            "vision_analyzer": video,
+            "vision_flow": "wait",
             "vision_wait": 20,
-            "vision_clip_seconds": 8,
         },
     }
     result = await hass.config_entries.options.async_configure(form["flow_id"], given)
@@ -63,7 +71,7 @@ async def test_section_shared_by_the_camera(hass: HomeAssistant):
     assert plate_entry(hass).options["llmvision_events"] == [FACE_UID, PLATE_UID]
     # how they're analysed, too
     shared = plate_entry(hass).options
-    assert (shared["vision_flow"], shared["vision_wait"], shared["vision_clip_seconds"]) == ("image_first", 20, 8)
+    assert (shared["vision_analyzer"], shared["vision_flow"], shared["vision_wait"]) == (video, "wait", 20)
 
     # and none, from the plate's entry, for both
     form = await hass.config_entries.options.async_init(plate_entry(hass).entry_id)
@@ -90,6 +98,7 @@ async def fire(hass: HomeAssistant, freezer: FrozenDateTimeFactory, sent: bool =
     hass.states.async_set(EVENT, NOW.isoformat(), fired())
     await set_up_discovery(hass, anpr2mqtt_silent=True)
     entry = event_entries(hass)[0]
+    options = by_entry(hass, options)
     if sent:
         hass.config_entries.async_update_entry(entry, options={"llmvision_events": [FACE_UID]} | options)
     freezer.tick(STARTUP_GRACE + 1)
@@ -135,6 +144,7 @@ async def test_event_left_as_is_when_nothing_happened(hass: HomeAssistant, freez
 async def described_plate(hass: HomeAssistant, said: dict[str, Any]) -> list[Any]:
     await async_load_texts(hass)
     actions = add_llmvision(hass, said=said)
+    add_analyzers(hass)
     calls = mock_supernotify(hass)
     add_anpr(hass)
     entry = MockConfigEntry(

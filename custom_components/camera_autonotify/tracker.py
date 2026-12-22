@@ -15,7 +15,7 @@ from typing import Any
 
 from homeassistant.util import slugify
 
-from .const import DEFAULT_VISION_WAIT, VISION_FLOW_AFTER, VISION_FLOW_CLIP, VISION_FLOW_IMAGE
+from .const import DEFAULT_VISION_WAIT, VISION_FLOW_AFTER, VISION_FLOW_WAIT
 
 SEVERITY_ALERT = "alert"
 SEVERITY_DETECTION = "detection"
@@ -97,10 +97,12 @@ class Settings:
     # the severities of the reviews notified that are sent to a processor once they end, such as LLM Vision, none
     # unless it's installed, not a setting of its own
     processed: frozenset[str] = frozenset()
-    # how they're sent: their image before the first notification, their clip before it, or their clip after it, and
-    # how long the first notification waits for the answer, at most, when it's before
+    # how they're sent: before the first notification, held for the answer, or after it, how long the first
+    # notification waits for the answer, at most, when it's before, and whether the analyzer takes a clip, the
+    # review's own once it ends, or else an image, the camera's as the review starts
     vision_flow: str = VISION_FLOW_AFTER
     vision_wait: float = DEFAULT_VISION_WAIT
+    vision_video: bool = True
 
     @classmethod
     def from_options(cls, options: Mapping[str, Any]) -> Settings:
@@ -453,7 +455,7 @@ class ReviewTracker:
         if tracked.notified_at is None:
             return self._first(tracked, now)
         if tracked.waiting is not None:
-            if tracked.analysing and review.ended and self.settings.vision_flow == VISION_FLOW_CLIP:
+            if tracked.analysing and review.ended and self.settings.vision_video:
                 # its clip sent for analysis now it's over, the first notification still held for the answer
                 self._retire(tracked, now)
             # held back, and sent as it is once it's due, with whatever has changed
@@ -550,8 +552,8 @@ class ReviewTracker:
         return list(self._described)
 
     def take_to_look_at(self) -> list[Review]:
-        """The reviews just seen since last asked, their first notification held, to send their image to a
-        processor"""
+        """The reviews since last asked to send their image to a processor: those just seen, their first notification
+        held for it, or just notified, its answer to follow as an update"""
         taken, self._to_look_at = self._to_look_at, []
         return taken
 
@@ -615,12 +617,15 @@ class ReviewTracker:
 
     def _analysed_first(self, review: Review) -> bool:
         """Whether a review's first notification waits for a processor, by its image or clip"""
-        return (
-            self.settings.vision_flow in (VISION_FLOW_IMAGE, VISION_FLOW_CLIP)
-            and review.severity in self.settings.processed
-            and bool(review.detections)
-            and not review.manual
-        )
+        return self.settings.vision_flow == VISION_FLOW_WAIT and self._processed(review)
+
+    def _analysed_after(self, review: Review) -> bool:
+        """Whether a review is sent to a processor once its first notification is sent"""
+        return self.settings.vision_flow == VISION_FLOW_AFTER and self._processed(review)
+
+    def _processed(self, review: Review) -> bool:
+        """Whether a review is of those sent to a processor, with something Frigate detected, not one made by hand"""
+        return review.severity in self.settings.processed and bool(review.detections) and not review.manual
 
     def _find(self, review_id: str) -> _Tracked | None:
         if (tracked := self._reviews.get(review_id)) is not None:
@@ -764,7 +769,7 @@ class ReviewTracker:
         if self._analysed_first(tracked.review):
             # held for the answer, as the initial delay holds it, but only as long as the analysis takes
             tracked.waiting, tracked.analysing = Reason.NEW, True
-            if self.settings.vision_flow == VISION_FLOW_IMAGE:
+            if not self.settings.vision_video:
                 self._to_look_at.append(tracked.review)
             elif tracked.review.ended:
                 self._retire(tracked, now)
@@ -777,6 +782,9 @@ class ReviewTracker:
     def _first_decision(self, tracked: _Tracked, now: float) -> Decision:
         described = self._take_described(tracked)
         decision = self._decide(tracked, Reason.NEW, described.description if described else None)
+        if self._analysed_after(tracked.review) and not self.settings.vision_video:
+            # its image analysed once it's notified, the answer an update
+            self._to_look_at.append(tracked.review)
         if tracked.review.ended:
             # over before it was told at all, so told once, with only what GenAI adds to follow
             self._retire(tracked, now)
@@ -810,13 +818,8 @@ class ReviewTracker:
         """Done with, but for what GenAI adds after, when that's wanted"""
         del self._reviews[tracked.review.id]
         review = tracked.review
-        # its clip, the image of one analysed first having been already
-        processed = (
-            review.severity in self.settings.processed
-            and bool(review.detections)
-            and not review.manual
-            and self.settings.vision_flow != VISION_FLOW_IMAGE
-        )
+        # its clip, where the analyzer takes one, and an image having been sent already where it doesn't
+        processed = self._processed(review) and self.settings.vision_video
         if processed:
             self._to_process.append(review)
         if self.settings.genai:

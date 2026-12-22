@@ -56,11 +56,11 @@
                 "description": "De quels événements de {name} être notifié ?\n\n{supernotify}",
                 "data": {
                     "onvif_events": "Événements",
-                    "onvif_llmvision_events": "Envoyer à LLM Vision"
+                    "onvif_llmvision_events": "Envoyer à l'analyseur"
                 },
                 "data_description": {
                     "onvif_events": "Seuls ceux choisis sont notifiés. Un événement précis, comme une personne, est en général plus discret que le mouvement. Seuls sont listés les événements que la caméra a signalés à Home Assistant et dont les entités sont activées. Si la caméra est aussi dans Frigate, ne choisissez que ce que Frigate ne peut pas voir, comme le bouton d'une sonnette, une entrée numérique ou un sabotage, pour ne pas être notifié deux fois.",
-                    "onvif_llmvision_events": "Pas notifiés d'eux-mêmes : l'image de la caméra est envoyée à LLM Vision au début de chacun, et notifiée seulement si LLM Vision dit qu'il s'est passé quelque chose, comme il le dit. Pas pour les événements déjà choisis plus haut."
+                    "onvif_llmvision_events": "Non notifiés d'eux-mêmes : l'instantané de la caméra est envoyé à l'analyseur d'image au début de chacun, et notifié seulement s'il dit que quelque chose s'est passé, comme il le dit. L'analyseur et son usage se changent dans les paramètres de la caméra une fois ajoutée. Pas pour les événements aussi choisis ci-dessus."
                 }
             }
         },
@@ -68,7 +68,7 @@
             "archive_unreadable": "Impossible de lire l'archive. Envoyez un .tar ou .tar.gz contenant anpr2mqtt.yaml.",
             "no_onvif_events": "Cette caméra n'a aucun événement activé dans Home Assistant. Certaines caméras ne signalent un événement qu'une fois qu'il s'est produit : réessayez ensuite, et vérifiez que ses entités ne sont pas désactivées.",
             "no_events_chosen": "Choisissez au moins un événement",
-            "event_notified_and_sent": "Un événement peut être notifié, ou envoyé à LLM Vision, mais pas les deux"
+            "event_notified_and_sent": "Un événement peut être notifié, ou envoyé à l'analyseur, mais pas les deux"
         },
         "create_entry": {
             "anpr2mqtt_imported": "Importé depuis anpr2mqtt :\n\n{imported}"
@@ -161,7 +161,15 @@
                             "known_category": "Les notifications d'un véhicule inconnu ont un bouton Véhicule connu. Il ajoute la plaque, avec la description saisie, à cette catégorie de véhicules, créée si elle n'existe pas.",
                             "vehicle_events": "Déclencher un événement camera_autonotify_vehicle pour chaque passage, avec la plaque, pour les automatisations. Désactivé par défaut, car l'enregistreur conserve alors la plaque en clair.",
                             "plate_image_below": "Joindre un gros plan de la plaque à l'e-mail, à côté de l'instantané, quand le score de Frigate pour une plaque inconnue est en dessous, pour vérifier la lecture. Nécessite un modèle avec license_plate comme attribut, comme celui de Frigate+. 0 jamais.",
-                            "track_visits": "Conserver les passages de chaque plaque, pour dire dans les notifications à quelle fréquence et quand elle est vue d'habitude. Désactivez pour n'en conserver aucun. Les passages déjà conservés restent jusqu'à leur réinitialisation."
+                            "track_visits": "Conserver les passages de chaque plaque, pour dire dans les notifications à quelle fréquence et quand elle est vue d'habitude. Désactivez pour n'en conserver aucun. Les passages déjà conservés restent jusqu'à leur réinitialisation.",
+                            "vehicle_priority_known": "La priorité d'une notification d'un véhicule d'une catégorie connue.",
+                            "vehicle_scenarios_known": "Scénarios Supernotify ajoutés à une notification d'un véhicule connu, pour vos propres scénarios.",
+                            "vehicle_priority_dangerous": "La priorité d'une notification d'un véhicule d'une catégorie dangereuse.",
+                            "vehicle_scenarios_dangerous": "Scénarios Supernotify ajoutés à une notification d'un véhicule dangereux, pour vos propres scénarios.",
+                            "vehicle_priority_unknown": "La priorité d'une notification d'un véhicule sans catégorie.",
+                            "vehicle_scenarios_unknown": "Scénarios Supernotify ajoutés à une notification d'un véhicule inconnu, pour vos propres scénarios.",
+                            "vehicle_priority_unreadable": "La priorité d'une notification d'un véhicule dont la plaque n'a pu être lue.",
+                            "vehicle_scenarios_unreadable": "Scénarios Supernotify ajoutés à une notification d'un véhicule dont la plaque n'a pu être lue, pour vos propres scénarios."
                         }
                     },
                     "vehicle_lookup": {
@@ -234,22 +242,14 @@
                             "onvif_discover": "Trouver les caméras ONVIF, chacune proposée comme découverte, à ajouter en choisissant quels événements notifier, ou à ignorer. Désactivé, elles peuvent toujours être ajoutées avec *Ajouter une entrée*."
                         }
                     },
-                    "llmvision": {
-                        "name": "LLM Vision",
-                        "description": "Décrire ce que voient les caméras avec le fournisseur d'IA de LLM Vision, selon le choix fait pour chaque caméra.",
+                    "advanced_llmvision": {
+                        "name": "Avancé - LLM Vision",
+                        "description": "Les deux analyseurs de LLM Vision, LLM Vision Image Analysis et LLM Vision Video Analysis, chacun une entrée à part, avec son fournisseur et son modèle dans ses paramètres.",
                         "data": {
-                            "llmvision_use": "Utiliser LLM Vision",
-                            "llmvision_provider": "Fournisseur",
-                            "llmvision_model": "Modèle",
-                            "llmvision_frames": "Images",
-                            "llmvision_width": "Largeur d'image"
+                            "llmvision_discover": "Trouver automatiquement"
                         },
                         "data_description": {
-                            "llmvision_use": "Désactivé, rien n'est envoyé à LLM Vision depuis aucune caméra, quels que soient ses réglages, qui sont gardés pour quand il sera réactivé.",
-                            "llmvision_provider": "Quel fournisseur de LLM Vision utiliser. Laissez vide pour le premier.",
-                            "llmvision_model": "Laissez vide pour le modèle par défaut du fournisseur.",
-                            "llmvision_frames": "Combien d'images des clips d'une revue Frigate sont envoyées, celles avec le plus de mouvement. Plus en voient plus, comme un objet porté, mais chacune coûte plus de jetons.",
-                            "llmvision_width": "Chaque image est réduite à cette largeur avant l'envoi. Plus large montre plus de détails, comme un outil fin, mais coûte plus de jetons."
+                            "llmvision_discover": "Ajouter d'eux-mêmes les analyseurs de LLM Vision tant que LLM Vision est installé. Désactivé, ceux déjà ajoutés restent jusqu'à leur suppression. Pour ne plus en utiliser un tant que ceci est activé, désactivez son entrée plutôt que de la supprimer, car une entrée supprimée est ajoutée à nouveau."
                         }
                     }
                 }
@@ -302,7 +302,7 @@
                     },
                     "vision": {
                         "name": "Analyse visuelle",
-                        "description": "Comment les revues de cette caméra sont analysées. Là où un service d'analyse visuelle est configuré, auquel elles sont envoyées une fois terminées, sa réponse mettant à jour la notification comme un résumé de la GenAI de Frigate. Pour lui et la GenAI de Frigate, la priorité selon le niveau de menace et l'image affichée.",
+                        "description": "Si et comment les revues de cette caméra sont analysées par un analyseur, et ce qui est fait de ce qu'il ou la GenAI de Frigate dit : la priorité selon le niveau de menace, et l'image montrée.",
                         "data": {
                             "vision_analyzer": "Analyseur",
                             "vision_flow": "Analyse",
@@ -316,10 +316,10 @@
                             "genai_image": "Image affichée"
                         },
                         "data_description": {
-                            "vision_analyzer": "À quel analyseur configuré les revues de cette caméra sont envoyées, pour l'instant LLM Vision tel que réglé dans les Paramètres globaux. Laisser vide pour le premier.",
-                            "vision_flow": "Non analysé n'envoie rien à l'analyseur. Analyser d'abord retient la première notification jusqu'à la réponse de l'analyseur, puis envoie ce qu'il dit, ou rien s'il dit que rien ne s'est passé. S'il n'a pas répondu dans le délai Attendre l'analyse, ou échoue, la revue est notifiée telle quelle et la réponse suit en mise à jour. L'image est la caméra au début de la revue, ce qui est rapide. Le clip n'est prêt qu'une fois la revue terminée par Frigate, environ 40 secondes après la dernière vue de l'objet. Notifier, puis analyser envoie la revue tout de suite et la met à jour avec l'analyse du clip.",
-                            "llmvision_send": "Quelles revues sont analysées, chacune un appel au fournisseur d'IA. Automatique envoie les alertes là où les résumés de revues GenAI de Frigate ne sont pas utilisés pour cette caméra, ou là où l'analyse précède la notification, et rien sinon.",
-                            "vision_wait": "Combien de temps, au plus, la première notification attend une analyse préalable. Un clip demande plus qu'une image, car il n'est prêt qu'une fois la revue terminée par Frigate.",
+                            "vision_analyzer": "À quel analyseur les revues de cette caméra sont envoyées, ce qui décide aussi de ce qui est envoyé. Un analyseur d'image reçoit l'instantané de la caméra au début de la revue, ce qui est rapide. Un analyseur vidéo reçoit le clip de la revue, prêt seulement une fois la revue terminée par Frigate, environ 40 secondes après la dernière vue de l'objet. Laisser vide pour l'analyseur vidéo. Le fournisseur et le modèle de chaque analyseur sont dans les paramètres de sa propre entrée.",
+                            "vision_flow": "Aucune analyse notifie la revue telle que Frigate la signale, sans rien envoyer à l'analyseur. Attendre l'analyse retient la première notification jusqu'à la réponse de l'analyseur, puis envoie ce qu'il dit, ou rien s'il dit que rien ne s'est passé. S'il n'a pas répondu dans le délai Attendre l'analyse, ou échoue, la revue est notifiée telle quelle, et la réponse suit en mise à jour. Notifier d'abord, puis envoyer l'analyse notifie la revue aussitôt, puis met à jour la notification avec ce que dit l'analyseur.",
+                            "llmvision_send": "Quelles revues sont analysées, chacune un appel au fournisseur d'IA. Automatique envoie les alertes là où les résumés GenAI de Frigate ne sont pas utilisés pour cette caméra, ou là où Attendre l'analyse est choisi, et rien sinon.",
+                            "vision_wait": "Avec Attendre l'analyse, combien de temps au plus la première notification attend l'analyseur. Un analyseur vidéo demande plus de temps qu'un analyseur d'image, le clip n'étant prêt qu'une fois la revue terminée par Frigate.",
                             "summaries": "Mettre à jour la notification avec le résumé GenAI de Frigate une fois la revue terminée. Désactivé, ils ne sont pas utilisés ici, mais Frigate les produit toujours, et son fournisseur les facture toujours : pour l'arrêter, désactivez la GenAI des revues dans la configuration de Frigate. Les descriptions d'objets sont dans Avancé - Frigate GenAI.",
                             "min_threat_level": "Ignorer ce que dit l'analyse IA sous ce niveau de menace : 0 normal, 1 suspect, 2 critique.",
                             "priority_normal": "La priorité d'un résumé au niveau de menace 0.",
@@ -328,22 +328,8 @@
                             "genai_image": "L'image notifiée avec ce qu'ajoute l'analyse IA pour cette caméra ou zone, au lieu de celle des Paramètres globaux. Pas ce qui est envoyé à l'IA."
                         }
                     },
-                    "genai": {
-                        "name": "Avancé - Frigate GenAI",
-                        "description": "Les réglages GenAI propres à Frigate : lesquelles de ses descriptions d'objets sont notifiées, chacune remplaçant la notification de la revue, et combien de temps on attend ce qu'il ajoute. L'utilisation de ses résumés de revues est dans Analyse visuelle.",
-                        "data": {
-                            "descriptions": "Descriptions des objets",
-                            "unreviewed_descriptions": "Descriptions sans revue",
-                            "genai_wait": "Attendre la GenAI"
-                        },
-                        "data_description": {
-                            "descriptions": "Met à jour la notification avec la description par Frigate de chaque objet de la revue.",
-                            "unreviewed_descriptions": "Notifier aussi les descriptions d'objets pour lesquels Frigate n'a pas fait de revue, comme ceux hors des zones nécessaires à une alerte.",
-                            "genai_wait": "Combien de temps garder une revue terminée pour ce qu'ajoute la GenAI, et une description pour sa revue."
-                        }
-                    },
                     "late": {
-                        "name": "Analyse en retard",
+                        "name": "Gestion des analyses tardives",
                         "description": "Ce qui est fait de ce qu'ajoute l'analyse IA, la GenAI de Frigate ou un service d'analyse visuelle, quand cela arrive longtemps après la fin de ce qu'elle décrit.",
                         "data": {
                             "late_said_after": "Dire il y a combien de temps après",
@@ -383,7 +369,7 @@
                         }
                     },
                     "advanced": {
-                        "name": "Avancé",
+                        "name": "Avancé - Frigate",
                         "description": "Ce qui déclenche une notification. Frigate laisse un objet hors des revues tant qu'il n'a pas bougé, donc une voiture qui s'arrête en entrant dans le champ peut attendre des minutes.",
                         "data": {
                             "notify_from": "Notifier depuis",
@@ -392,6 +378,20 @@
                         "data_description": {
                             "notify_from": "Les revues de Frigate seulement, depuis son topic MQTT `reviews`, comme le blueprint Frigate, ou aussi ses événements, depuis son topic `events`, les objets qu'il suit, pour qu'un objet pas encore dans une revue soit notifié dès qu'il est dans une zone, la revue reprenant la notification quand elle arrive.",
                             "review_wait": "Combien de temps un objet attend sa revue avant d'être notifié seul. Presque toutes les revues arrivent en 2 secondes."
+                        }
+                    },
+                    "genai": {
+                        "name": "Avancé - Frigate GenAI",
+                        "description": "Les réglages GenAI propres à Frigate : lesquelles de ses descriptions d'objets sont notifiées, chacune remplaçant la notification de la revue, et combien de temps on attend ce qu'il ajoute. L'utilisation de ses résumés de revues est dans Analyse visuelle.",
+                        "data": {
+                            "descriptions": "Descriptions des objets",
+                            "unreviewed_descriptions": "Descriptions sans revue",
+                            "genai_wait": "Attendre la GenAI"
+                        },
+                        "data_description": {
+                            "descriptions": "Met à jour la notification avec la description par Frigate de chaque objet de la revue.",
+                            "unreviewed_descriptions": "Notifier aussi les descriptions d'objets pour lesquels Frigate n'a pas fait de revue, comme ceux hors des zones nécessaires à une alerte.",
+                            "genai_wait": "Combien de temps garder une revue terminée pour ce qu'ajoute la GenAI, et une description pour sa revue."
                         }
                     }
                 }
@@ -424,23 +424,30 @@
                         },
                         "data_description": {
                             "anpr_own_classification": "Garder la classification propre d'anpr2mqtt, connu, dangereux et ignoré, son historique et les détails DVLA pour ses passages. Désactiver pour les classer ici, avec les catégories de véhicules, comme les plaques de Frigate, anpr2mqtt n'étant alors que la source de la plaque et de l'image.",
-                            "priority_known": "Comme dit anpr2mqtt est la priorité qu'anpr2mqtt donne à la cible ou au groupe du véhicule, ou moyenne."
+                            "priority_known": "Comme dit anpr2mqtt est la priorité qu'anpr2mqtt donne à la cible ou au groupe du véhicule, ou moyenne.",
+                            "priority_dangerous": "La priorité d'un véhicule qu'anpr2mqtt dit dangereux, ou aucune notification.",
+                            "priority_unknown": "La priorité d'un véhicule qu'anpr2mqtt ne connaît pas, ou aucune notification.",
+                            "priority_ignored": "La priorité d'un véhicule qu'anpr2mqtt ignore, ou aucune notification.",
+                            "scenarios_dangerous": "Scénarios Supernotify ajoutés à une notification d'un véhicule dangereux.",
+                            "scenarios_unknown": "Scénarios Supernotify ajoutés à une notification d'un véhicule inconnu.",
+                            "scenarios_known": "Scénarios Supernotify ajoutés à une notification d'un véhicule connu.",
+                            "scenarios_ignored": "Scénarios Supernotify ajoutés à une notification d'un véhicule ignoré."
                         }
                     },
                     "vision": {
                         "name": "Analyse visuelle",
-                        "description": "Les événements de cette caméra dont LLM Vision décrit les notifications, les mêmes dans chaque entrée de la caméra.",
+                        "description": "Les événements de cette caméra dont un analyseur décrit les notifications, les mêmes dans chaque entrée de la caméra.",
                         "data": {
                             "llmvision_events": "Analysés",
+                            "vision_analyzer": "Analyseur",
                             "vision_flow": "Analyse",
-                            "vision_wait": "Attendre l'analyse",
-                            "vision_clip_seconds": "Durée du clip"
+                            "vision_wait": "Attendre l'analyse"
                         },
                         "data_description": {
-                            "llmvision_events": "Comme Analyse le choisit, ses images ou un clip sont envoyés à l'analyseur, et la notification dit ce qu'il dit s'être passé, à une priorité plus haute s'il voit une menace. Seuls ceux ajoutés ici sont listés. Une plaque n'est analysée que par Supernotify.",
-                            "vision_flow": "Comment les événements choisis passent par l'analyseur, de même dans chaque entrée de la caméra. Analyser d'abord retient la notification jusqu'à la réponse de l'analyseur, puis envoie ce qu'il dit. S'il n'a pas répondu dans le délai Attendre l'analyse, ou échoue, l'événement est notifié tel quel et la réponse suit en mise à jour. anpr2mqtt a déjà trouvé quelque chose, donc il est toujours notifié, même si l'analyseur dit que rien ne s'est passé. Le clip est quelques secondes du flux de la caméra liée.",
-                            "vision_wait": "Combien de temps, au plus, une notification attend une analyse préalable. Un clip prend plus de temps qu'une image, quelques secondes du flux étant d'abord enregistrées.",
-                            "vision_clip_seconds": "Combien de secondes du flux de la caméra sont enregistrées pour un clip avant son analyse. Plus long en montre plus, mais retient la notification plus longtemps et coûte plus de jetons."
+                            "llmvision_events": "Leurs notifications disent ce qui s'est passé selon l'analyseur, à une priorité plus haute s'il voit une menace. Seuls ceux ajoutés ici sont listés. Une plaque n'est analysée que via Supernotify.",
+                            "vision_analyzer": "À quel analyseur les événements choisis sont envoyés, ce qui décide aussi de ce qui est envoyé : un analyseur d'image reçoit les images d'anpr2mqtt de la plaque ou du visage et de la scène, un analyseur vidéo quelques secondes du flux de la caméra liée, aussi long que sa Durée du clip. Laisser vide pour l'analyseur d'image. Le même dans chaque entrée de la caméra.",
+                            "vision_flow": "Aucune analyse notifie les événements choisis tels quels. Attendre l'analyse retient la notification jusqu'à la réponse de l'analyseur, puis envoie ce qu'il dit. S'il n'a pas répondu dans le délai Attendre l'analyse, ou échoue, l'événement est notifié tel quel, et la réponse suit en mise à jour. Notifier d'abord, puis envoyer l'analyse notifie aussitôt, puis met à jour la notification avec ce que dit l'analyseur. anpr2mqtt a déjà trouvé quelque chose, il est donc toujours notifié, même si l'analyseur dit que rien ne s'est passé. Le même dans chaque entrée de la caméra.",
+                            "vision_wait": "Avec Attendre l'analyse, combien de temps au plus une notification attend l'analyseur. Un analyseur vidéo prend plus de temps qu'un analyseur d'image, enregistrant d'abord son clip : gardez ce délai plus long que sa Durée du clip."
                         }
                     },
                     "notify": {
@@ -523,18 +530,18 @@
                 "sections": {
                     "vision": {
                         "name": "Analyse visuelle",
-                        "description": "Les événements de cette caméra dont LLM Vision décrit les notifications, les mêmes dans chaque entrée de la caméra.",
+                        "description": "Les événements de cette caméra dont un analyseur décrit les notifications, les mêmes dans chaque entrée de la caméra.",
                         "data": {
                             "llmvision_events": "Analysés",
+                            "vision_analyzer": "Analyseur",
                             "vision_flow": "Analyse",
-                            "vision_wait": "Attendre l'analyse",
-                            "vision_clip_seconds": "Durée du clip"
+                            "vision_wait": "Attendre l'analyse"
                         },
                         "data_description": {
-                            "llmvision_events": "Comme Analyse le choisit, ses images ou un clip sont envoyés à l'analyseur, et la notification dit ce qu'il dit s'être passé, à une priorité plus haute s'il voit une menace. Seuls ceux ajoutés ici sont listés. Une plaque n'est analysée que par Supernotify.",
-                            "vision_flow": "Comment les événements choisis passent par l'analyseur, de même dans chaque entrée de la caméra. Analyser d'abord retient la notification jusqu'à la réponse de l'analyseur, puis envoie ce qu'il dit. S'il n'a pas répondu dans le délai Attendre l'analyse, ou échoue, l'événement est notifié tel quel et la réponse suit en mise à jour. anpr2mqtt a déjà trouvé quelque chose, donc il est toujours notifié, même si l'analyseur dit que rien ne s'est passé. Le clip est quelques secondes du flux de la caméra liée.",
-                            "vision_wait": "Combien de temps, au plus, une notification attend une analyse préalable. Un clip prend plus de temps qu'une image, quelques secondes du flux étant d'abord enregistrées.",
-                            "vision_clip_seconds": "Combien de secondes du flux de la caméra sont enregistrées pour un clip avant son analyse. Plus long en montre plus, mais retient la notification plus longtemps et coûte plus de jetons."
+                            "llmvision_events": "Leurs notifications disent ce qui s'est passé selon l'analyseur, à une priorité plus haute s'il voit une menace. Seuls ceux ajoutés ici sont listés. Une plaque n'est analysée que via Supernotify.",
+                            "vision_analyzer": "À quel analyseur les événements choisis sont envoyés, ce qui décide aussi de ce qui est envoyé : un analyseur d'image reçoit les images d'anpr2mqtt de la plaque ou du visage et de la scène, un analyseur vidéo quelques secondes du flux de la caméra liée, aussi long que sa Durée du clip. Laisser vide pour l'analyseur d'image. Le même dans chaque entrée de la caméra.",
+                            "vision_flow": "Aucune analyse notifie les événements choisis tels quels. Attendre l'analyse retient la notification jusqu'à la réponse de l'analyseur, puis envoie ce qu'il dit. S'il n'a pas répondu dans le délai Attendre l'analyse, ou échoue, l'événement est notifié tel quel, et la réponse suit en mise à jour. Notifier d'abord, puis envoyer l'analyse notifie aussitôt, puis met à jour la notification avec ce que dit l'analyseur. anpr2mqtt a déjà trouvé quelque chose, il est donc toujours notifié, même si l'analyseur dit que rien ne s'est passé. Le même dans chaque entrée de la caméra.",
+                            "vision_wait": "Avec Attendre l'analyse, combien de temps au plus une notification attend l'analyseur. Un analyseur vidéo prend plus de temps qu'un analyseur d'image, enregistrant d'abord son clip : gardez ce délai plus long que sa Durée du clip."
                         }
                     },
                     "notify": {
@@ -577,18 +584,18 @@
                 "sections": {
                     "vision": {
                         "name": "Analyse visuelle",
-                        "description": "Événements envoyés plutôt à LLM Vision, notifiés seulement quand il dit que quelque chose s'est passé.",
+                        "description": "Événements envoyés à un analyseur au lieu d'être notifiés tels quels, et notifiés comme il le dit, ou pas du tout s'il dit que rien ne s'est passé.",
                         "data": {
                             "onvif_llmvision_events": "Envoyer à l'analyseur",
+                            "vision_analyzer": "Analyseur",
                             "vision_flow": "Analyse",
-                            "vision_wait": "Attendre l'analyse",
-                            "vision_clip_seconds": "Durée du clip"
+                            "vision_wait": "Attendre l'analyse"
                         },
                         "data_description": {
-                            "onvif_llmvision_events": "Analysés comme Analyse le choisit, plutôt que notifiés tels quels, pour qu'une ligne franchie par une ombre n'ait pas à être notifiée. Notifiés tels quels avec LLM Vision désactivé. Pas pour les événements aussi choisis ci-dessus.",
-                            "vision_flow": "Comment les événements choisis ci-dessous passent par l'analyseur. Analyser d'abord retient la notification jusqu'à la réponse de l'analyseur, puis envoie ce qu'il dit, ou rien s'il dit que rien ne s'est passé. S'il n'a pas répondu dans le délai Attendre l'analyse, ou échoue, l'événement est notifié tel quel et la réponse suit en mise à jour. Le clip est quelques secondes du flux de la caméra, enregistrées au début de l'événement.",
-                            "vision_wait": "Combien de temps, au plus, une notification attend une analyse préalable. Un clip prend plus de temps qu'une image, quelques secondes du flux étant d'abord enregistrées.",
-                            "vision_clip_seconds": "Combien de secondes du flux de la caméra sont enregistrées pour un clip avant son analyse. Plus long en montre plus, mais retient la notification plus longtemps et coûte plus de jetons."
+                            "onvif_llmvision_events": "Analysés comme Analyse le choisit, plutôt que notifiés tels quels, pour qu'une ligne franchie par une ombre n'ait pas à être notifiée. Notifiés tels quels là où l'analyseur ne peut être utilisé, par exemple avec son entrée désactivée. Pas pour les événements aussi choisis ci-dessus.",
+                            "vision_analyzer": "À quel analyseur les événements choisis sont envoyés, ce qui décide aussi de ce qui est envoyé : un analyseur d'image reçoit l'instantané de la caméra au début de l'événement, un analyseur vidéo quelques secondes du flux de la caméra, aussi long que sa Durée du clip. Laisser vide pour l'analyseur d'image.",
+                            "vision_flow": "Aucune analyse notifie les événements choisis tels quels. Attendre l'analyse retient la notification jusqu'à la réponse de l'analyseur, puis envoie ce qu'il dit, ou rien s'il dit que rien ne s'est passé. S'il n'a pas répondu dans le délai Attendre l'analyse, ou échoue, l'événement est notifié tel quel, et la réponse suit en mise à jour. Notifier d'abord, puis envoyer l'analyse notifie aussitôt, puis met à jour la notification avec ce que dit l'analyseur.",
+                            "vision_wait": "Avec Attendre l'analyse, combien de temps au plus une notification attend l'analyseur. Un analyseur vidéo prend plus de temps qu'un analyseur d'image, enregistrant d'abord son clip : gardez ce délai plus long que sa Durée du clip."
                         }
                     },
                     "notify": {
@@ -608,13 +615,45 @@
                         }
                     }
                 }
+            },
+            "image_analyzer": {
+                "title": "{name}",
+                "description": "Un analyseur d'image, à qui l'on envoie un instantané : celui d'une caméra Frigate au début de la revue, celui d'une caméra ONVIF au début de son événement, ou les images d'anpr2mqtt de la plaque ou du visage et de la scène. Chaque caméra choisit son analyseur dans ses paramètres Analyse visuelle.",
+                "data": {
+                    "llmvision_provider": "Fournisseur",
+                    "llmvision_model": "Modèle",
+                    "llmvision_width": "Largeur d'image"
+                },
+                "data_description": {
+                    "llmvision_provider": "Quel fournisseur d'IA de LLM Vision cet analyseur utilise. Laisser vide pour le premier.",
+                    "llmvision_model": "Laissez vide pour le modèle par défaut du fournisseur.",
+                    "llmvision_width": "Chaque image est réduite à cette largeur avant l'envoi. Plus large montre plus de détails, comme un outil fin, mais coûte plus de jetons."
+                }
+            },
+            "video_analyzer": {
+                "title": "{name}",
+                "description": "Un analyseur vidéo, à qui l'on envoie un clip : celui d'une revue Frigate, une fois la revue terminée par Frigate, ou pour une caméra ONVIF ou anpr2mqtt, quelques secondes de son flux. Chaque caméra choisit son analyseur dans ses paramètres Analyse visuelle.",
+                "data": {
+                    "llmvision_provider": "Fournisseur",
+                    "llmvision_model": "Modèle",
+                    "llmvision_width": "Largeur d'image",
+                    "llmvision_frames": "Images",
+                    "vision_clip_seconds": "Durée du clip"
+                },
+                "data_description": {
+                    "llmvision_provider": "Quel fournisseur d'IA de LLM Vision cet analyseur utilise. Laisser vide pour le premier.",
+                    "llmvision_model": "Laissez vide pour le modèle par défaut du fournisseur.",
+                    "llmvision_width": "Chaque image est réduite à cette largeur avant l'envoi. Plus large montre plus de détails, comme un outil fin, mais coûte plus de jetons.",
+                    "llmvision_frames": "Combien d'images du clip sont envoyées, celles avec le plus de mouvement. Plus en voient plus, comme un objet porté, mais chacune coûte plus de jetons.",
+                    "vision_clip_seconds": "Pour une caméra ONVIF ou anpr2mqtt, combien de secondes de son flux sont enregistrées comme clip avant son analyse. Plus long en voit plus, mais retient la notification plus longtemps et coûte plus de jetons. Une revue Frigate a son propre clip."
+                }
             }
         },
         "error": {
             "summary_undeliverable": "Les rapports périodiques ne seront jamais envoyés : aucune livraison n'est choisie pour le rapport périodique GenAI de Frigate, et Supernotify n'a pas de livraison par e-mail à utiliser à la place. Choisissez une livraison, réglez Envoyer un rapport sur Désactivé, ou enregistrez à nouveau pour garder tel quel.",
             "archive_unreadable": "Impossible de lire l'archive. Envoyez un .tar ou .tar.gz contenant anpr2mqtt.yaml.",
             "no_events_chosen": "Choisissez au moins un événement",
-            "event_notified_and_sent": "Un événement peut être notifié, ou envoyé à LLM Vision, mais pas les deux"
+            "event_notified_and_sent": "Un événement peut être notifié, ou envoyé à l'analyseur, mais pas les deux"
         },
         "create_entry": {
             "anpr2mqtt_imported": "Importé depuis anpr2mqtt :\n\n{imported}"
@@ -745,25 +784,11 @@
                 "none": "Rien"
             }
         },
-        "vision_analyzer": {
-            "options": {
-                "llmvision": "LLM Vision"
-            }
-        },
         "vision_flow": {
             "options": {
-                "none": "Non analysé",
-                "image_first": "Analyser l'image, puis notifier",
-                "clip_first": "Analyser le clip, puis notifier",
-                "notify_first": "Notifier, puis analyser le clip"
-            }
-        },
-        "vision_flow_events": {
-            "options": {
-                "none": "Non analysé",
-                "image_first": "Analyser l'image, puis notifier",
-                "clip_first": "Analyser un clip du flux, puis notifier",
-                "notify_first": "Notifier, puis analyser l'image"
+                "none": "Aucune analyse",
+                "wait": "Attendre l'analyse",
+                "notify_first": "Notifier d'abord, puis envoyer l'analyse"
             }
         }
     },
@@ -792,7 +817,8 @@
                         "priority": "Envoyer avec cette priorité. Laisser vide pour garder celle de la notification.",
                         "silence": "Ne pas envoyer la notification du tout.",
                         "remove": "Retirer du message le texte trouvé, comme un niveau de risque au début.",
-                        "scenarios": "Appliquer ces scénarios Supernotify à la notification."
+                        "scenarios": "Appliquer ces scénarios Supernotify à la notification.",
+                        "name": "Le nom de la règle dans la liste des règles."
                     }
                 },
                 "reconfigure": {
@@ -813,7 +839,8 @@
                         "priority": "Envoyer avec cette priorité. Laisser vide pour garder celle de la notification.",
                         "silence": "Ne pas envoyer la notification du tout.",
                         "remove": "Retirer du message le texte trouvé, comme un niveau de risque au début.",
-                        "scenarios": "Appliquer ces scénarios Supernotify à la notification."
+                        "scenarios": "Appliquer ces scénarios Supernotify à la notification.",
+                        "name": "Le nom de la règle dans la liste des règles."
                     }
                 }
             },
@@ -846,7 +873,10 @@
                         "ignore": "Écarter ses plaques, sans notification ni passage, comme le logo d'un camion-citerne lu comme une plaque.",
                         "description": "Dit dans une notification, quand une plaque n'a pas de description propre.",
                         "lookup": "Rechercher ses plaques dans le registre des véhicules. Les plaques sans catégorie sont toujours recherchées.",
-                        "plates": "Chacune une plaque, ou une expression régulière pour une série de plaques, avec sa propre description et les lectures qui sont en fait elle."
+                        "plates": "Chacune une plaque, ou une expression régulière pour une série de plaques, avec sa propre description et les lectures qui sont en fait elle.",
+                        "name": "Le nom de la catégorie, tel que dit dans une notification de ses véhicules.",
+                        "kind": "Si ses véhicules sont connus, comme les voitures de la famille, ou dangereux, ce qui fixe leur priorité et leurs scénarios, comme dans Véhicules des paramètres globaux.",
+                        "icon": "Une icône pour la catégorie, transmise avec chaque observation de ses plaques, comme dans l'événement véhicule, pour un tableau de bord."
                     }
                 },
                 "reconfigure": {
@@ -865,7 +895,10 @@
                         "ignore": "Écarter ses plaques, sans notification ni passage, comme le logo d'un camion-citerne lu comme une plaque.",
                         "description": "Dit dans une notification, quand une plaque n'a pas de description propre.",
                         "lookup": "Rechercher ses plaques dans le registre des véhicules. Les plaques sans catégorie sont toujours recherchées.",
-                        "plates": "Chacune une plaque, ou une expression régulière pour une série de plaques, avec sa propre description et les lectures qui sont en fait elle."
+                        "plates": "Chacune une plaque, ou une expression régulière pour une série de plaques, avec sa propre description et les lectures qui sont en fait elle.",
+                        "name": "Le nom de la catégorie, tel que dit dans une notification de ses véhicules.",
+                        "kind": "Si ses véhicules sont connus, comme les voitures de la famille, ou dangereux, ce qui fixe leur priorité et leurs scénarios, comme dans Véhicules des paramètres globaux.",
+                        "icon": "Une icône pour la catégorie, transmise avec chaque observation de ses plaques, comme dans l'événement véhicule, pour un tableau de bord."
                     }
                 }
             },

@@ -63,9 +63,10 @@ TYPE_ONVIF: Final[str] = "onvif"
 SOURCE_ONVIF: Final[str] = "onvif"
 CONF_ONVIF_EVENTS: Final[str] = "onvif_events"
 DEFAULT_ONVIF_QUIET_PERIOD: Final[int] = 60
-# LLM Vision, a processor: what a source saw sent to it, and notified from its answer. Switched on or off for every
-# camera in the global settings, with its provider and model, and for each camera which of its reviews are sent, by
-# severity, or for an ONVIF camera which of its events, notified only when LLM Vision says something happened
+# LLM Vision, a vision analysis service: what a source saw sent to it, and notified from its answer, by its image and
+# video analyzers, each with its provider and model, and for each camera which of its reviews are sent, by severity,
+# or for an ONVIF or anpr2mqtt camera which of its events. Up to 1.4.0-beta8, in Global Settings, switched on or off
+# for every camera, now only whether its analyzers are made
 LLMVISION_DOMAIN: Final[str] = "llmvision"
 CONF_LLMVISION_USE: Final[str] = "llmvision_use"
 CONF_LLMVISION_PROVIDER: Final[str] = "llmvision_provider"
@@ -94,31 +95,40 @@ LLMVISION_SENDS: Final[tuple[str, ...]] = (
 )
 # who said what GenAI said of a review, passed on to Supernotify, Frigate's own being the tracker's
 GENAI_LLMVISION: Final[str] = "llmvision"
-# a vision analyzer, which Camera Auto Notify sends what a source saw to, and whose answer may update or decide its
-# notification, chosen for each camera from those set up, or else the first. For now one for each vision analysis
-# service known, as Global Settings sets it, by the service's name
+# a vision analyzer, an entry of its own, which Camera Auto Notify sends what a source saw to, and whose answer may
+# update or decide its notification. Each is of a vision analysis service, so far only LLM Vision, and of one kind,
+# an image analyzer, sent a snapshot, or a video analyzer, sent a clip, a Frigate review's own or a few seconds of a
+# camera's stream. LLM Vision's two are made by themselves once it's installed, unless Global Settings says not to.
+# Each camera chooses one by its entry, or with none chosen, the first of the kind its source takes by default
+TYPE_IMAGE_ANALYZER: Final[str] = "image_analyzer"
+TYPE_VIDEO_ANALYZER: Final[str] = "video_analyzer"
+ANALYZER_TYPES: Final[tuple[str, ...]] = (TYPE_IMAGE_ANALYZER, TYPE_VIDEO_ANALYZER)
 CONF_VISION_ANALYZER: Final[str] = "vision_analyzer"
+CONF_ANALYZER_SERVICE: Final[str] = "analyzer_service"
 VISION_LLMVISION: Final[str] = LLMVISION_DOMAIN
 VISION_SERVICES: Final[tuple[str, ...]] = (VISION_LLMVISION,)
-# how a Frigate camera's reviews go through its analyzer: not at all, its image analysed before the first
-# notification, its clip analysed before it, or notified first and its clip analysed after, as an update. Before, the
-# first notification waits up to the analysis wait, and is sent as it is if the analyzer hasn't answered by then, or
-# fails, its answer then an update when it comes
+CONF_LLMVISION_DISCOVER: Final[str] = "llmvision_discover"
+# how a camera's reviews or events go through its analyzer: not at all, held for the analysis before the first
+# notification, or notified first and the analysis following as an update. Held, the first notification waits up to
+# the analysis wait, and is sent as it is if the analyzer hasn't answered by then, or fails, its answer then an update
+# when it comes. Whether a snapshot or a clip is analysed is the analyzer's kind
 CONF_VISION_FLOW: Final[str] = "vision_flow"
 VISION_FLOW_NONE: Final[str] = "none"
-VISION_FLOW_IMAGE: Final[str] = "image_first"
-VISION_FLOW_CLIP: Final[str] = "clip_first"
+VISION_FLOW_WAIT: Final[str] = "wait"
 VISION_FLOW_AFTER: Final[str] = "notify_first"
-VISION_FLOWS: Final[tuple[str, ...]] = (VISION_FLOW_NONE, VISION_FLOW_IMAGE, VISION_FLOW_CLIP, VISION_FLOW_AFTER)
+VISION_FLOWS: Final[tuple[str, ...]] = (VISION_FLOW_NONE, VISION_FLOW_WAIT, VISION_FLOW_AFTER)
+# the flows of 1.4.0-beta8, held for the image or the clip, now the analyzer's kind
+VISION_FLOWS_BEFORE: Final[dict[str, str]] = {"image_first": TYPE_IMAGE_ANALYZER, "clip_first": TYPE_VIDEO_ANALYZER}
 CONF_VISION_WAIT: Final[str] = "vision_wait"
 DEFAULT_VISION_WAIT: Final[int] = 15
-# an ONVIF camera's and an anpr2mqtt camera's events analysed: as ONVIF's were, their image before notifying, since a
-# camera's own detection is noisy, and as anpr2mqtt's were, notified first, since it's already read a plate or face.
-# Their clip is a few seconds of the camera's stream, and notified first, it's their image that's analysed after
-# seconds of the stream recorded for that clip
+# a video analyzer's seconds of a camera's stream recorded as the clip, for a source with no clip of its own, such as
+# an ONVIF camera
 CONF_VISION_CLIP_SECONDS: Final[str] = "vision_clip_seconds"
 DEFAULT_VISION_CLIP_SECONDS: Final[int] = 5
-DEFAULT_ONVIF_VISION_FLOW: Final[str] = VISION_FLOW_IMAGE
+# an ONVIF camera's and an anpr2mqtt camera's events analysed: as ONVIF's were, held for the analysis, since a
+# camera's own detection is noisy, and as anpr2mqtt's were, notified first, since it's already read a plate or face,
+# both by an image analyzer by default, and a Frigate review notified first, by a video analyzer, its clip
+DEFAULT_ONVIF_VISION_FLOW: Final[str] = VISION_FLOW_WAIT
 DEFAULT_ANPR_VISION_FLOW: Final[str] = VISION_FLOW_AFTER
 # the camera of a primary integration, such as Frigate, that sees what anpr2mqtt reads plates from, chosen by itself
 # unless set

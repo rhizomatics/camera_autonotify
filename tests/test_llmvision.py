@@ -1,6 +1,6 @@
-"""LLM Vision as a processor: found with its provider, switched on and off in one place, a Frigate review sent once it
-ends and its answer notified as a summary, and an ONVIF event sent to it, notified only when it says something
-happened"""
+"""LLM Vision as a vision analysis service: its image and video analyzers made once it's found, each with its provider
+and model, a Frigate review sent once it ends and its answer notified as a summary, and an ONVIF event sent to it,
+notified only when it says something happened"""
 
 from __future__ import annotations
 
@@ -9,12 +9,14 @@ import time
 from typing import Any
 
 import pytest
-from homeassistant.config_entries import ConfigEntryState, ConfigFlowResult
+from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.camera_autonotify import llmvision
 from custom_components.camera_autonotify.const import DOMAIN
+from custom_components.camera_autonotify.discovery import async_discover
 from custom_components.camera_autonotify.llmvision import SCHEMA, Processor, answer, async_process, busy, processor
 from custom_components.camera_autonotify.tracker import Reason, ReviewTracker, Settings, Summary
 from tests.ha_testing import MockConfigEntry, async_mock_service
@@ -59,6 +61,23 @@ def add_llmvision(hass: HomeAssistant, said: dict[str, Any] | None = None) -> di
     }
 
 
+def add_analyzers(hass: HomeAssistant) -> None:
+    """LLM Vision's analyzers, as found once it's installed, for a test with no Global Settings"""
+    for kind in ("image_analyzer", "video_analyzer"):
+        MockConfigEntry(
+            domain=DOMAIN, data={"type": kind, "analyzer_service": "llmvision"}, unique_id=f"llmvision:{kind}"
+        ).add_to_hass(hass)
+
+
+def analyzer_entry(hass: HomeAssistant, kind: str = "video_analyzer") -> ConfigEntry:
+    """LLM Vision's image or video analyzer, as made once it's found"""
+    return next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == kind)
+
+
+def analyzer_id(hass: HomeAssistant, kind: str = "video_analyzer") -> str:
+    return analyzer_entry(hass, kind).entry_id
+
+
 @pytest.mark.parametrize(
     ("response", "expected"),
     [
@@ -96,7 +115,6 @@ async def test_processor_found(hass: HomeAssistant):
     assert processor(hass, {}) == Processor("llmvision_Google")
     assert processor(hass, {"llmvision_model": "gemini-pro"}) == Processor("llmvision_Google", "gemini-pro")
     assert processor(hass, {"llmvision_provider": "gone"}) == Processor("llmvision_Google")
-    assert processor(hass, {"llmvision_use": False}) is None
     assert processor(hass, {"llmvision_frames": 8, "llmvision_width": 2560.0}) == Processor(
         "llmvision_Google", None, 8, 2560
     )
@@ -184,13 +202,13 @@ async def test_frigate_review_described(
     assert calls[1].data["extra_data"][tag] == calls[0].data["extra_data"][tag]
 
 
-async def test_switched_off_globally(hass: HomeAssistant, fake_mqtt: FakeMQTT):
+async def test_analyzer_disabled(hass: HomeAssistant, fake_mqtt: FakeMQTT):
     add_frigate(hass)
     actions = add_llmvision(hass)
     mock_supernotify(hass)
     await set_up_discovery(hass)
-    settings = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == "discovery")
-    hass.config_entries.async_update_entry(settings, options=dict(settings.options) | {"llmvision_use": False})
+    await hass.config_entries.async_set_disabled_by(analyzer_id(hass), config_entries.ConfigEntryDisabler.USER)
+    await hass.async_block_till_done()
     fake_mqtt.publish(TOPIC, message("new", review("courtyard")))
     fake_mqtt.publish(TOPIC, message("end", review("courtyard")))
     await hass.async_block_till_done(wait_background_tasks=True)
@@ -215,21 +233,45 @@ async def test_settings_offered_only_with_llmvision(hass: HomeAssistant):
     camera = entry_titled(hass, "Courtyard")
     form = await hass.config_entries.options.async_init(camera.entry_id)
     assert "vision.llmvision_send" not in fields_of(dict(form))
-    add_llmvision(hass)
-    form = await hass.config_entries.options.async_init(camera.entry_id)
-    assert "vision.llmvision_send" in fields_of(dict(form))
     settings = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == "discovery")
     form = await hass.config_entries.options.async_init(settings.entry_id)
-    shown = fields_of(dict(form))
-    assert shown["llmvision.llmvision_provider"].config["options"] == [
-        {"value": "llmvision_Google", "label": "Google Gemini"}
-    ]
-    assert {
-        "llmvision.llmvision_use",
-        "llmvision.llmvision_model",
-        "llmvision.llmvision_frames",
-        "llmvision.llmvision_width",
-    } <= set(shown)
+    assert not any(name.startswith("advanced_llmvision.") for name in fields_of(dict(form)))
+    add_llmvision(hass)
+    async_discover(hass)
+    await hass.async_block_till_done()
+    form = await hass.config_entries.options.async_init(camera.entry_id)
+    assert "vision.llmvision_send" in fields_of(dict(form))
+    form = await hass.config_entries.options.async_init(settings.entry_id)
+    # only whether its analyzers are made, their own settings being in their entries
+    assert [name for name in fields_of(dict(form)) if "llmvision" in name] == ["advanced_llmvision.llmvision_discover"]
+
+
+async def test_analyzer_settings(hass: HomeAssistant):
+    add_llmvision(hass)
+    await set_up_discovery(hass)
+    for kind, expected in (
+        ("image_analyzer", ["llmvision_provider", "llmvision_model", "llmvision_width"]),
+        (
+            "video_analyzer",
+            ["llmvision_provider", "llmvision_model", "llmvision_width", "llmvision_frames", "vision_clip_seconds"],
+        ),
+    ):
+        entry = analyzer_entry(hass, kind)
+        form = await hass.config_entries.options.async_init(entry.entry_id)
+        assert form["step_id"] == kind
+        shown = fields_of(dict(form))
+        assert list(shown) == expected
+        assert shown["llmvision_provider"].config["options"] == [
+            {"value": "llmvision_Google", "label": "Google Gemini"}
+        ]
+        given = {"llmvision_model": "gemini-pro", "llmvision_width": 1280}
+        if kind == "video_analyzer":
+            given |= {"llmvision_frames": 8, "vision_clip_seconds": 5}
+        result = await hass.config_entries.options.async_configure(form["flow_id"], given)
+        # those left as they come not kept
+        assert result["data"] == {"llmvision_model": "gemini-pro"} | (
+            {"llmvision_frames": 8} if kind == "video_analyzer" else {}
+        )
 
 
 async def test_onvif_event_sent_and_notified_on_activity(hass: HomeAssistant):
@@ -338,14 +380,13 @@ async def test_tried_again_once_when_busy(
 
 
 async def test_frames_and_width_chosen(hass: HomeAssistant, fake_mqtt: FakeMQTT):
-    """More frames, and wider, as chosen in the global settings, for a review's clips"""
+    """More frames, and wider, as chosen for the video analyzer, for a review's clips"""
     add_frigate(hass)
     actions = add_llmvision(hass)
     mock_supernotify(hass)
     await set_up_discovery(hass)
-    settings = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == "discovery")
     hass.config_entries.async_update_entry(
-        settings, options=dict(settings.options) | {"llmvision_frames": 8, "llmvision_width": 2560}
+        analyzer_entry(hass), options={"llmvision_frames": 8, "llmvision_width": 2560}
     )
     now = review("courtyard", start_time=time.time() - 30)
     fake_mqtt.publish(TOPIC, message("new", now))
@@ -359,8 +400,7 @@ async def test_width_chosen_for_a_snapshot(hass: HomeAssistant):
     actions = add_llmvision(hass)
     mock_supernotify(hass)
     await add_camera(hass, [PERSON_UID], onvif_llmvision_events=[LINE_UID])
-    settings = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == "discovery")
-    hass.config_entries.async_update_entry(settings, options=dict(settings.options) | {"llmvision_width": 2560})
+    hass.config_entries.async_update_entry(analyzer_entry(hass, "image_analyzer"), options={"llmvision_width": 2560})
     await change(hass, LINE, "2026-12-21T10:00:00+00:00")
     (snapshot,) = actions["image_analyzer"]
     assert snapshot.data["target_width"] == 2560

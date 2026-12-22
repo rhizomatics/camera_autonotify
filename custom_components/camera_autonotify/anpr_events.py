@@ -40,16 +40,16 @@ from .const import (
     VISION_FLOW_NONE,
 )
 from .entries import entry_name, sent_to_llmvision
-from .llmvision import Answer, async_describe_images, async_describe_stream, processor, raised
+from .llmvision import Answer, raised
 from .notifier import async_notify_message
 from .supernotify_api import source
 from .texts import ANPR_TITLE, async_load_texts, text
-from .vision import async_run_flow, clip_seconds, flow
+from .vision import EVENTS_ANALYZER, analysis, async_run_flow, flow
+from .vision import chosen as vision_analyzer
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-    from .vision import Analysis
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -254,26 +254,13 @@ class AnprEventWatcher:
 
         # by the flow chosen for the camera, where its events are chosen to be analysed, always notified, since
         # anpr2mqtt has already said what it found
-        chosen = processor(self.hass) if sent_to_llmvision(self.entry) else None
+        chosen = (
+            vision_analyzer(self.hass, self.entry.options, EVENTS_ANALYZER) if sent_to_llmvision(self.entry) else None
+        )
         entity = event_entity(self.hass, self.entry)
         images = (event_images(self.hass, entity) if entity is not None else []) or ([camera] if camera else [])
         where = self.where(found, camera)
         seen = f"anpr2mqtt detected this as: {found.said}."
-        analyse_image: Analysis | None = None
-        analyse_clip: Analysis | None = None
-        if chosen is not None and images:
-            by = chosen
-
-            async def analyse_image() -> Answer | None:
-                return await async_describe_images(self.hass, by, where, images, seen)
-
-            if camera:
-                stream = camera
-
-                async def analyse_clip() -> Answer | None:
-                    return await async_describe_stream(
-                        self.hass, by, where, stream, seen, clip_seconds(self.entry.options)
-                    )
-
+        analyse = analysis(self.hass, chosen, where, images, camera, seen)
         how, wait = flow(self.entry.options, DEFAULT_ANPR_VISION_FLOW) if chosen else (VISION_FLOW_NONE, 0.0)
-        await async_run_flow(how, wait, notify, analyse_image, analyse_clip, gate=False)
+        await async_run_flow(how, wait, notify, analyse, gate=False)

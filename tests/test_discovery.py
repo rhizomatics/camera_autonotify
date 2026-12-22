@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant import config_entries
 from homeassistant.const import CONF_DEVICE_ID, CONF_TYPE
 from homeassistant.core import HomeAssistant
@@ -24,6 +26,7 @@ from custom_components.camera_autonotify.discovery import (
     ANPR2MQTT,
     FRIGATE,
     IMAGE_PROCESSING,
+    LLMVISION,
     ONVIF,
     SourceDiscovery,
     async_discover,
@@ -52,6 +55,15 @@ async def set_up_discovery(
     hass.config_entries.async_update_entry(entry, options=chosen)
     async_discover(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def by_entry(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, Any]:
+    """Options with an analyzer given by its kind, as tests give it, as its entry"""
+    kind = options.get("vision_analyzer")
+    if kind not in ("image_analyzer", "video_analyzer"):
+        return options
+    entry = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get(CONF_TYPE) == kind)
+    return options | {"vision_analyzer": entry.entry_id}
 
 
 def watched(hass: HomeAssistant) -> dict[str, dict]:
@@ -204,7 +216,12 @@ def test_discovery_settings():
         ANPR2MQTT: SourceDiscovery(find=True, silent=False),
         IMAGE_PROCESSING: SourceDiscovery(find=True, silent=False),
         ONVIF: SourceDiscovery(find=True, silent=False),
+        # analyzers always made without asking
+        LLMVISION: SourceDiscovery(find=True, silent=True),
     }
+    # not where 1.4.0-beta8 had LLM Vision switched off, until saved again
+    assert not discovery_settings({"llmvision_use": False})[LLMVISION].find
+    assert discovery_settings({"llmvision_use": False, "llmvision_discover": True})[LLMVISION].find
     earlier = discovery_settings({CONF_AUTO_DISCOVER: True})
     assert earlier[FRIGATE].silent
     assert earlier[IMAGE_PROCESSING].silent
