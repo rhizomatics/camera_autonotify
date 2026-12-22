@@ -47,6 +47,7 @@ from .const import (
     CONF_TARGET,
     CONF_TARGETS,
     CONF_VEHICLE_SCENARIOS,
+    DEFAULT_ANPR_VISION_FLOW,
     DOMAIN,
     FRIGATE_DOMAIN,
     FRIGATE_EVENT,
@@ -60,11 +61,12 @@ from .const import (
     VEHICLE_NO_DELIVERY,
     VEHICLE_PRIORITY_DEFAULTS,
     VEHICLE_PRIORITY_SOURCE,
+    VISION_FLOW_NONE,
 )
 from .entries import entry_name, global_settings, sent_to_llmvision
 from .frigate import base_url, hls_url, notifications_url, snapshot_url
 from .health import HealthSettings
-from .llmvision import async_describe_images, processor, raised
+from .llmvision import Answer, async_describe_images, async_describe_stream, processor, raised
 from .notifier import async_notified, async_notify_message, mobile_app_targets
 from .supernotify_api import source, supernotify_available
 from .texts import (
@@ -83,9 +85,12 @@ from .texts import (
     text,
 )
 from .vehicles import vehicle_named, vehicle_outcome, vehicles
+from .vision import async_run_flow, clip_seconds, flow
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
+
+    from .vision import Analysis
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -496,10 +501,7 @@ class AnprNotifier:
         context = Context()
         try:
             if supernotify_available(self.hass):
-                data = self.supernotify_data(sighting, priority, scenarios)
-                await self.hass.services.async_call(SUPERNOTIFY_DOMAIN, "notify", data, blocking=True, context=context)
-                async_notified(self.hass, self.entry.entry_id)
-                await self.async_described(sighting, data)
+                await self.async_flow(sighting, self.supernotify_data(sighting, priority, scenarios), context)
                 return
             camera = self.linked_camera(sighting)
             targets: list[str] = self.entry.options.get(CONF_TARGETS) or mobile_app_targets(self.hass)
@@ -516,33 +518,50 @@ class AnprNotifier:
         except HomeAssistantError:
             _LOGGER.exception("CAMERA_AUTONOTIFY Notification failed for %s", sighting.plate)
 
-    async def async_described(self, sighting: Sighting, data: dict[str, Any]) -> None:
-        """Where chosen for the camera, the plate's image sent to LLM Vision, and the notification, by its tag, updated
-        with what it says happened before the plate and history, its priority raised by the threat it sees, never
-        lowered. Through Supernotify only, since phones without it are sent no tag to update by"""
-        if not sent_to_llmvision(self.entry) or (chosen := processor(self.hass)) is None:
-            return
+    async def async_flow(self, sighting: Sighting, data: dict[str, Any], context: Context) -> None:
+        """The plate notified by the flow chosen for the camera, where its events are chosen to be analysed: its image,
+        or a few seconds of the linked camera's stream, sent to LLM Vision before or after it's notified, and what it
+        says happened before the plate and history, its priority raised by the threat it sees, never lowered. Always
+        notified, since anpr2mqtt has already read the plate. Through Supernotify only, since phones without it are
+        sent no tag to update by"""
+
+        async def notify(found: Answer | None) -> None:
+            sent = data
+            if found is not None:
+                summary = found.summary
+                message = "\n".join(line for line in (summary.short_summary, data.get("message")) if line)
+                sent = data | {"message": message, "priority": raised(str(data["priority"]), summary)}
+            await self.hass.services.async_call(
+                SUPERNOTIFY_DOMAIN, "notify", sent, blocking=True, context=context if found is None else Context()
+            )
+            if found is None:
+                async_notified(self.hass, self.entry.entry_id)
+
+        chosen = processor(self.hass) if sent_to_llmvision(self.entry) else None
         camera = self.linked_camera(sighting)
         sensor = sensor_entity(self.hass, self.entry)
         image = image_entity(self.hass, sensor) if sensor is not None else None
-        if not (images := [image] if image else [camera] if camera else []):
-            return
+        images = [image] if image else [camera] if camera else []
         where = self.where(sighting, camera)
-        said = await async_describe_images(
-            self.hass, chosen, where, images, f"anpr2mqtt read a vehicle's number plate, {sighting.plate}."
-        )
-        if said is None or not said.activity:
-            _LOGGER.debug("CAMERA_AUTONOTIFY LLM Vision saw nothing of %s at %s", sighting.plate, where)
-            return
-        summary = said.summary
-        message = "\n".join(line for line in (summary.short_summary, data.get("message")) if line)
-        await self.hass.services.async_call(
-            SUPERNOTIFY_DOMAIN,
-            "notify",
-            data | {"message": message, "priority": raised(str(data["priority"]), summary)},
-            blocking=True,
-            context=Context(),
-        )
+        seen = f"anpr2mqtt read a vehicle's number plate, {sighting.plate}."
+        analyse_image: Analysis | None = None
+        analyse_clip: Analysis | None = None
+        if chosen is not None and images:
+            by = chosen
+
+            async def analyse_image() -> Answer | None:
+                return await async_describe_images(self.hass, by, where, images, seen)
+
+            if camera:
+                stream = camera
+
+                async def analyse_clip() -> Answer | None:
+                    return await async_describe_stream(
+                        self.hass, by, where, stream, seen, clip_seconds(self.entry.options)
+                    )
+
+        how, wait = flow(self.entry.options, DEFAULT_ANPR_VISION_FLOW) if chosen else (VISION_FLOW_NONE, 0.0)
+        await async_run_flow(how, wait, notify, analyse_image, analyse_clip, gate=False)
 
 
 def dvla(reg_info: object) -> str | None:

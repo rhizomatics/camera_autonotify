@@ -102,11 +102,20 @@
                             "health_backoff": "Quanto tempo esperar antes de repetir uma verificação falhada, duplicando a cada nova tentativa seguinte."
                         }
                     },
-                    "frigate_genai": {
-                        "name": "Frigate GenAI",
-                        "description": "A imagem do que a GenAI do Frigate acrescenta, e seu relatório periódico. Um relatório da atividade de várias câmeras nas horas anteriores, escrito pela GenAI do Frigate a partir das revisões, a cada poucas horas ou uma vez por dia. É enviado por e-mail, por ser longo demais para uma notificação do celular ou um assistente de voz. Cada relatório é escrito pelo provedor de GenAI do Frigate, por isso está sujeito aos seus custos e limites.",
+                    "vision": {
+                        "name": "Análise de visão",
+                        "description": "A imagem mostrada com o que a análise de visão acrescenta, a GenAI do Frigate ou um analisador, para cada câmera e zona que não escolha a sua.",
                         "data": {
-                            "genai_image": "Imagem da GenAI",
+                            "genai_image": "Imagem mostrada"
+                        },
+                        "data_description": {
+                            "genai_image": "A imagem notificada com o que a análise de visão acrescenta, para cada câmera e zona que não escolha a sua. Não é o que é enviado à IA. A prévia animada é mostrada onde a câmera grava, e senão a imagem da própria câmera."
+                        }
+                    },
+                    "frigate_genai": {
+                        "name": "Relatório periódico de GenAI do Frigate",
+                        "description": "Um relatório da atividade de várias câmeras nas horas anteriores, escrito pela GenAI do Frigate a partir das revisões, a cada poucas horas ou uma vez por dia. É enviado por e-mail, por ser longo demais para uma notificação do celular ou um assistente de voz. Cada relatório é escrito pelo provedor de GenAI do Frigate, por isso está sujeito aos seus custos e limites.",
+                        "data": {
                             "summary_mode": "Enviar um relatório",
                             "summary_interval": "Com que frequência",
                             "summary_time": "Começando às",
@@ -115,7 +124,6 @@
                             "summary_retries": "Novas tentativas"
                         },
                         "data_description": {
-                            "genai_image": "A imagem do que a GenAI do Frigate acrescenta, um resumo de revisão ou uma descrição de objeto, para cada câmera e zona que não escolha a sua. A pré-visualização animada mostra o que a GenAI viu, onde a câmera grava, e caso contrário a imagem da própria câmera.",
                             "summary_mode": "Automático o envia quando o Frigate faz resumos de revisões com GenAI para alguma câmera.",
                             "summary_interval": "Cada relatório cobre as horas desde o anterior, até à hora em que é enviado.",
                             "summary_time": "Quando é enviado o primeiro do dia, e os outros a cada tantas horas a partir dele.",
@@ -292,48 +300,62 @@
                             "update_sub_label": "Enviar uma atualização quando o Frigate reconhecer um rosto ou uma placa."
                         }
                     },
-                    "genai": {
-                        "name": "GenAI",
-                        "description": "O que a IA generativa do Frigate acrescenta, o seu resumo de uma revisão e as suas descrições do que nela está, cada um substituindo a notificação da revisão.",
+                    "vision": {
+                        "name": "Análise de visão",
+                        "description": "Como as revisões desta câmera são analisadas. Onde há um serviço de análise de visão configurado, para qual elas são enviadas quando terminam, com a resposta dele atualizando a notificação como um resumo da GenAI do Frigate. Para ele e a GenAI do Frigate, a prioridade pelo nível de ameaça e a imagem mostrada.",
                         "data": {
-                            "summaries": "Resumos de revisões",
+                            "vision_analyzer": "Analisador",
+                            "vision_flow": "Análise",
+                            "llmvision_send": "Enviar",
+                            "vision_wait": "Aguardar a análise",
+                            "summaries": "Usar as revisões de GenAI do Frigate",
                             "min_threat_level": "Nível de ameaça mínimo",
                             "priority_normal": "Prioridade normal",
                             "priority_suspicious": "Prioridade suspeita",
                             "priority_critical": "Prioridade crítica",
+                            "genai_image": "Imagem mostrada"
+                        },
+                        "data_description": {
+                            "vision_analyzer": "Para qual dos analisadores configurados as revisões desta câmera são enviadas, por enquanto o LLM Vision como definido nas Configurações globais. Deixe vazio para o primeiro.",
+                            "vision_flow": "Sem análise não envia nada ao analisador. Analisar primeiro segura a primeira notificação até o analisador responder, e então envia o que ele disser, ou nada se disser que nada aconteceu. Se não responder dentro de Aguardar a análise, ou falhar, a revisão é notificada como está e a resposta vem depois como atualização. A imagem é a câmera no início da revisão, o que é rápido. O clipe só fica pronto quando o Frigate termina a revisão, cerca de 40 segundos depois de o objeto ser visto pela última vez. Notificar e depois analisar envia a revisão na hora e a atualiza com a análise do clipe.",
+                            "llmvision_send": "Quais revisões são analisadas, cada uma uma chamada ao provedor de IA. Automático envia os alertas onde os resumos de revisões da GenAI do Frigate não são usados para esta câmera, ou onde se analisa antes de notificar, e nada caso contrário.",
+                            "vision_wait": "Quanto tempo, no máximo, a primeira notificação aguarda uma análise antes dela. Um clipe precisa de mais tempo que uma imagem, pois só fica pronto quando o Frigate termina a revisão.",
+                            "summaries": "Atualizar a notificação com o resumo de GenAI do Frigate quando a revisão terminar. Desligado, eles não são usados aqui, mas o Frigate continua a fazê-los, e seu provedor continua cobrando por eles: para parar isso, desligue a GenAI de revisões na configuração do Frigate. As descrições de objetos estão em Avançado - Frigate GenAI.",
+                            "min_threat_level": "Omitir o que a análise de IA disser abaixo deste nível de ameaça: 0 normal, 1 suspeito, 2 crítico.",
+                            "priority_normal": "A prioridade de um resumo com nível de ameaça 0.",
+                            "priority_suspicious": "A prioridade de um resumo com nível de ameaça 1.",
+                            "priority_critical": "A prioridade de um resumo com nível de ameaça 2.",
+                            "genai_image": "A imagem notificada com o que a análise de IA acrescenta para esta câmera ou zona, em vez da das Configurações globais. Não é o que é enviado à IA."
+                        }
+                    },
+                    "genai": {
+                        "name": "Avançado - Frigate GenAI",
+                        "description": "As configurações próprias de GenAI do Frigate: quais das suas descrições de objetos são notificadas, cada uma substituindo a notificação da revisão, e quanto tempo se espera pelo que ele acrescenta. Se os seus resumos de revisões são usados está em Análise de visão.",
+                        "data": {
                             "descriptions": "Descrições de objetos",
                             "unreviewed_descriptions": "Descrições sem revisão",
-                            "genai_wait": "Esperar pela GenAI",
-                            "genai_image": "Imagem da GenAI",
+                            "genai_wait": "Esperar pela GenAI"
+                        },
+                        "data_description": {
+                            "descriptions": "Atualizar a notificação com a descrição do Frigate de cada objeto da revisão.",
+                            "unreviewed_descriptions": "Notificar também as descrições de objetos dos quais o Frigate não fez revisão, como os que estão fora das zonas de que um alerta precisa.",
+                            "genai_wait": "Quanto tempo após o fim de uma revisão ela é guardada pelo que a GenAI acrescentar, e uma descrição pela sua revisão."
+                        }
+                    },
+                    "late": {
+                        "name": "Análise atrasada",
+                        "description": "O que é feito com o que a análise de IA acrescenta, a GenAI do Frigate ou um serviço de análise de visão, quando chega muito depois de terminar o que descreve.",
+                        "data": {
                             "late_said_after": "Dizer há quanto tempo a partir de",
                             "late_after": "Atrasado a partir de",
                             "late_priority": "Prioridade se atrasado",
                             "late_scenarios": "Cenários se atrasado"
                         },
                         "data_description": {
-                            "summaries": "Atualizar a notificação com o título e o resumo do Frigate quando a revisão terminar, se a GenAI do Frigate fizer um.",
-                            "min_threat_level": "Omitir os resumos abaixo deste nível de ameaça: 0 normal, 1 suspeito, 2 crítico.",
-                            "priority_normal": "A prioridade de um resumo com nível de ameaça 0.",
-                            "priority_suspicious": "A prioridade de um resumo com nível de ameaça 1.",
-                            "priority_critical": "A prioridade de um resumo com nível de ameaça 2.",
-                            "descriptions": "Atualizar a notificação com a descrição do Frigate de cada objeto da revisão.",
-                            "unreviewed_descriptions": "Notificar também as descrições de objetos dos quais o Frigate não fez revisão, como os que estão fora das zonas de que um alerta precisa.",
-                            "genai_wait": "Quanto tempo após o fim de uma revisão ela é guardada pelo que a GenAI acrescentar, e uma descrição pela sua revisão.",
-                            "genai_image": "A imagem do que a GenAI acrescenta para esta câmera ou zona, em vez da das Configurações globais.",
-                            "late_said_after": "Começar a mensagem do GenAI com há quanto tempo terminou o que descreve, quando chega com pelo menos esse atraso. 0 nunca.",
-                            "late_after": "Quando o que o GenAI acrescenta conta como atrasado, para a prioridade e os cenários abaixo. 0 nunca.",
+                            "late_said_after": "Começar a mensagem da análise de IA com há quanto tempo terminou o que descreve, quando chega com pelo menos esse atraso. 0 nunca.",
+                            "late_after": "Quando o que a análise de IA acrescenta conta como atrasado, para a prioridade e os cenários abaixo. 0 nunca.",
                             "late_priority": "A prioridade de um resumo atrasado com nível de ameaça normal, ou de uma descrição atrasada, ou Não notificar. Os suspeitos e críticos mantêm a sua, e uma regra ainda pode dar uma.",
                             "late_scenarios": "Cenários do Supernotify adicionados a uma notificação atrasada, para seus próprios cenários agirem, por exemplo só com o alarme ligado."
-                        }
-                    },
-                    "llmvision": {
-                        "name": "LLM Vision",
-                        "description": "Enviar as revisões desta câmera ao LLM Vision quando terminarem, e atualizar a notificação com o que ele disser, como para um resumo da GenAI do Frigate.",
-                        "data": {
-                            "llmvision_send": "Enviar ao LLM Vision"
-                        },
-                        "data_description": {
-                            "llmvision_send": "Cada revisão enviada é uma chamada ao provedor de IA. Automático envia os alertas onde a GenAI do Frigate não faz resumos para esta câmera, e nada onde faz."
                         }
                     },
                     "notify": {
@@ -405,14 +427,20 @@
                             "priority_known": "Como diz o anpr2mqtt é a prioridade que o anpr2mqtt dá ao alvo ou grupo do veículo, ou média."
                         }
                     },
-                    "llmvision": {
-                        "name": "LLM Vision",
+                    "vision": {
+                        "name": "Análise de visão",
                         "description": "Os eventos desta câmera cujas notificações o LLM Vision descreve, os mesmos em cada entrada da câmera.",
                         "data": {
-                            "llmvision_events": "Descritos pelo LLM Vision"
+                            "llmvision_events": "Analisados",
+                            "vision_flow": "Análise",
+                            "vision_wait": "Aguardar a análise",
+                            "vision_clip_seconds": "Duração do clipe"
                         },
                         "data_description": {
-                            "llmvision_events": "Conforme cada um é notificado, suas imagens são enviadas ao LLM Vision e a notificação é atualizada com o que ele diz que aconteceu, com prioridade mais alta se vir uma ameaça. Só são listados os adicionados aqui. Uma placa só é descrita pelo Supernotify."
+                            "llmvision_events": "Como Análise escolher, suas imagens ou um clipe são enviados ao analisador, e a notificação diz o que ele disser que aconteceu, com prioridade maior se vir uma ameaça. Só os adicionados aqui são listados. Uma placa só é analisada pelo Supernotify.",
+                            "vision_flow": "Como os eventos escolhidos passam pelo analisador, igual em cada entrada da câmera. Analisar primeiro segura a notificação até o analisador responder, e então envia o que ele disser. Se não responder dentro de Aguardar a análise, ou falhar, o evento é notificado como está e a resposta vem depois como atualização. O anpr2mqtt já encontrou algo, então sempre é notificado, mesmo que o analisador diga que nada aconteceu. O clipe são alguns segundos do stream da câmera vinculada.",
+                            "vision_wait": "Quanto tempo, no máximo, uma notificação aguarda uma análise antes dela. Um clipe demora mais que uma imagem, pois primeiro alguns segundos do stream são gravados.",
+                            "vision_clip_seconds": "Quantos segundos do stream da câmera são gravados para um clipe antes de ser analisado. Mais longo mostra mais, mas segura a notificação por mais tempo e custa mais tokens."
                         }
                     },
                     "notify": {
@@ -493,14 +521,20 @@
                     "scenarios": "Aplicar estes cenários do Supernotify à notificação."
                 },
                 "sections": {
-                    "llmvision": {
-                        "name": "LLM Vision",
+                    "vision": {
+                        "name": "Análise de visão",
                         "description": "Os eventos desta câmera cujas notificações o LLM Vision descreve, os mesmos em cada entrada da câmera.",
                         "data": {
-                            "llmvision_events": "Descritos pelo LLM Vision"
+                            "llmvision_events": "Analisados",
+                            "vision_flow": "Análise",
+                            "vision_wait": "Aguardar a análise",
+                            "vision_clip_seconds": "Duração do clipe"
                         },
                         "data_description": {
-                            "llmvision_events": "Conforme cada um é notificado, suas imagens são enviadas ao LLM Vision e a notificação é atualizada com o que ele diz que aconteceu, com prioridade mais alta se vir uma ameaça. Só são listados os adicionados aqui. Uma placa só é descrita pelo Supernotify."
+                            "llmvision_events": "Como Análise escolher, suas imagens ou um clipe são enviados ao analisador, e a notificação diz o que ele disser que aconteceu, com prioridade maior se vir uma ameaça. Só os adicionados aqui são listados. Uma placa só é analisada pelo Supernotify.",
+                            "vision_flow": "Como os eventos escolhidos passam pelo analisador, igual em cada entrada da câmera. Analisar primeiro segura a notificação até o analisador responder, e então envia o que ele disser. Se não responder dentro de Aguardar a análise, ou falhar, o evento é notificado como está e a resposta vem depois como atualização. O anpr2mqtt já encontrou algo, então sempre é notificado, mesmo que o analisador diga que nada aconteceu. O clipe são alguns segundos do stream da câmera vinculada.",
+                            "vision_wait": "Quanto tempo, no máximo, uma notificação aguarda uma análise antes dela. Um clipe demora mais que uma imagem, pois primeiro alguns segundos do stream são gravados.",
+                            "vision_clip_seconds": "Quantos segundos do stream da câmera são gravados para um clipe antes de ser analisado. Mais longo mostra mais, mas segura a notificação por mais tempo e custa mais tokens."
                         }
                     },
                     "notify": {
@@ -541,14 +575,20 @@
                     "status_check": "Notificar quando o Home Assistant não consegue acessar a câmera por ONVIF, e de novo quando volta. Com os tempos da verificação de status do Frigate nas Configurações globais."
                 },
                 "sections": {
-                    "llmvision": {
-                        "name": "LLM Vision",
+                    "vision": {
+                        "name": "Análise de visão",
                         "description": "Eventos enviados ao LLM Vision em vez disso, notificados só quando ele diz que algo aconteceu.",
                         "data": {
-                            "onvif_llmvision_events": "Enviar ao LLM Vision"
+                            "onvif_llmvision_events": "Enviar ao analisador",
+                            "vision_flow": "Análise",
+                            "vision_wait": "Aguardar a análise",
+                            "vision_clip_seconds": "Duração do clipe"
                         },
                         "data_description": {
-                            "onvif_llmvision_events": "Não notificados por si só: a imagem da câmera é enviada ao LLM Vision quando cada um começa, e notificada só se o LLM Vision disser que algo aconteceu, como ele disser. Não para eventos já escolhidos acima."
+                            "onvif_llmvision_events": "Analisados como Análise escolher, em vez de notificados como estão, para que uma linha cruzada por uma sombra não precise ser notificada. Notificados como estão com o LLM Vision desligado. Não para eventos também escolhidos acima.",
+                            "vision_flow": "Como os eventos escolhidos abaixo passam pelo analisador. Analisar primeiro segura a notificação até o analisador responder, e então envia o que ele disser, ou nada se disser que nada aconteceu. Se não responder dentro de Aguardar a análise, ou falhar, o evento é notificado como está e a resposta vem depois como atualização. O clipe são alguns segundos do stream da câmera, gravados quando o evento começa.",
+                            "vision_wait": "Quanto tempo, no máximo, uma notificação aguarda uma análise antes dela. Um clipe demora mais que uma imagem, pois primeiro alguns segundos do stream são gravados.",
+                            "vision_clip_seconds": "Quantos segundos do stream da câmera são gravados para um clipe antes de ser analisado. Mais longo mostra mais, mas segura a notificação por mais tempo e custa mais tokens."
                         }
                     },
                     "notify": {
@@ -703,6 +743,27 @@
                 "alerts": "Alertas",
                 "alerts_and_detections": "Alertas e detecções",
                 "none": "Nada"
+            }
+        },
+        "vision_analyzer": {
+            "options": {
+                "llmvision": "LLM Vision"
+            }
+        },
+        "vision_flow": {
+            "options": {
+                "none": "Sem análise",
+                "image_first": "Analisar a imagem e depois notificar",
+                "clip_first": "Analisar o clipe e depois notificar",
+                "notify_first": "Notificar e depois analisar o clipe"
+            }
+        },
+        "vision_flow_events": {
+            "options": {
+                "none": "Sem análise",
+                "image_first": "Analisar a imagem e depois notificar",
+                "clip_first": "Analisar um clipe do stream e depois notificar",
+                "notify_first": "Notificar e depois analisar a imagem"
             }
         }
     },

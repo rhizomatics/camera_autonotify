@@ -37,6 +37,7 @@ from .const import (
     CONF_SOURCE_NAME,
     CONF_STATUS_CHECK,
     DEFAULT_ONVIF_QUIET_PERIOD,
+    DEFAULT_ONVIF_VISION_FLOW,
     DOMAIN,
     TYPE_CAMERA,
 )
@@ -44,7 +45,7 @@ from .discovery import BINARY_SENSOR_DOMAIN, CAMERA_DOMAIN, event_entities
 from .entries import entry_name, global_settings
 from .frigate import camera_has_video, frigate_coordinator
 from .health import HealthSettings
-from .llmvision import async_describe_camera, processor, raised
+from .llmvision import Answer, async_describe_camera, async_describe_stream, processor, raised
 from .notifier import async_notify_message
 from .texts import (
     ANPR_TITLE,
@@ -56,9 +57,12 @@ from .texts import (
     async_load_texts,
     text,
 )
+from .vision import async_run_flow, clip_seconds, flow
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
+
+    from .vision import Analysis
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -256,23 +260,41 @@ class OnvifWatcher:
         return (entity.original_name if entity is not None else None) or entity_id
 
     async def async_process(self, entity_id: str) -> None:
-        """An event sent to LLM Vision, with the camera's snapshot, and notified only if it says something happened,
-        as it says it, at a priority by its threat level"""
+        """An event chosen to be analysed, by the flow chosen for the camera, its snapshot or a few seconds of its
+        stream sent to LLM Vision, and notified as it says, at a priority raised by its threat level, or not at all
+        where it says nothing happened before it's notified. Notified as it is where it can't be analysed, such as
+        with LLM Vision switched off"""
         chosen = processor(self.hass)
         camera = self.camera
-        if chosen is None or camera is None:
-            return
         await async_load_texts(self.hass)
-        found = await async_describe_camera(
-            self.hass, chosen, entry_name(self.entry), camera, f"The camera itself reported: {self.said(entity_id)}."
-        )
-        if found is None or not found.activity:
-            _LOGGER.debug("CAMERA_AUTONOTIFY LLM Vision saw nothing of %s at %s", entity_id, self.entry.title)
-            return
-        summary = found.summary
-        own = str(self.entry.options.get(CONF_PRIORITY, DEFAULT_PRIORITY))
-        priority = raised(own, summary)
-        await self.async_notify(entity_id, title=summary.title, message=summary.short_summary, priority=priority)
+        seen = f"The camera itself reported: {self.said(entity_id)}."
+        name = entry_name(self.entry)
+
+        async def notify(found: Answer | None) -> None:
+            if found is None:
+                await self.async_notify(entity_id)
+                return
+            summary = found.summary
+            own = str(self.entry.options.get(CONF_PRIORITY, DEFAULT_PRIORITY))
+            await self.async_notify(
+                entity_id, title=summary.title, message=summary.short_summary, priority=raised(own, summary)
+            )
+
+        image: Analysis | None = None
+        clip: Analysis | None = None
+        if chosen is not None and camera is not None:
+            by, entity_id_ = chosen, camera
+
+            async def image() -> Answer | None:
+                return await async_describe_camera(self.hass, by, name, entity_id_, seen)
+
+            async def clip() -> Answer | None:
+                return await async_describe_stream(
+                    self.hass, by, name, entity_id_, seen, clip_seconds(self.entry.options)
+                )
+
+        how, wait = flow(self.entry.options, DEFAULT_ONVIF_VISION_FLOW)
+        await async_run_flow(how, wait, notify, image, clip, gate=True)
 
     async def async_notify(
         self, entity_id: str, title: str | None = None, message: str = "", priority: str | None = None

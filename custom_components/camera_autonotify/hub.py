@@ -19,19 +19,33 @@ from .const import (
     CONF_LLMVISION_SEND,
     CONF_SOURCE_ENTRY_ID,
     CONF_SOURCE_NAME,
+    CONF_SUMMARIES,
+    CONF_VISION_FLOW,
     DOMAIN,
-    LLMVISION_DOMAIN,
     LLMVISION_SEND_ALERTS,
     LLMVISION_SEND_ALL,
     LLMVISION_SEND_AUTO,
     TYPE_ZONE,
+    VISION_FLOW_AFTER,
+    VISION_FLOW_CLIP,
+    VISION_FLOW_IMAGE,
+    VISION_FLOW_NONE,
+    VISION_LLMVISION,
 )
 from .entries import entry_name
 from .facts import FactStore
-from .frigate import fact_stores, frigate_config, genai_features, genai_reviews_seen, review_severity
-from .llmvision import async_describe_review, processor
+from .frigate import (
+    camera_entity_id,
+    fact_stores,
+    frigate_config,
+    genai_features,
+    genai_reviews_seen,
+    review_severity,
+)
+from .llmvision import Answer, async_describe_camera, async_describe_review, processor
 from .notifier import Notifier
 from .tracker import SEVERITY_ALERT, SEVERITY_DETECTION, TYPE_GENAI, Decision, Review, ReviewTracker, Settings, Wait
+from .vision import chosen
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -117,6 +131,10 @@ class ReviewWatcher:
         return self.tracker.tracked
 
     def _act(self, outcome: Decision | Wait | None) -> None:
+        for review in self.tracker.take_to_look_at():
+            self.entry.async_create_background_task(
+                self.hass, self._async_look_at(review), f"{DOMAIN} llmvision image {review.id}"
+            )
         for review in self.tracker.take_to_process():
             self.entry.async_create_background_task(
                 self.hass, self._async_process(review), f"{DOMAIN} llmvision {review.id}"
@@ -134,14 +152,34 @@ class ReviewWatcher:
             del self._contexts[key]
 
     async def _async_process(self, review: Review) -> None:
-        """A review sent to LLM Vision, if it's still switched on, and its answer notified as a summary"""
+        """A review's clips sent to LLM Vision, if it's still switched on, and its answer notified as a summary, or
+        where the first notification is held for it, and it can't answer, that sent as it is"""
         if (chosen := processor(self.hass)) is None:
+            self._act(self.tracker.on_failed(review.id, time.time()))
             return
         found = await async_describe_review(
             self.hass, chosen, entry_name(self.entry), review.detections, f"It saw: {review.label}."
         )
-        if found is not None:
-            self._act(self.tracker.on_processed(review.id, found.summary))
+        self._answered(review, found)
+
+    async def _async_look_at(self, review: Review) -> None:
+        """A review's camera, as it is just as the review starts, sent to LLM Vision, its first notification held
+        for the answer"""
+        source_entry_id = self.entry.data.get(CONF_SOURCE_ENTRY_ID) or ""
+        entity_id = camera_entity_id(self.hass, source_entry_id, review.camera)
+        if (chosen := processor(self.hass)) is None or entity_id is None:
+            self._act(self.tracker.on_failed(review.id, time.time()))
+            return
+        found = await async_describe_camera(
+            self.hass, chosen, entry_name(self.entry), entity_id, f"It saw: {review.label}."
+        )
+        self._answered(review, found)
+
+    def _answered(self, review: Review, found: Answer | None) -> None:
+        if found is None:
+            self._act(self.tracker.on_failed(review.id, time.time()))
+        else:
+            self._act(self.tracker.on_processed(review.id, found.summary, found.activity, time.time()))
 
     def _wait(self, wait: Wait) -> None:
         if cancel := self._timers.pop(wait.review_id, None):
@@ -163,17 +201,24 @@ class ReviewWatcher:
 
 
 def processed_severities(hass: HomeAssistant, entry: ConfigEntry) -> frozenset[str]:
-    """The severities of a camera's or zone's reviews sent to LLM Vision, where it's installed: those chosen, or
-    where none are, its alerts, unless Frigate's GenAI already summarises them"""
-    if not hass.config_entries.async_entries(LLMVISION_DOMAIN):
+    """The severities of a camera's or zone's reviews sent to LLM Vision, where it's the vision analysis service
+    chosen, or the first installed: those chosen, or where none are, its alerts, unless Frigate's GenAI already
+    summarises them and its summaries are used, or an analysis before the first notification is chosen. None where
+    the reviews aren't to be analysed"""
+    flow = entry.options.get(CONF_VISION_FLOW, VISION_FLOW_AFTER)
+    if chosen(hass, entry.options) != VISION_LLMVISION or flow == VISION_FLOW_NONE:
         return frozenset()
     send = entry.options.get(CONF_LLMVISION_SEND, LLMVISION_SEND_AUTO)
+    if send == LLMVISION_SEND_AUTO and flow in (VISION_FLOW_IMAGE, VISION_FLOW_CLIP):
+        send = LLMVISION_SEND_ALERTS
     if send == LLMVISION_SEND_AUTO:
         name = entry.data[CONF_SOURCE_NAME]
         config = frigate_config(hass, entry.data.get(CONF_SOURCE_ENTRY_ID, ""))
         is_zone = entry.data.get(CONF_TYPE) == TYPE_ZONE
         summaries, _ = genai_features(config, zone=name) if is_zone else genai_features(config, camera=name)
-        send = LLMVISION_SEND_ALERTS if config is not None and not summaries else None
+        # Frigate's summaries made, but not used here, as good as none
+        used = summaries and entry.options.get(CONF_SUMMARIES, True)
+        send = LLMVISION_SEND_ALERTS if config is not None and not used else None
     if send == LLMVISION_SEND_ALERTS:
         return frozenset({SEVERITY_ALERT})
     if send == LLMVISION_SEND_ALL:

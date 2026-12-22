@@ -46,6 +46,7 @@ _LOGGER = logging.getLogger(__name__)
 SETTINGS_PROVIDER = "Settings"
 VIDEO_ANALYZER = "video_analyzer"
 IMAGE_ANALYZER = "image_analyzer"
+STREAM_ANALYZER = "stream_analyzer"
 MAX_TOKENS = 1000
 # seconds before trying once more, where the provider was busy or rate limited
 RETRY_DELAY = 45
@@ -259,4 +260,19 @@ async def async_describe_images(
     """What camera or image entities show, such as anpr2mqtt's images of a face and the whole scene"""
     return await async_process(
         hass, chosen, IMAGE_ANALYZER, prompt(camera, seen, hass.config.language), image_entity=entity_ids
+    )
+
+
+async def async_describe_stream(
+    hass: HomeAssistant, chosen: Processor, camera: str, entity_id: str, seen: str, seconds: float
+) -> Answer | None:
+    """A few seconds of a camera's stream, as its clip, for a source with none of its own, such as an ONVIF camera"""
+    return await async_process(
+        hass,
+        chosen,
+        STREAM_ANALYZER,
+        prompt(camera, seen, hass.config.language),
+        image_entity=[entity_id],
+        duration=seconds,
+        max_frames=chosen.frames,
     )

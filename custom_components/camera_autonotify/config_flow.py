@@ -151,10 +151,15 @@ from .const import (
     CONF_VEHICLE_EVENTS,
     CONF_VEHICLE_PRIORITIES,
     CONF_VEHICLE_SCENARIOS,
+    CONF_VISION_ANALYZER,
+    CONF_VISION_CLIP_SECONDS,
+    CONF_VISION_FLOW,
+    CONF_VISION_WAIT,
     CONF_ZONE_MULTI,
     CONF_ZONE_ORDER,
     CONF_ZONES,
     DEFAULT_ACTIONS,
+    DEFAULT_ANPR_VISION_FLOW,
     DEFAULT_EVENT_QUIET_PERIOD,
     DEFAULT_GENAI_IMAGE,
     DEFAULT_HISTORY_DAYS,
@@ -168,12 +173,15 @@ from .const import (
     DEFAULT_LOOKUP_CACHE_HOURS,
     DEFAULT_MIN_VISIT_GAP,
     DEFAULT_ONVIF_QUIET_PERIOD,
+    DEFAULT_ONVIF_VISION_FLOW,
     DEFAULT_PLATE_IMAGE_BELOW,
     DEFAULT_POWER_GRACE,
     DEFAULT_QUIET_PERIOD,
     DEFAULT_SUMMARY_INTERVAL,
     DEFAULT_SUMMARY_RETRIES,
     DEFAULT_SUMMARY_TIME,
+    DEFAULT_VISION_CLIP_SECONDS,
+    DEFAULT_VISION_WAIT,
     DISCOVERY_TITLE,
     DOMAIN,
     FRIGATE_DOMAIN,
@@ -184,6 +192,7 @@ from .const import (
     LATE_PRIORITIES,
     LATE_UNCHANGED,
     LLMVISION_SEND_AUTO,
+    LLMVISION_SEND_NONE,
     LLMVISION_SENDS,
     MATCH_CONTAINS,
     MATCHES,
@@ -213,6 +222,8 @@ from .const import (
     VEHICLE_PRIORITY_DEFAULTS,
     VEHICLE_PRIORITY_SOURCE,
     VEHICLE_RULE_PRIORITIES,
+    VISION_FLOW_AFTER,
+    VISION_FLOWS,
 )
 from .discovery import (
     ANPR2MQTT,
@@ -292,6 +303,7 @@ from .texts import (
 )
 from .tracker import NOTIFY_FROM, Settings
 from .vehicles import DVLA_TEST_PLATE, DvlaProvider
+from .vision import offered as vision_services
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -323,8 +335,16 @@ SECTION_FRIGATE = "advanced_frigate"
 SECTION_ANPR2MQTT = "advanced_anpr2mqtt"
 SECTION_IMAGE_PROCESSING = "advanced_image_processing"
 SECTION_ONVIF = "advanced_onvif"
-# LLM Vision, in the global settings and each camera's
+# LLM Vision's own settings, in the global settings
 SECTION_LLMVISION = "llmvision"
+# an ONVIF or anpr2mqtt camera's flow, its image analysed after it's notified, rather than a Frigate review's clip
+VISION_FLOW_EVENTS_KEY = "vision_flow_events"
+# what LLM Vision does with an anpr2mqtt camera's events, the same in each of its entries
+SHARED_VISION = (CONF_LLMVISION_EVENTS, CONF_VISION_FLOW, CONF_VISION_WAIT, CONF_VISION_CLIP_SECONDS)
+# a camera's own: vision analysis, what's sent to a vision analysis service and what's done with what it or Frigate's
+# GenAI adds, and with that when it comes late
+SECTION_VISION = "vision"
+SECTION_LATE = "late"
 # the daily summary without Supernotify, with nothing to set, only saying it needs Supernotify
 SECTION_SUMMARY_UNAVAILABLE = "summary_unavailable"
 SECTIONS = (
@@ -342,9 +362,14 @@ SECTIONS = (
     SECTION_IMAGE_PROCESSING,
     SECTION_ONVIF,
     SECTION_LLMVISION,
+    SECTION_VISION,
+    SECTION_LATE,
 )
 # an anpr2mqtt entry's settings as they come, not stored
 ANPR_DEFAULTS: dict[str, Any] = {
+    CONF_VISION_CLIP_SECONDS: DEFAULT_VISION_CLIP_SECONDS,
+    CONF_VISION_FLOW: DEFAULT_ANPR_VISION_FLOW,
+    CONF_VISION_WAIT: DEFAULT_VISION_WAIT,
     CONF_LINKED_CAMERA_AUTO: True,
     CONF_ANPR_OWN_CLASSIFICATION: True,
     **{CONF_KIND_PRIORITIES[kind]: priority for kind, priority in VEHICLE_PRIORITY_DEFAULTS.items()},
@@ -363,6 +388,8 @@ DEFAULTS: dict[str, Any] = (
         CONF_GENAI_IMAGE: GENAI_IMAGE_GLOBAL,
         CONF_LLMVISION_SEND: LLMVISION_SEND_AUTO,
         CONF_ACTIONS_GLOBAL: True,
+        CONF_VISION_FLOW: VISION_FLOW_AFTER,
+        CONF_VISION_WAIT: DEFAULT_VISION_WAIT,
         CONF_LATE_SAID_AFTER: DEFAULT_LATE_SAID_AFTER,
         CONF_LATE_AFTER: DEFAULT_LATE_AFTER,
         CONF_LATE_PRIORITY: LATE_UNCHANGED,
@@ -395,6 +422,9 @@ IMAGE_PROCESSING_DEFAULTS: dict[str, Any] = {
 }
 # another of anpr2mqtt's events' settings as they come, not stored
 ANPR_EVENT_DEFAULTS: dict[str, Any] = {
+    CONF_VISION_CLIP_SECONDS: DEFAULT_VISION_CLIP_SECONDS,
+    CONF_VISION_FLOW: DEFAULT_ANPR_VISION_FLOW,
+    CONF_VISION_WAIT: DEFAULT_VISION_WAIT,
     CONF_LINKED_CAMERA_AUTO: True,
     CONF_QUIET_PERIOD: DEFAULT_EVENT_QUIET_PERIOD,
     CONF_PRIORITY: "medium",
@@ -402,6 +432,9 @@ ANPR_EVENT_DEFAULTS: dict[str, Any] = {
 
 # an ONVIF camera's settings as they come, not stored
 ONVIF_DEFAULTS: dict[str, Any] = {
+    CONF_VISION_CLIP_SECONDS: DEFAULT_VISION_CLIP_SECONDS,
+    CONF_VISION_FLOW: DEFAULT_ONVIF_VISION_FLOW,
+    CONF_VISION_WAIT: DEFAULT_VISION_WAIT,
     CONF_QUIET_PERIOD: DEFAULT_ONVIF_QUIET_PERIOD,
     CONF_PRIORITY: "medium",
     CONF_STATUS_CHECK: True,
@@ -457,15 +490,22 @@ def discovery_schema(
         )
     if health:
         fields_[vol.Required(SECTION_HEALTH)] = section(vol.Schema(health_schema()), {"collapsed": True})
-        genai: dict[vol.Marker, Any] = {
-            vol.Required(CONF_GENAI_IMAGE, default=DEFAULT_GENAI_IMAGE): SelectSelector(
-                SelectSelectorConfig(options=list(IMAGES), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_IMAGE)
-            )
-        }
+        # the image shown with what any vision analysis adds, Frigate's GenAI or an analyzer's
+        fields_[vol.Required(SECTION_VISION)] = section(
+            vol.Schema({
+                vol.Required(CONF_GENAI_IMAGE, default=DEFAULT_GENAI_IMAGE): SelectSelector(
+                    SelectSelectorConfig(
+                        options=list(IMAGES), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_IMAGE
+                    )
+                )
+            }),
+            {"collapsed": True},
+        )
         if deliveries is not None:
-            genai.update(summary_schema(deliveries))
-        fields_[vol.Required(SECTION_FRIGATE_GENAI)] = section(vol.Schema(genai), {"collapsed": True})
-        if deliveries is None:
+            fields_[vol.Required(SECTION_FRIGATE_GENAI)] = section(
+                vol.Schema(summary_schema(deliveries)), {"collapsed": True}
+            )
+        else:
             fields_[vol.Optional(SECTION_SUMMARY_UNAVAILABLE)] = section(vol.Schema({}), {"collapsed": True})
         fields_[vol.Optional(SECTION_VEHICLES)] = section(
             vol.Schema(vehicles_schema(scenarios, plate_image)), {"collapsed": True}
@@ -785,19 +825,11 @@ def _priority() -> Selector[Any]:
     )
 
 
-def genai_schema(
-    summaries: bool, descriptions: bool, camera: bool, scenarios: list[str] | None = None
-) -> dict[vol.Marker, Any]:
-    """What Frigate's generative AI adds, as far as Frigate makes it for the camera, or zone, and what's done with it
-    when it comes long after what it describes, with Supernotify scenarios where there's Supernotify"""
+def genai_schema(summaries: bool, descriptions: bool, camera: bool) -> dict[vol.Marker, Any]:
+    """Frigate's object descriptions, as far as Frigate makes them for the camera, or zone, and how long what its
+    generative AI adds is waited for, where it makes either: only what's Frigate's own, whether its review summaries
+    are used, and what's done with any vision analysis, being in the vision analysis section"""
     genai: dict[vol.Marker, Any] = {}
-    if summaries:
-        genai[vol.Required(CONF_SUMMARIES, default=DEFAULTS[CONF_SUMMARIES])] = BooleanSelector()
-        genai[vol.Required(CONF_MIN_THREAT_LEVEL, default=DEFAULTS[CONF_MIN_THREAT_LEVEL])] = NumberSelector(
-            NumberSelectorConfig(min=0, max=2, step=1, mode=NumberSelectorMode.SLIDER)
-        )
-        for key in CONF_THREAT_PRIORITIES:
-            genai[vol.Required(key, default=DEFAULTS[key])] = _priority()
     if descriptions:
         genai[vol.Required(CONF_DESCRIPTIONS, default=DEFAULTS[CONF_DESCRIPTIONS])] = BooleanSelector()
         if camera:
@@ -805,28 +837,73 @@ def genai_schema(
             genai[vol.Required(CONF_UNREVIEWED_DESCRIPTIONS, default=DEFAULTS[CONF_UNREVIEWED_DESCRIPTIONS])] = (
                 BooleanSelector()
             )
-    if genai:
+    if summaries or descriptions:
         genai[vol.Required(CONF_GENAI_WAIT, default=DEFAULTS[CONF_GENAI_WAIT])] = _seconds(600)
-        # as the global settings unless chosen here
-        genai[vol.Required(CONF_GENAI_IMAGE, default=DEFAULTS[CONF_GENAI_IMAGE])] = SelectSelector(
-            SelectSelectorConfig(
-                options=list(GENAI_IMAGES), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_GENAI_IMAGE
-            )
-        )
-        genai[vol.Required(CONF_LATE_SAID_AFTER, default=DEFAULTS[CONF_LATE_SAID_AFTER])] = _seconds(3600)
-        genai[vol.Required(CONF_LATE_AFTER, default=DEFAULTS[CONF_LATE_AFTER])] = _seconds(3600)
-        genai[vol.Required(CONF_LATE_PRIORITY, default=DEFAULTS[CONF_LATE_PRIORITY])] = SelectSelector(
+    return genai
+
+
+def late_schema(scenarios: list[str] | None = None) -> dict[vol.Marker, Any]:
+    """What's done with what AI analysis adds, Frigate's GenAI or a vision analysis service's, when it comes long
+    after what it describes, with Supernotify scenarios where there's Supernotify"""
+    late: dict[vol.Marker, Any] = {
+        vol.Required(CONF_LATE_SAID_AFTER, default=DEFAULTS[CONF_LATE_SAID_AFTER]): _seconds(3600),
+        vol.Required(CONF_LATE_AFTER, default=DEFAULTS[CONF_LATE_AFTER]): _seconds(3600),
+        vol.Required(CONF_LATE_PRIORITY, default=DEFAULTS[CONF_LATE_PRIORITY]): SelectSelector(
             SelectSelectorConfig(
                 options=list(LATE_PRIORITIES), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_LATE_PRIORITY
             )
+        ),
+    }
+    if scenarios is not None:
+        late[vol.Optional(CONF_LATE_SCENARIOS)] = SelectSelector(
+            SelectSelectorConfig(options=scenarios, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
         )
-        if scenarios is not None:
-            genai[vol.Optional(CONF_LATE_SCENARIOS)] = SelectSelector(
-                SelectSelectorConfig(
-                    options=scenarios, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN
-                )
+    return late
+
+
+def vision_schema(services: list[str], threats: bool, summaries: bool) -> dict[vol.Marker, Any]:
+    """Vision analysis, Frigate's GenAI's or an analyzer's: which analyzer a Frigate camera's or zone's reviews are
+    sent to, of those set up, how, by their image or clip, before or after the first notification, which reviews,
+    and how long the first notification waits for an analysis before it, whether Frigate's GenAI review summaries are used, where it makes them, then
+    what's done with what either adds, by its threat level where something gives one, a summary of Frigate's or the
+    analyzer's answer, and its image"""
+    vision: dict[vol.Marker, Any] = {}
+    if services:
+        vision[vol.Optional(CONF_VISION_ANALYZER)] = SelectSelector(
+            SelectSelectorConfig(
+                options=services, mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_VISION_ANALYZER
             )
-    return genai
+        )
+        # how the analyzer is used, its first choice, not analysing, standing for Send's own nothing, still kept where set
+        vision[vol.Required(CONF_VISION_FLOW, default=DEFAULTS[CONF_VISION_FLOW])] = SelectSelector(
+            SelectSelectorConfig(
+                options=list(VISION_FLOWS), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_VISION_FLOW
+            )
+        )
+        vision[vol.Required(CONF_LLMVISION_SEND, default=DEFAULTS[CONF_LLMVISION_SEND])] = SelectSelector(
+            SelectSelectorConfig(
+                options=[send for send in LLMVISION_SENDS if send != LLMVISION_SEND_NONE],
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key=CONF_LLMVISION_SEND,
+            )
+        )
+        vision[vol.Required(CONF_VISION_WAIT, default=DEFAULTS[CONF_VISION_WAIT])] = _seconds(600, minimum=1)
+    if summaries:
+        # only whether they're used here, Frigate making them whatever it says
+        vision[vol.Required(CONF_SUMMARIES, default=DEFAULTS[CONF_SUMMARIES])] = BooleanSelector()
+    if threats:
+        vision[vol.Required(CONF_MIN_THREAT_LEVEL, default=DEFAULTS[CONF_MIN_THREAT_LEVEL])] = NumberSelector(
+            NumberSelectorConfig(min=0, max=2, step=1, mode=NumberSelectorMode.SLIDER)
+        )
+        for key in CONF_THREAT_PRIORITIES:
+            vision[vol.Required(key, default=DEFAULTS[key])] = _priority()
+    # as the global settings unless chosen here
+    vision[vol.Required(CONF_GENAI_IMAGE, default=DEFAULTS[CONF_GENAI_IMAGE])] = SelectSelector(
+        SelectSelectorConfig(
+            options=list(GENAI_IMAGES), mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_GENAI_IMAGE
+        )
+    )
+    return vision
 
 
 async def settings_schema(
@@ -835,9 +912,13 @@ async def settings_schema(
     zones: list[str] | None,
     genai: dict[vol.Marker, Any] | None = None,
     actions: list[str] | None = None,
+    scenarios: list[str] | None = None,
+    summaries: bool = False,
 ) -> vol.Schema:
-    """The blueprint's filters, then its timing, what GenAI adds and who is told, out of the way until wanted. Zones
-    only for a camera, since a zone's entry is the zone"""
+    """The blueprint's filters, then its timing, what Frigate's GenAI adds, the vision analysis service, what's done
+    with what either adds, by its threat level where Frigate's summaries or the service give one, and when it's late,
+    and who is told, out of the way until wanted. Zones only for a camera, since a zone's
+    entry is the zone"""
     fields_: dict[vol.Marker, Any] = {
         vol.Required(CONF_SEVERITIES, default=DEFAULTS[CONF_SEVERITIES]): _choose(list(SEVERITIES), CONF_SEVERITIES),
         vol.Optional(CONF_LABELS): _choose(labels),
@@ -873,21 +954,17 @@ async def settings_schema(
         notify[vol.Optional(CONF_ACTIONS)] = _choose(actions, CONF_ACTIONS)
     notify.update(await target_fields(hass))
     fields_[vol.Required(SECTION_TIMING)] = section(vol.Schema(timing), {"collapsed": True})
-    if genai:
-        fields_[vol.Required(SECTION_GENAI)] = section(vol.Schema(genai), {"collapsed": True})
-    if providers(hass):
-        fields_[vol.Required(SECTION_LLMVISION)] = section(
-            vol.Schema({
-                vol.Required(CONF_LLMVISION_SEND, default=DEFAULTS[CONF_LLMVISION_SEND]): SelectSelector(
-                    SelectSelectorConfig(
-                        options=list(LLMVISION_SENDS),
-                        mode=SelectSelectorMode.DROPDOWN,
-                        translation_key=CONF_LLMVISION_SEND,
-                    )
-                )
-            }),
+    services = vision_services(hass)
+    if genai or services:
+        fields_[vol.Required(SECTION_VISION)] = section(
+            vol.Schema(vision_schema(services, threats=summaries or bool(services), summaries=summaries)),
             {"collapsed": True},
         )
+    if genai:
+        # which of what Frigate's GenAI adds, below what's done with any vision analysis
+        fields_[vol.Required(SECTION_GENAI)] = section(vol.Schema(genai), {"collapsed": True})
+    if genai or services:
+        fields_[vol.Required(SECTION_LATE)] = section(vol.Schema(late_schema(scenarios)), {"collapsed": True})
     fields_[vol.Required(SECTION_NOTIFY)] = section(vol.Schema(notify), {"collapsed": True})
     advanced: dict[vol.Marker, Any] = {
         vol.Required(CONF_NOTIFY_FROM, default=DEFAULTS[CONF_NOTIFY_FROM]): SelectSelector(
@@ -942,9 +1019,25 @@ def anpr_llmvision_fields(hass: HomeAssistant, entry: ConfigEntry | None) -> dic
     ]
     chosen = SelectSelector(SelectSelectorConfig(options=events, multiple=True, mode=SelectSelectorMode.LIST))
     return {
-        vol.Required(SECTION_LLMVISION): section(
-            vol.Schema({vol.Optional(CONF_LLMVISION_EVENTS): chosen}), {"collapsed": True}
+        vol.Required(SECTION_VISION): section(
+            vol.Schema({vol.Optional(CONF_LLMVISION_EVENTS): chosen, **event_flow_fields(DEFAULT_ANPR_VISION_FLOW)}),
+            {"collapsed": True},
         )
+    }
+
+
+def event_flow_fields(default: str) -> dict[vol.Marker, Any]:
+    """How an ONVIF or anpr2mqtt camera's events chosen to be analysed go through the analyzer, of the four, its
+    clip being a few seconds of the camera's stream, and notified first, its image being what's analysed after, and
+    how long a notification waits for an analysis before it, and how many seconds of the stream make the clip"""
+    return {
+        vol.Required(CONF_VISION_FLOW, default=default): SelectSelector(
+            SelectSelectorConfig(
+                options=list(VISION_FLOWS), mode=SelectSelectorMode.DROPDOWN, translation_key=VISION_FLOW_EVENTS_KEY
+            )
+        ),
+        vol.Required(CONF_VISION_WAIT, default=DEFAULT_VISION_WAIT): _seconds(600, minimum=1),
+        vol.Required(CONF_VISION_CLIP_SECONDS, default=DEFAULT_VISION_CLIP_SECONDS): _seconds(60, minimum=1),
     }
 
 
@@ -1083,7 +1176,8 @@ def onvif_llmvision_fields(hass: HomeAssistant, source_entry_id: str, sectioned:
     }
     if not sectioned:
         return events
-    return {vol.Required(SECTION_LLMVISION): section(vol.Schema(events), {"collapsed": True})}
+    events.update(event_flow_fields(DEFAULT_ONVIF_VISION_FLOW))
+    return {vol.Required(SECTION_VISION): section(vol.Schema(events), {"collapsed": True})}
 
 
 def onvif_events_error(chosen: Mapping[str, Any]) -> dict[str, str]:
@@ -1402,15 +1496,18 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
     def _share_llmvision_events(self, user_input: dict[str, Any]) -> None:
         """The events of the camera LLM Vision describes, as chosen in one of its entries, the same in its others,
         where the form had the choice"""
-        if SECTION_LLMVISION not in user_input:
+        if SECTION_VISION not in user_input:
             return
-        chosen = list(flattened(user_input).get(CONF_LLMVISION_EVENTS) or [])
+        given = flattened(user_input)
+        shared = {
+            key: value
+            for key, value in given.items()
+            if key in SHARED_VISION and value and value != ANPR_DEFAULTS.get(key)
+        }
         for other in camera_events(self.hass, self.config_entry):
             if other.entry_id == self.config_entry.entry_id:
                 continue
-            options = {key: value for key, value in other.options.items() if key != CONF_LLMVISION_EVENTS}
-            if chosen:
-                options[CONF_LLMVISION_EVENTS] = chosen
+            options = {key: value for key, value in other.options.items() if key not in SHARED_VISION} | shared
             if options != dict(other.options):
                 self.hass.config_entries.async_update_entry(other, options=options)
 
@@ -1620,11 +1717,11 @@ class CameraAutoNotifyOptionsFlow(OptionsFlowWithReload):
             labels, zones = camera_choices(config, data[CONF_SOURCE_NAME])
             summaries, descriptions = genai_features(config, camera=data[CONF_SOURCE_NAME])
         scenarios = await scenario_names(self.hass) if supernotify_available(self.hass) else None
-        genai = genai_schema(summaries, descriptions, camera=not is_zone, scenarios=scenarios)
+        genai = genai_schema(summaries, descriptions, camera=not is_zone)
         name = data[CONF_SOURCE_NAME]
         cameras = zone_cameras(config, name) if is_zone else [name]
         actions = offered([config], cameras)
-        schema = await settings_schema(self.hass, labels, zones, genai, actions)
+        schema = await settings_schema(self.hass, labels, zones, genai, actions, scenarios, summaries)
         await async_load_texts(self.hass)
         shown = dict(self.config_entry.options)
         if not is_zone:

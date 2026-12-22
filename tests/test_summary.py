@@ -413,7 +413,7 @@ async def test_no_summary_without_supernotify(hass: HomeAssistant, freezer: Froz
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["data_schema"] is not None
     sections = {str(key): field for key, field in result["data_schema"].schema.items()}
-    assert CONF_SUMMARY_MODE not in {str(key) for key in sections["frigate_genai"].schema.schema}
+    assert "frigate_genai" not in sections
     assert sections["summary_unavailable"].schema.schema == {}
     # whether the empty section comes back or not
     shown: tuple[dict[str, Any], ...] = ({"summary_unavailable": {}}, {})

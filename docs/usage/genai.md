@@ -16,7 +16,9 @@ Frigate has two GenAI features, and both are used if Frigate has them on:
 | Review summaries | `review.genai` | A title, a short summary and a **threat level** for the whole review, once it's over |
 | Object descriptions | `objects.genai` | A description of each object tracked, written as the prompt asks |
 
-Nothing needs setting up in Home Assistant beyond Frigate itself. The *GenAI* section of a camera's or zone's settings appears once Frigate has either feature on for it.
+Frigate runs its GenAI itself, whenever its config says to, so Camera Auto Notify only chooses whether to use what it says and how long to wait for it. An analyzer such as LLM Vision is the other way round, called by Camera Auto Notify when it chooses: see [Vision Analysis](vision_analysis.md) for both.
+
+Nothing needs setting up in Home Assistant beyond Frigate itself. The *Advanced - Frigate GenAI* section of a camera's or zone's settings appears once Frigate has either feature on for it, and its *Vision Analysis* section has *Use Frigate GenAI reviews*, on, to stop using Frigate's review summaries, such as when an analyzer does better. That only chooses whether they're used: Frigate still makes them, and its provider still charges for them, until review GenAI is switched off in Frigate's config. Object descriptions are chosen in *Advanced - Frigate GenAI*.
 
 ![Main GenAI Options for Camera](../assets/screenshots/camera_genai_options.png){width=400}
 
@@ -33,8 +35,9 @@ The priority comes from the summary's threat level:
 | 2 | Critical | `critical` |
 
 What counts as suspicious or critical is Frigate's to decide, through its `activity_context_prompt`, which can be
-written for your own property. The priority for each level can be changed in the *GenAI* settings, and *Lowest
-threat level* leaves out summaries below the one chosen.
+written for your own property. The priority for each level can be changed in the camera's *Vision Analysis* settings, and
+*Lowest threat level* leaves out summaries below the one chosen. They apply as well to what a vision analysis service
+such as [LLM Vision](llm_vision.md) says.
 
 With *Sound only the first* on, a summary at level 0 replaces the notification silently, while a summary at level 1
 or 2 sounds, since it says something more urgent than the review did.
@@ -69,8 +72,8 @@ behavior, and potential intent of the {label}, rather than just describing its a
 
 ## The Image
 
-What GenAI adds, a review summary or an object description, has its own image, the *GenAI image* in the *Frigate GenAI* section of *Global
-Settings*, which each camera or zone can change in its *GenAI* settings. It's Frigate's animated GIF preview to begin
+What GenAI adds, a review summary or an object description, has its own image, *Image shown* in the *Vision Analysis* section of *Global
+Settings*, which each camera or zone can change with *Image shown* in its *Vision Analysis* settings. It's Frigate's animated GIF preview to begin
 with, of the first 20 seconds of the event, the same GIF Frigate's own review shows, so the notification shows what
 GenAI looked at. The preview has no bounding box or crop, and is made from the camera's recordings, so for a camera
 Frigate doesn't record, the camera's own *Image* is shown instead. The camera's own *Image* is still used for the
@@ -81,7 +84,8 @@ review's first notification and its other updates, the snapshot with the object'
 A summary can only come once Frigate has ended the review, at least its `cutoff_time` after the object was last seen,
 40 seconds for alerts by default, and then GenAI takes its time, longer when its provider is busy. So it's usually a
 minute or two after what it describes, and now and then more, yet would read as though it's happening now. In each
-camera's or zone's *GenAI* settings:
+camera's or zone's *Late Analysis* settings, which apply as well to what a vision analysis service such as
+[LLM Vision](llm_vision.md) says of a review:
 
 | Setting | Default | What it does |
 | ------- | ------- | ------------ |
@@ -127,7 +131,7 @@ This is the same report as available from the `frigate.review_summarize` action.
 A report is too long for a phone's notification or a voice assistant, so it needs
 [Supernotify](https://supernotify.rhizomatics.org.uk), and goes by e-mail unless you choose otherwise. Without Supernotify it isn't sent, and its section of *Global Settings* only says Supernotify is needed to switch it on.
 
-Find it in the *Frigate GenAI* section of *Global Settings*:
+Find it in the *Frigate GenAI Periodic Report* section of *Global Settings*:
 
 | Setting | Default | What it does |
 |---------|---------|--------------|

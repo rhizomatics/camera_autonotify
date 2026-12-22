@@ -964,7 +964,7 @@ async def test_key_kept_as_a_credential(hass: HomeAssistant):
         result = await hass.config_entries.options.async_init(entry.entry_id)
         await hass.config_entries.options.async_configure(
             result["flow_id"],
-            global_form(vehicle_lookup=lookup),
+            global_form(vehicle_lookup=lookup, frigate_genai={}),
         )
         await hass.async_block_till_done()
 
@@ -991,7 +991,7 @@ async def test_dvla_key_tested(hass: HomeAssistant, aioclient_mock: AiohttpClien
     add_frigate(hass)
     await set_up_discovery(hass)
     entry = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get(CONF_TYPE) == TYPE_DISCOVERY)
-    form = global_form()
+    form = global_form(frigate_genai={})
 
     async def tested(lookup: dict[str, Any]) -> str:
         result = await hass.config_entries.options.async_init(entry.entry_id)
