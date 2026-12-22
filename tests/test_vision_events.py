@@ -31,7 +31,9 @@ async def run(
 ) -> list[Answer | None]:
     sent: list[Answer | None] = []
 
-    async def notify(found: Answer | None) -> None:
+    async def notify(found: Answer | None, update: bool) -> None:
+        # an update only of one already sent
+        assert update is bool(sent)
         sent.append(found)
 
     async def analyse() -> Answer | None:

@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import Context, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.camera_autonotify import llmvision
@@ -215,6 +215,27 @@ async def test_analyzer_disabled(hass: HomeAssistant, fake_mqtt: FakeMQTT):
     assert actions["video_analyzer"] == []
 
 
+async def test_analyzer_made_after_the_camera(hass: HomeAssistant, fake_mqtt: FakeMQTT):
+    """Used at once by a camera already set up, as when LLM Vision's analyzers are first made, with no restart, and
+    no longer once deleted"""
+    add_frigate(hass)
+    calls = mock_supernotify(hass)
+    await set_up_discovery(hass)
+    actions = add_llmvision(hass)
+    async_discover(hass)
+    await hass.async_block_till_done()
+    fake_mqtt.publish(TOPIC, message("new", review("courtyard")))
+    fake_mqtt.publish(TOPIC, message("end", review("courtyard")))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(actions["video_analyzer"]) == 1
+    assert len(calls) == 2
+
+    await hass.config_entries.async_remove(analyzer_id(hass))
+    await hass.async_block_till_done()
+    watcher = entry_titled(hass, "Courtyard").runtime_data
+    assert watcher.tracker.settings.processed == frozenset()
+
+
 async def test_no_answer_leaves_the_notification(hass: HomeAssistant, fake_mqtt: FakeMQTT):
     add_frigate(hass)
     add_llmvision(hass, said={})
@@ -373,7 +394,7 @@ async def test_tried_again_once_when_busy(
     monkeypatch.setattr(llmvision, "RETRY_DELAY", 0)
     calls = failing_then(hass, *errors)
     found = await async_process(
-        hass, Processor("llmvision_Google"), "image_analyzer", "Look", image_entity=["camera.x"]
+        hass, Processor("llmvision_Google"), "image_analyzer", "Look", Context(), image_entity=["camera.x"]
     )
     assert len(calls) == tries
     assert (found is not None) is answered

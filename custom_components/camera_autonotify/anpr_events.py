@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
+from homeassistant.core import CALLBACK_TYPE, Context, Event, EventStateChangedData, HomeAssistant, State, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
@@ -235,21 +235,20 @@ class AnprEventWatcher:
         extra = self.notification_data(found, camera)
         tag = extra["extra_data"]["mobile_push_notification_tag"]
 
-        async def notify(said: Answer | None) -> None:
-            if said is None:
-                await async_notify_message(
-                    self.hass, title, "", priority, tag, self.entry.options, extra, entry_id=self.entry.entry_id
-                )
-                return
-            # the same tag, so it takes the place of the first
+        context = Context()
+
+        async def notify(said: Answer | None, update: bool) -> None:
             await async_notify_message(
                 self.hass,
                 title,
-                said.summary.short_summary,
-                raised(priority, said.summary),
+                said.summary.short_summary if said else "",
+                raised(priority, said.summary) if said else priority,
+                # the same tag, so an update takes the place of the first
                 tag,
                 self.entry.options,
                 extra,
+                entry_id=None if update else self.entry.entry_id,
+                context=Context(parent_id=context.id) if update else context,
             )
 
         # by the flow chosen for the camera, where its events are chosen to be analysed, always notified, since
@@ -261,6 +260,6 @@ class AnprEventWatcher:
         images = (event_images(self.hass, entity) if entity is not None else []) or ([camera] if camera else [])
         where = self.where(found, camera)
         seen = f"anpr2mqtt detected this as: {found.said}."
-        analyse = analysis(self.hass, chosen, where, images, camera, seen)
+        analyse = analysis(self.hass, self.entry.entry_id, chosen, where, images, camera, seen, context)
         how, wait = flow(self.entry.options, DEFAULT_ANPR_VISION_FLOW) if chosen else (VISION_FLOW_NONE, 0.0)
         await async_run_flow(how, wait, notify, analyse, gate=False)

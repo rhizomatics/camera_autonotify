@@ -8,6 +8,9 @@
         "sensor": {
             "last_notification": {
                 "default": "mdi:bell-ring-outline"
+            },
+            "last_analysis": {
+                "default": "mdi:image-search-outline"
             }
         }
     },

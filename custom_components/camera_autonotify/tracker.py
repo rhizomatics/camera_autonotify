@@ -551,6 +551,11 @@ class ReviewTracker:
         """Objects described before their review, if any, was known"""
         return list(self._described)
 
+    def key(self, review_id: str) -> str:
+        """What a review's notifications are known by, as `Decision.key`"""
+        tracked = self._find(review_id)
+        return (tracked.tag_id if tracked is not None else None) or review_id
+
     def take_to_look_at(self) -> list[Review]:
         """The reviews since last asked to send their image to a processor: those just seen, their first notification
         held for it, or just notified, its answer to follow as an update"""

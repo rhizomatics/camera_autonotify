@@ -20,7 +20,7 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import CONF_TYPE, STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
+from homeassistant.core import CALLBACK_TYPE, Context, Event, EventStateChangedData, HomeAssistant, State, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import slugify
@@ -270,23 +270,36 @@ class OnvifWatcher:
         seen = f"The camera itself reported: {self.said(entity_id)}."
         name = entry_name(self.entry)
 
-        async def notify(found: Answer | None) -> None:
+        context = Context()
+
+        async def notify(found: Answer | None, update: bool) -> None:
             if found is None:
-                await self.async_notify(entity_id)
+                await self.async_notify(entity_id, context=context)
                 return
             summary = found.summary
             own = str(self.entry.options.get(CONF_PRIORITY, DEFAULT_PRIORITY))
             await self.async_notify(
-                entity_id, title=summary.title, message=summary.short_summary, priority=raised(own, summary)
+                entity_id,
+                title=summary.title,
+                message=summary.short_summary,
+                priority=raised(own, summary),
+                update=update,
+                context=Context(parent_id=context.id) if update else context,
             )
 
         camera_ = [camera] if camera else []
-        analyse = analysis(self.hass, chosen, name, camera_, camera, seen)
+        analyse = analysis(self.hass, self.entry.entry_id, chosen, name, camera_, camera, seen, context)
         how, wait = flow(self.entry.options, DEFAULT_ONVIF_VISION_FLOW)
         await async_run_flow(how, wait, notify, analyse, gate=True)
 
     async def async_notify(
-        self, entity_id: str, title: str | None = None, message: str = "", priority: str | None = None
+        self,
+        entity_id: str,
+        title: str | None = None,
+        message: str = "",
+        priority: str | None = None,
+        update: bool = False,
+        context: Context | None = None,
     ) -> None:
         await async_load_texts(self.hass)
         extra: dict[str, Any] = {
@@ -308,7 +321,8 @@ class OnvifWatcher:
             extra["extra_data"]["mobile_push_notification_tag"],
             self.entry.options,
             extra,
-            entry_id=self.entry.entry_id,
+            entry_id=None if update else self.entry.entry_id,
+            context=context,
         )
 
     @property

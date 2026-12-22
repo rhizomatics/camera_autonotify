@@ -157,6 +157,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfigEn
     if not await mqtt.async_wait_for_mqtt_client(hass):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="mqtt_not_ready")
     watcher = ReviewWatcher(hass, entry)
+    entry.async_on_unload(watcher.async_follow_analyzers())
     entry.async_on_unload(await async_watch(hass, topic_prefix(config), watcher))
     entry.runtime_data = watcher
     async_remove_own_devices(hass, entry)
