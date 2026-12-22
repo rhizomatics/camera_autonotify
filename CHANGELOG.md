@@ -4,6 +4,8 @@ title: What's New
 
 # 1.4.0
 ## ✨ Enhancements
+- **Simplified Config**
+- The configuration page is now much more compact and less confusing, and now parallel devices are no longer created for cameras (the tracking entities are now attached to the original camera device entry).
 - **ONVIF cameras**
   - ONVIF support added for event notification. Since ONVIF cameras are often more noisy in what they report without something like Frigate, Shinobi, LLM Vision etc the events are left unselected
   - Each is offered as *Discovered*, like the other sources. Turn *Find automatically* off in *Advanced - ONVIF* in *Global Settings* to not be offered them
