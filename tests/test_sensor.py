@@ -9,7 +9,7 @@ from homeassistant.components.logbook import processor
 from homeassistant.components.logbook.const import DOMAIN as LOGBOOK_DOMAIN
 from homeassistant.components.logbook.models import EventAsRow, LogbookConfig, async_event_to_row
 from homeassistant.const import EVENT_CALL_SERVICE, EVENT_STATE_CHANGED, STATE_UNKNOWN, Platform
-from homeassistant.core import Context, Event, HomeAssistant, ServiceCall, State
+from homeassistant.core import Context, Event, HomeAssistant, ServiceCall, State, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -134,6 +134,8 @@ def recorded(hass: HomeAssistant, entity_id: str) -> list[EventAsRow]:
     """What the recorder would keep from now on of the actions called and the entity's changes"""
     rows: list[EventAsRow] = []
 
+    # in the event loop, not a thread each, which would keep them in any order
+    @callback
     def record(event: Event[Any]) -> None:
         if event.event_type == EVENT_CALL_SERVICE or event.data["entity_id"] == entity_id:
             rows.append(async_event_to_row(event))
