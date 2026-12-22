@@ -141,7 +141,9 @@ async def test_event_left_as_is_when_nothing_happened(hass: HomeAssistant, freez
     assert len(calls) == 1
 
 
-async def described_plate(hass: HomeAssistant, said: dict[str, Any]) -> list[Any]:
+async def described_plate(
+    hass: HomeAssistant, said: dict[str, Any], entry_id: str = "plate", **options: Any
+) -> list[Any]:
     await async_load_texts(hass)
     actions = add_llmvision(hass, said=said)
     add_analyzers(hass)
@@ -151,7 +153,8 @@ async def described_plate(hass: HomeAssistant, said: dict[str, Any]) -> list[Any
         domain=DOMAIN,
         title="anpr driveway",
         data={CONF_TYPE: TYPE_ANPR, "source": "anpr2mqtt", "source_entry_id": "01MQTT", "source_name": "anpr_driveway"},
-        options={"llmvision_events": ["anpr2mqtt:anpr_driveway"]},
+        options={"llmvision_events": ["anpr2mqtt:anpr_driveway"]} | options,
+        entry_id=entry_id,
         unique_id="anpr2mqtt:anpr_driveway",
     )
     entry.add_to_hass(hass)

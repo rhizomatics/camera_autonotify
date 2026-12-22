@@ -1159,6 +1159,36 @@
         "sensor": {
             "last_notification": {
                 "name": "Letzte Benachrichtigung"
+            },
+            "last_analysis": {
+                "name": "Letzte Analyse",
+                "state_attributes": {
+                    "result": {
+                        "name": "Ergebnis",
+                        "state": {
+                            "described": "Beschrieben",
+                            "nothing_happened": "Nichts passiert",
+                            "failed": "Fehlgeschlagen"
+                        }
+                    },
+                    "analyzer": {
+                        "name": "Analysator"
+                    },
+                    "title": {
+                        "name": "Titel"
+                    },
+                    "threat_level": {
+                        "name": "Bedrohungsstufe",
+                        "state": {
+                            "normal": "Normal",
+                            "suspicious": "Verdächtig",
+                            "critical": "Kritisch"
+                        }
+                    },
+                    "seconds": {
+                        "name": "Dauer in Sekunden"
+                    }
+                }
             }
         }
     }

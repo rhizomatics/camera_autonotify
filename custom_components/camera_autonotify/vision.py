@@ -10,10 +10,15 @@ integration is loaded.
 from __future__ import annotations
 
 import asyncio
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange
 from homeassistant.const import CONF_TYPE
+from homeassistant.core import CALLBACK_TYPE, Context, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ANALYZER_TYPES,
@@ -39,6 +44,7 @@ from .llmvision import Processor, async_describe_images, async_describe_stream, 
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
+    from datetime import datetime
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -62,6 +68,7 @@ class Analyzer:
     kind: str
     processor: Processor
     clip_seconds: float = DEFAULT_VISION_CLIP_SECONDS
+    title: str = ""
 
     @property
     def video(self) -> bool:
@@ -107,7 +114,7 @@ def analyzer(entry: ConfigEntry, hass: HomeAssistant) -> Analyzer | None:
     if found is None:
         return None
     seconds = float(entry.options.get(CONF_VISION_CLIP_SECONDS) or DEFAULT_VISION_CLIP_SECONDS)
-    return Analyzer(entry.entry_id, entry.data[CONF_TYPE], found, seconds)
+    return Analyzer(entry.entry_id, entry.data[CONF_TYPE], found, seconds, entry.title)
 
 
 def chosen(hass: HomeAssistant, options: Mapping[str, Any], default_kind: str) -> Analyzer | None:
@@ -128,21 +135,92 @@ def flow(options: Mapping[str, Any], default: str) -> tuple[str, float]:
     return chosen, float(options.get(CONF_VISION_WAIT) or DEFAULT_VISION_WAIT)
 
 
+@callback
+def async_on_analyzers_changed(hass: HomeAssistant, changed: Callable[[], None]) -> CALLBACK_TYPE:
+    """Called whenever an analyzer is added, disabled, enabled or deleted, one often being added, such as when LLM
+    Vision is first found, only after the cameras are set up, returning what stops it"""
+
+    @callback
+    def config_entry_changed(_change: ConfigEntryChange, entry: ConfigEntry) -> None:
+        if entry.domain == DOMAIN and entry.data.get(CONF_TYPE) in ANALYZER_TYPES:
+            changed()
+
+    return async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, config_entry_changed)
+
+
+# sent with each analysis once it's over, for its camera's Last analysis sensor
+SIGNAL_ANALYSED = f"{DOMAIN}_analysed_{{}}"
+RESULT_DESCRIBED = "described"
+RESULT_NOTHING = "nothing_happened"
+RESULT_FAILED = "failed"
+RESULTS = (RESULT_DESCRIBED, RESULT_NOTHING, RESULT_FAILED)
+# by the threat level's number
+THREAT_LEVELS = ("normal", "suspicious", "critical")
+
+
+@dataclass(frozen=True)
+class Analysed:
+    """An analysis that's over, whether or not anything was notified by it: when, by which analyzer, in how many
+    seconds, and what it said, nothing where it failed, in the context its analyzer was called with"""
+
+    when: datetime
+    analyzer: str
+    seconds: float
+    answer: Answer | None
+    context: Context
+
+    @property
+    def result(self) -> str:
+        if self.answer is None:
+            return RESULT_FAILED
+        return RESULT_DESCRIBED if self.answer.activity else RESULT_NOTHING
+
+
+async def async_analyse(
+    hass: HomeAssistant, entry_id: str, chosen: Analyzer, asked: Awaitable[Answer | None], context: Context
+) -> Answer | None:
+    """An analyzer's answer for a camera's entry, by whichever call it takes, told to its Last analysis sensor, with
+    the context the call was given"""
+    started = time.monotonic()
+    found = await asked
+    async_dispatcher_send(
+        hass,
+        SIGNAL_ANALYSED.format(entry_id),
+        Analysed(dt_util.utcnow(), chosen.title, time.monotonic() - started, found, context),
+    )
+    return found
+
+
 def analysis(
-    hass: HomeAssistant, chosen: Analyzer | None, where: str, images: list[str], stream: str | None, seen: str
+    hass: HomeAssistant,
+    entry_id: str,
+    chosen: Analyzer | None,
+    where: str,
+    images: list[str],
+    stream: str | None,
+    seen: str,
+    event: Context,
 ) -> Analysis | None:
     """What a source that isn't Frigate sends its analyzer, by its kind: the images of what it saw, such as a
     camera's snapshot or anpr2mqtt's images of a plate and the scene, or a few seconds of the camera's stream. None
-    where there's no analyzer, or nothing of the kind to send"""
+    where there's no analyzer, or nothing of the kind to send. Called in a context of its own, as a child of the
+    event's"""
     if chosen is None:
         return None
+    context = Context(parent_id=event.id)
     if chosen.video:
         if not stream:
             return None
         camera = stream
 
         async def clip() -> Answer | None:
-            return await async_describe_stream(hass, chosen.processor, where, camera, seen, chosen.clip_seconds)
+            return await async_analyse(
+                hass,
+                entry_id,
+                chosen,
+                async_describe_stream(hass, chosen.processor, where, camera, seen, chosen.clip_seconds, context),
+                context,
+            )
 
         return clip
     if not images:
@@ -150,7 +228,13 @@ def analysis(
     shown = list(images)
 
     async def image() -> Answer | None:
-        return await async_describe_images(hass, chosen.processor, where, shown, seen)
+        return await async_analyse(
+            hass,
+            entry_id,
+            chosen,
+            async_describe_images(hass, chosen.processor, where, shown, seen, context),
+            context,
+        )
 
     return image
 
@@ -158,7 +242,7 @@ def analysis(
 async def async_run_flow(
     chosen: str,
     wait: float,
-    notify: Callable[[Answer | None], Awaitable[None]],
+    notify: Callable[[Answer | None, bool], Awaitable[None]],
     analyse: Analysis | None,
     gate: bool,
 ) -> None:
@@ -167,25 +251,25 @@ async def async_run_flow(
     is never lost to the analyzer: late, it's sent as it is, and the analysis follows as an update, and failing, or
     with nothing to analyse, it's sent as it is. Where the analyzer says nothing happened, it's not notified, if the
     analysis gates it, such as an ONVIF camera's own noisy detection, or else sent as it is, where the source has
-    already said something happened, as anpr2mqtt has. The same `notify` sends both, as an update takes the place of
-    the first by its tag"""
+    already said something happened, as anpr2mqtt has. The same `notify` sends both, told whether it's an update,
+    which takes the place of the first by its tag"""
     if chosen == VISION_FLOW_NONE or analyse is None:
-        await notify(None)
+        await notify(None, False)
         return
     if chosen == VISION_FLOW_AFTER:
-        await notify(None)
+        await notify(None, False)
         if (found := await analyse()) is not None and found.activity:
-            await notify(found)
+            await notify(found, True)
         return
     task = asyncio.ensure_future(analyse())
     try:
         found = await asyncio.wait_for(asyncio.shield(task), wait)
     except TimeoutError:
-        await notify(None)
+        await notify(None, False)
         if (found := await task) is not None and found.activity:
-            await notify(found)
+            await notify(found, True)
         return
     if found is None or (not found.activity and not gate):
-        await notify(None)
+        await notify(None, False)
     elif found.activity:
-        await notify(found)
+        await notify(found, False)

@@ -8,7 +8,7 @@ import time
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import CONF_TYPE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 
 from custom_components.camera_autonotify.const import DOMAIN, TYPE_DISCOVERY
 from custom_components.camera_autonotify.discovery import async_discover
@@ -248,11 +248,11 @@ def test_nothing_to_send_no_analysis(hass: HomeAssistant):
     """No analyzer, a video analyzer with no stream, or an image analyzer with no images, nothing to analyse"""
     image = Analyzer("image", "image_analyzer", Processor("llmvision_Google"))
     video = Analyzer("video", "video_analyzer", Processor("llmvision_Google"))
-    assert analysis(hass, None, "Yard", ["camera.yard"], "camera.yard", "") is None
-    assert analysis(hass, video, "Yard", ["camera.yard"], None, "") is None
-    assert analysis(hass, image, "Yard", [], "camera.yard", "") is None
-    assert analysis(hass, image, "Yard", ["camera.yard"], None, "") is not None
-    assert analysis(hass, video, "Yard", [], "camera.yard", "") is not None
+    assert analysis(hass, "yard", None, "Yard", ["camera.yard"], "camera.yard", "", Context()) is None
+    assert analysis(hass, "yard", video, "Yard", ["camera.yard"], None, "", Context()) is None
+    assert analysis(hass, "yard", image, "Yard", [], "camera.yard", "", Context()) is None
+    assert analysis(hass, "yard", image, "Yard", ["camera.yard"], None, "", Context()) is not None
+    assert analysis(hass, "yard", video, "Yard", [], "camera.yard", "", Context()) is not None
 
 
 async def test_review_held_for_a_disabled_analyzer_notified_as_it_is(hass: HomeAssistant, fake_mqtt: FakeMQTT):

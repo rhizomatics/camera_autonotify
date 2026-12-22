@@ -89,6 +89,24 @@ own summaries aren't used for the camera, or where *Wait for analysis* is chosen
 How long each analyzer takes, and how often it falls back, is for the
 [Source Report](../developer/rfcs/rfc0017_source_report.md), which tracks each source's and analyzer's performance.
 
+## Checking What an Analyzer Did
+
+Each camera sent to an analyzer has a *Last analysis* sensor, the time its last analysis finished, with these
+attributes:
+
+| Attribute | |
+|---|---|
+| `result` | `described`, `nothing_happened` where the analyzer saw nothing worth telling anyone about, or `failed`, with the reason in Home Assistant's log |
+| `analyzer` | The analyzer's entry, such as *LLM Vision Video Analysis* |
+| `title` | The title it gave, none if it failed |
+| `threat_level` | `normal`, `suspicious` or `critical`, none if it failed |
+| `seconds` | How long it took, with any wait to try again |
+
+It changes for every analysis, even one that notifies nothing or comes too late to be used. Its history shows the
+analyzer's action, such as LLM Vision's `video_analyzer`, as the cause. That call, the notification and any update
+are tied together by Home Assistant's context. A sensor that stays *Unknown* means nothing has been sent yet.
+Frigate's own GenAI isn't an analyzer, so doesn't change it.
+
 ## Other Sources
 
 ONVIF and anpr2mqtt cameras choose which of their events are sent to the analyzer, and have the same *Analyzer*,

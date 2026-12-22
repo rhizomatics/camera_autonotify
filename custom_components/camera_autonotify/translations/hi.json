@@ -1159,6 +1159,36 @@
         "sensor": {
             "last_notification": {
                 "name": "अंतिम सूचना"
+            },
+            "last_analysis": {
+                "name": "अंतिम विश्लेषण",
+                "state_attributes": {
+                    "result": {
+                        "name": "परिणाम",
+                        "state": {
+                            "described": "वर्णित",
+                            "nothing_happened": "कुछ नहीं हुआ",
+                            "failed": "विफल"
+                        }
+                    },
+                    "analyzer": {
+                        "name": "विश्लेषक"
+                    },
+                    "title": {
+                        "name": "शीर्षक"
+                    },
+                    "threat_level": {
+                        "name": "ख़तरा स्तर",
+                        "state": {
+                            "normal": "सामान्य",
+                            "suspicious": "संदिग्ध",
+                            "critical": "गंभीर"
+                        }
+                    },
+                    "seconds": {
+                        "name": "लगे सेकंड"
+                    }
+                }
             }
         }
     }

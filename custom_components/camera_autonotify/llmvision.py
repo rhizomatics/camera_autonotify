@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import Context, HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -186,10 +186,10 @@ def busy(error: Exception) -> bool:
 
 
 async def async_process(
-    hass: HomeAssistant, chosen: Processor, action: str, message: str, **given: Any
+    hass: HomeAssistant, chosen: Processor, action: str, message: str, context: Context, **given: Any
 ) -> Answer | None:
     """One of LLM Vision's actions, with what it's to look at given as that action takes it, kept in its timeline,
-    and its answer"""
+    and its answer, called in the context of what it's an analysis of, so the call can be traced back to it"""
     data: dict[str, Any] = {
         "provider": chosen.provider,
         "message": message,
@@ -208,7 +208,7 @@ async def async_process(
     for attempt in (1, 2):
         try:
             response = await hass.services.async_call(
-                LLMVISION_DOMAIN, action, data, blocking=True, return_response=True
+                LLMVISION_DOMAIN, action, data, blocking=True, context=context, return_response=True
             )
             break
         except (HomeAssistantError, ValueError, KeyError, TypeError) as error:
@@ -227,7 +227,12 @@ async def async_process(
 
 
 async def async_describe_review(
-    hass: HomeAssistant, chosen: Processor, camera: str, detections: tuple[str, ...], seen: str
+    hass: HomeAssistant,
+    chosen: Processor,
+    camera: str,
+    detections: tuple[str, ...],
+    seen: str,
+    context: Context,
 ) -> Answer | None:
     """A Frigate review, by its objects' clips, which LLM Vision fetches through the Frigate integration"""
     return await async_process(
@@ -235,29 +240,41 @@ async def async_describe_review(
         chosen,
         VIDEO_ANALYZER,
         prompt(camera, seen, hass.config.language),
+        context,
         event_id="\n".join(detections),
         max_frames=chosen.frames,
     )
 
 
 async def async_describe_camera(
-    hass: HomeAssistant, chosen: Processor, camera: str, entity_id: str, seen: str
+    hass: HomeAssistant, chosen: Processor, camera: str, entity_id: str, seen: str, context: Context
 ) -> Answer | None:
     """What a camera shows now, by its snapshot"""
-    return await async_describe_images(hass, chosen, camera, [entity_id], seen)
+    return await async_describe_images(hass, chosen, camera, [entity_id], seen, context)
 
 
 async def async_describe_images(
-    hass: HomeAssistant, chosen: Processor, camera: str, entity_ids: list[str], seen: str
+    hass: HomeAssistant,
+    chosen: Processor,
+    camera: str,
+    entity_ids: list[str],
+    seen: str,
+    context: Context,
 ) -> Answer | None:
     """What camera or image entities show, such as anpr2mqtt's images of a face and the whole scene"""
     return await async_process(
-        hass, chosen, IMAGE_ANALYZER, prompt(camera, seen, hass.config.language), image_entity=entity_ids
+        hass, chosen, IMAGE_ANALYZER, prompt(camera, seen, hass.config.language), context, image_entity=entity_ids
     )
 
 
 async def async_describe_stream(
-    hass: HomeAssistant, chosen: Processor, camera: str, entity_id: str, seen: str, seconds: float
+    hass: HomeAssistant,
+    chosen: Processor,
+    camera: str,
+    entity_id: str,
+    seen: str,
+    seconds: float,
+    context: Context,
 ) -> Answer | None:
     """A few seconds of a camera's stream, as its clip, for a source with none of its own, such as an ONVIF camera"""
     return await async_process(
@@ -265,6 +282,7 @@ async def async_describe_stream(
         chosen,
         STREAM_ANALYZER,
         prompt(camera, seen, hass.config.language),
+        context,
         image_entity=[entity_id],
         duration=seconds,
         max_frames=chosen.frames,

@@ -178,14 +178,15 @@ def mobile_app_targets(hass: HomeAssistant) -> list[str]:
     ]
 
 
-# sent with the time once a camera's notification has gone, for its Last notification sensor
+# sent with the time and the context of a camera's notification once it has gone, for its Last notification sensor
 SIGNAL_NOTIFIED = f"{DOMAIN}_notified_{{}}"
 
 
 @callback
-def async_notified(hass: HomeAssistant, entry_id: str) -> None:
-    """A camera's notification of what it saw has gone, as its Last notification sensor says"""
-    async_dispatcher_send(hass, SIGNAL_NOTIFIED.format(entry_id), dt_util.utcnow())
+def async_notified(hass: HomeAssistant, entry_id: str, context: Context) -> None:
+    """A camera's notification of what it saw has gone, as its Last notification sensor says, in the context it was sent
+    with, so its history has the notification as the cause"""
+    async_dispatcher_send(hass, SIGNAL_NOTIFIED.format(entry_id), dt_util.utcnow(), context)
 
 
 async def async_notify_message(
@@ -197,6 +198,7 @@ async def async_notify_message(
     options: Mapping[str, Any] | None = None,
     extra: Mapping[str, Any] | None = None,
     entry_id: str | None = None,
+    context: Context | None = None,
 ) -> None:
     """A notification of the integration's own, not of a review, such as a Frigate server failing its health check,
     or an image processing entity's sighting, with the rules applied to its message like any other, through
@@ -208,7 +210,7 @@ async def async_notify_message(
     if outcome.silence:
         _LOGGER.debug("CAMERA_AUTONOTIFY Silenced %s by %s", title, ", ".join(outcome.matched))
         return
-    context = Context()
+    context = context or Context()
     try:
         if supernotify_available(hass):
             data: dict[str, Any] = {
@@ -245,7 +247,7 @@ async def async_notify_message(
         _LOGGER.exception("CAMERA_AUTONOTIFY Notification failed: %s", title)
         return
     if entry_id is not None:
-        async_notified(hass, entry_id)
+        async_notified(hass, entry_id, context)
 
 
 def said_vehicle(hass: HomeAssistant, vehicle: Vehicle) -> list[str]:
@@ -625,7 +627,7 @@ class Notifier:
             _LOGGER.exception("CAMERA_AUTONOTIFY Supernotify notification failed for %s", self.name)
             return
         if not decision.is_update:
-            async_notified(self.hass, self.entry.entry_id)
+            async_notified(self.hass, self.entry.entry_id, context)
 
     async def _send_message(self, decision: Decision, title: str, message: str, context: Context) -> None:
         """Plain text only, with no snapshot or link, Supernotify being what's needed for those"""
@@ -647,4 +649,4 @@ class Notifier:
         except HomeAssistantError:
             _LOGGER.exception("CAMERA_AUTONOTIFY Notification failed for %s", self.name)
             return
-        async_notified(self.hass, self.entry.entry_id)
+        async_notified(self.hass, self.entry.entry_id, context)

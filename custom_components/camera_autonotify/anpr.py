@@ -514,7 +514,7 @@ class AnprNotifier:
                 blocking=True,
                 context=context,
             )
-            async_notified(self.hass, self.entry.entry_id)
+            async_notified(self.hass, self.entry.entry_id, context)
         except HomeAssistantError:
             _LOGGER.exception("CAMERA_AUTONOTIFY Notification failed for %s", sighting.plate)
 
@@ -525,17 +525,21 @@ class AnprNotifier:
         notified, since anpr2mqtt has already read the plate. Through Supernotify only, since phones without it are
         sent no tag to update by"""
 
-        async def notify(found: Answer | None) -> None:
+        async def notify(found: Answer | None, update: bool) -> None:
             sent = data
             if found is not None:
                 summary = found.summary
                 message = "\n".join(line for line in (summary.short_summary, data.get("message")) if line)
                 sent = data | {"message": message, "priority": raised(str(data["priority"]), summary)}
             await self.hass.services.async_call(
-                SUPERNOTIFY_DOMAIN, "notify", sent, blocking=True, context=context if found is None else Context()
+                SUPERNOTIFY_DOMAIN,
+                "notify",
+                sent,
+                blocking=True,
+                context=Context(parent_id=context.id) if update else context,
             )
-            if found is None:
-                async_notified(self.hass, self.entry.entry_id)
+            if not update:
+                async_notified(self.hass, self.entry.entry_id, context)
 
         chosen = (
             vision_analyzer(self.hass, self.entry.options, EVENTS_ANALYZER) if sent_to_llmvision(self.entry) else None
@@ -546,7 +550,7 @@ class AnprNotifier:
         images = [image] if image else [camera] if camera else []
         where = self.where(sighting, camera)
         seen = f"anpr2mqtt read a vehicle's number plate, {sighting.plate}."
-        analyse = analysis(self.hass, chosen, where, images, camera, seen)
+        analyse = analysis(self.hass, self.entry.entry_id, chosen, where, images, camera, seen, context)
         how, wait = flow(self.entry.options, DEFAULT_ANPR_VISION_FLOW) if chosen else (VISION_FLOW_NONE, 0.0)
         await async_run_flow(how, wait, notify, analyse, gate=False)
 

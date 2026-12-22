@@ -43,7 +43,7 @@ from .frigate import (
 from .llmvision import Answer, async_describe_camera, async_describe_review
 from .notifier import Notifier
 from .tracker import SEVERITY_ALERT, SEVERITY_DETECTION, TYPE_GENAI, Decision, Review, ReviewTracker, Settings, Wait
-from .vision import FRIGATE_ANALYZER, chosen, chosen_entry, flow
+from .vision import FRIGATE_ANALYZER, async_analyse, async_on_analyzers_changed, chosen, chosen_entry, flow
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -74,15 +74,7 @@ class ReviewWatcher:
         settings = Settings.from_options(entry.options)
         name = entry.data[CONF_SOURCE_NAME]
         source_entry_id = entry.data.get(CONF_SOURCE_ENTRY_ID)
-        how, wait = flow(entry.options, VISION_FLOW_AFTER)
-        analyzer = chosen_entry(hass, entry.options, FRIGATE_ANALYZER)
-        settings = replace(
-            settings,
-            processed=processed_severities(hass, entry),
-            vision_flow=how,
-            vision_wait=wait,
-            vision_video=analyzer is None or analyzer.data[CONF_TYPE] == TYPE_VIDEO_ANALYZER,
-        )
+        settings = self._with_analyzer(settings)
 
         def severity(camera: str, label: str, zones: tuple[str, ...]) -> str | None:
             # by Frigate's config as it now is
@@ -97,9 +89,31 @@ class ReviewWatcher:
         else:
             self.tracker = ReviewTracker(settings, camera=name, severity=severity)
         self.notifier = Notifier(hass, entry)
-        # each review's notifications tied together, the later ones as children of the first
+        # each review's notifications and analyses tied together, the later ones as children of the first
         self._contexts: dict[str, Context] = {}
         self._timers: dict[str, CALLBACK_TYPE] = {}
+
+    def _with_analyzer(self, settings: Settings) -> Settings:
+        """The settings with what's sent to the camera's analyzer, by the analyzers there now are"""
+        how, wait = flow(self.entry.options, VISION_FLOW_AFTER)
+        analyzer = chosen_entry(self.hass, self.entry.options, FRIGATE_ANALYZER)
+        return replace(
+            settings,
+            processed=processed_severities(self.hass, self.entry),
+            vision_flow=how,
+            vision_wait=wait,
+            vision_video=analyzer is None or analyzer.data[CONF_TYPE] == TYPE_VIDEO_ANALYZER,
+        )
+
+    @callback
+    def async_follow_analyzers(self) -> CALLBACK_TYPE:
+        """Keep to the analyzers there are, not only those there were at first, returning what stops it"""
+
+        @callback
+        def changed() -> None:
+            self.tracker.settings = self._with_analyzer(self.tracker.settings)
+
+        return async_on_analyzers_changed(self.hass, changed)
 
     @callback
     def async_review(self, payload: str | bytes | bytearray) -> None:
@@ -142,7 +156,7 @@ class ReviewWatcher:
         looks = self.tracker.take_to_look_at()
         for review in self.tracker.take_to_process():
             self.entry.async_create_background_task(
-                self.hass, self._async_process(review), f"{DOMAIN} llmvision {review.id}"
+                self.hass, self._async_process(review, self._review_context(review)), f"{DOMAIN} llmvision {review.id}"
             )
         if isinstance(outcome, Wait):
             self._wait(outcome)
@@ -160,25 +174,32 @@ class ReviewWatcher:
     def _look_at(self, reviews: list[Review]) -> None:
         for review in reviews:
             self.entry.async_create_background_task(
-                self.hass, self._async_look_at(review), f"{DOMAIN} llmvision image {review.id}"
+                self.hass,
+                self._async_look_at(review, self._review_context(review)),
+                f"{DOMAIN} llmvision image {review.id}",
             )
 
     async def _async_notify(self, decision: Decision, looks: list[Review]) -> None:
         await self.notifier.async_notify(decision, self._context(decision.key))
         self._look_at(looks)
 
-    async def _async_process(self, review: Review) -> None:
+    async def _async_process(self, review: Review, context: Context) -> None:
         """A review's clips sent to its video analyzer, if it's still there, and its answer notified as a summary, or
         where the first notification is held for it, and it can't answer, that sent as it is"""
         if (chosen := self._analyzer()) is None:
             self._act(self.tracker.on_failed(review.id, time.time()))
             return
-        found = await async_describe_review(
-            self.hass, chosen.processor, entry_name(self.entry), review.detections, f"It saw: {review.label}."
+        name, seen = entry_name(self.entry), f"It saw: {review.label}."
+        found = await async_analyse(
+            self.hass,
+            self.entry.entry_id,
+            chosen,
+            async_describe_review(self.hass, chosen.processor, name, review.detections, seen, context),
+            context,
         )
         self._answered(review, found)
 
-    async def _async_look_at(self, review: Review) -> None:
+    async def _async_look_at(self, review: Review, context: Context) -> None:
         """A review's camera, as it is just as the review starts, or once it's notified, sent to its image analyzer,
         its first notification held for the answer, or the answer an update"""
         source_entry_id = self.entry.data.get(CONF_SOURCE_ENTRY_ID) or ""
@@ -186,8 +207,13 @@ class ReviewWatcher:
         if (chosen := self._analyzer()) is None or entity_id is None:
             self._act(self.tracker.on_failed(review.id, time.time()))
             return
-        found = await async_describe_camera(
-            self.hass, chosen.processor, entry_name(self.entry), entity_id, f"It saw: {review.label}."
+        name, seen = entry_name(self.entry), f"It saw: {review.label}."
+        found = await async_analyse(
+            self.hass,
+            self.entry.entry_id,
+            chosen,
+            async_describe_camera(self.hass, chosen.processor, name, entity_id, seen, context),
+            context,
         )
         self._answered(review, found)
 
@@ -210,6 +236,10 @@ class ReviewWatcher:
             self._act(self.tracker.on_timer(wait.review_id, time.time()))
 
         self._timers[wait.review_id] = async_call_later(self.hass, max(0.0, wait.at - time.time()), due)
+
+    def _review_context(self, review: Review) -> Context:
+        """For an analysis of a review, tied to its notifications as they are to each other"""
+        return self._context(self.tracker.key(review.id))
 
     def _context(self, review_id: str) -> Context:
         first = self._contexts.get(review_id)

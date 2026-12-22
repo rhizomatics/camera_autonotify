@@ -149,6 +149,7 @@ helpers put theirs, and has no device of its own. They're listed under the entry
 | Entity | | |
 | --- | --- | --- |
 | *Last notification* | sensor, device class *timestamp*, key `last_notification` | When the camera last notified what it saw, a review, plate, face or event, kept through a restart. An update of one already sent, such as its GenAI description, doesn't change it, nor does a notification of the camera's health |
+| *Last analysis* | sensor, device class *timestamp*, key `last_analysis`, for a camera sent to an [analyzer](vision_analysis.md#analyzers) | When the analyzer, such as LLM Vision, last finished looking at what the camera saw, whether or not anything was notified by it, kept through a restart. See [Checking What an Analyzer Did](vision_analysis.md#checking-what-an-analyzer-did) |
 | *Last notification snapshot* | camera, key `last_snapshot`, for a Frigate camera where chosen in its settings | Frigate's snapshot of the detection last notified |
 
 An image processing entity has no device, so its entities are named by its entry, as *Openalpr Courtyard Last

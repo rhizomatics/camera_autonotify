@@ -3,15 +3,24 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
-from homeassistant.const import STATE_UNKNOWN, Platform
-from homeassistant.core import Context, HomeAssistant, ServiceCall, State
+from homeassistant.components.logbook import processor
+from homeassistant.components.logbook.const import DOMAIN as LOGBOOK_DOMAIN
+from homeassistant.components.logbook.models import EventAsRow, LogbookConfig, async_event_to_row
+from homeassistant.const import EVENT_CALL_SERVICE, EVENT_STATE_CHANGED, STATE_UNKNOWN, Platform
+from homeassistant.core import Context, Event, HomeAssistant, ServiceCall, State
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from custom_components.camera_autonotify.const import DOMAIN
-from custom_components.camera_autonotify.notifier import SIGNAL_NOTIFIED, async_notified, async_notify_message
+from custom_components.camera_autonotify.notifier import (
+    SIGNAL_NOTIFIED,
+    Notifier,
+    async_notified,
+    async_notify_message,
+)
 from tests.ha_testing import mock_restore_cache_with_extra_data
 
 from .conftest import add_frigate, mock_supernotify
@@ -26,7 +35,7 @@ WHEN = "2026-12-20T10:00:00+00:00"
 def signals(hass: HomeAssistant, entry_id: str = ENTRY_ID) -> list[datetime]:
     """The times the entry's notifications were said to have gone"""
     found: list[datetime] = []
-    async_dispatcher_connect(hass, SIGNAL_NOTIFIED.format(entry_id), found.append)
+    async_dispatcher_connect(hass, SIGNAL_NOTIFIED.format(entry_id), lambda when, _: found.append(when))
     return found
 
 
@@ -50,7 +59,7 @@ async def test_on_the_cameras_own_device(hass: HomeAssistant):
     assert state.name == "Courtyard Last notification"
     assert state.attributes["device_class"] == "timestamp"
 
-    async_notified(hass, entry.entry_id)
+    async_notified(hass, entry.entry_id, Context())
     await hass.async_block_till_done()
     state = hass.states.get(entity_id)
     assert state is not None
@@ -119,3 +128,55 @@ async def test_set_by_a_camera_notified(hass: HomeAssistant):
     await async_notify_message(hass, "Plate", "", "high", "tag", entry_id=ENTRY_ID)
     await async_notify_message(hass, "Frigate is down", "", "high", "health")
     assert len(found) == 1
+
+
+def recorded(hass: HomeAssistant, entity_id: str) -> list[EventAsRow]:
+    """What the recorder would keep from now on of the actions called and the entity's changes"""
+    rows: list[EventAsRow] = []
+
+    def record(event: Event[Any]) -> None:
+        if event.event_type == EVENT_CALL_SERVICE or event.data["entity_id"] == entity_id:
+            rows.append(async_event_to_row(event))
+
+    hass.bus.async_listen(EVENT_CALL_SERVICE, record)
+    hass.bus.async_listen(str(EVENT_STATE_CHANGED), record)
+    return rows
+
+
+def cause(hass: HomeAssistant, rows: list[EventAsRow], entity_id: str) -> tuple[str, str]:
+    """The action the logbook says changed the entity, the one time it did"""
+    # as the logbook sets itself up, without the recorder it otherwise needs
+    hass.data[LOGBOOK_DOMAIN] = LogbookConfig({})
+    logbook = processor.EventProcessor(hass, (EVENT_CALL_SERVICE,))
+    (said,) = [e for e in logbook.humanify(row for row in rows) if e.get("entity_id") == entity_id]
+    return said["context_domain"], said["context_service"]
+
+
+async def test_history_has_the_notification_as_the_cause(hass: HomeAssistant):
+    """The state changed in the context the notification was sent with, which is where the logbook finds the cause"""
+    add_frigate(hass)
+    calls = mock_supernotify(hass)
+    await set_up_discovery(hass)
+    entry = entry_titled(hass, "Courtyard")
+    entity_id = sensor_id(hass, entry.entry_id)
+    rows = recorded(hass, entity_id)
+    context = Context()
+    await Notifier(hass, entry).async_notify(decision(), context)
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.context.id == calls[0].context.id == context.id
+    assert cause(hass, rows, entity_id) == ("supernotify", "notify")
+
+
+async def test_history_has_a_message_as_the_cause(hass: HomeAssistant):
+    """An anpr2mqtt, image processing or ONVIF camera's too"""
+    add_frigate(hass)
+    calls = mock_supernotify(hass)
+    await set_up_discovery(hass)
+    entry = entry_titled(hass, "Courtyard")
+    await async_notify_message(hass, "Plate", "", "high", "tag", entry_id=entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(sensor_id(hass, entry.entry_id))
+    assert state is not None
+    assert state.context.id == calls[0].context.id
