@@ -32,19 +32,24 @@ from .const import (
     CONF_QUIET_PERIOD,
     CONF_SCENARIOS,
     CONF_SOURCE_NAME,
+    DEFAULT_ANPR_VISION_FLOW,
     DEFAULT_EVENT_QUIET_PERIOD,
     DOMAIN,
     SOURCE_ANPR2MQTT,
     VEHICLE_NO_DELIVERY,
+    VISION_FLOW_NONE,
 )
 from .entries import entry_name, sent_to_llmvision
-from .llmvision import async_describe_images, processor, raised
+from .llmvision import Answer, async_describe_images, async_describe_stream, processor, raised
 from .notifier import async_notify_message
 from .supernotify_api import source
 from .texts import ANPR_TITLE, async_load_texts, text
+from .vision import async_run_flow, clip_seconds, flow
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
+
+    from .vision import Analysis
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -229,23 +234,46 @@ class AnprEventWatcher:
         title = text(self.hass, ANPR_TITLE, vehicle=found.said, where=self.where(found, camera))
         extra = self.notification_data(found, camera)
         tag = extra["extra_data"]["mobile_push_notification_tag"]
-        await async_notify_message(
-            self.hass, title, "", priority, tag, self.entry.options, extra, entry_id=self.entry.entry_id
-        )
-        if not sent_to_llmvision(self.entry) or (chosen := processor(self.hass)) is None:
-            return
+
+        async def notify(said: Answer | None) -> None:
+            if said is None:
+                await async_notify_message(
+                    self.hass, title, "", priority, tag, self.entry.options, extra, entry_id=self.entry.entry_id
+                )
+                return
+            # the same tag, so it takes the place of the first
+            await async_notify_message(
+                self.hass,
+                title,
+                said.summary.short_summary,
+                raised(priority, said.summary),
+                tag,
+                self.entry.options,
+                extra,
+            )
+
+        # by the flow chosen for the camera, where its events are chosen to be analysed, always notified, since
+        # anpr2mqtt has already said what it found
+        chosen = processor(self.hass) if sent_to_llmvision(self.entry) else None
         entity = event_entity(self.hass, self.entry)
         images = (event_images(self.hass, entity) if entity is not None else []) or ([camera] if camera else [])
-        if not images:
-            return
         where = self.where(found, camera)
-        said = await async_describe_images(
-            self.hass, chosen, where, images, f"anpr2mqtt detected this as: {found.said}."
-        )
-        if said is None or not said.activity:
-            _LOGGER.debug("CAMERA_AUTONOTIFY LLM Vision saw nothing of %s at %s", found.event_type, where)
-            return
-        # the same tag, so it takes the place of the first
-        await async_notify_message(
-            self.hass, title, said.summary.short_summary, raised(priority, said.summary), tag, self.entry.options, extra
-        )
+        seen = f"anpr2mqtt detected this as: {found.said}."
+        analyse_image: Analysis | None = None
+        analyse_clip: Analysis | None = None
+        if chosen is not None and images:
+            by = chosen
+
+            async def analyse_image() -> Answer | None:
+                return await async_describe_images(self.hass, by, where, images, seen)
+
+            if camera:
+                stream = camera
+
+                async def analyse_clip() -> Answer | None:
+                    return await async_describe_stream(
+                        self.hass, by, where, stream, seen, clip_seconds(self.entry.options)
+                    )
+
+        how, wait = flow(self.entry.options, DEFAULT_ANPR_VISION_FLOW) if chosen else (VISION_FLOW_NONE, 0.0)
+        await async_run_flow(how, wait, notify, analyse_image, analyse_clip, gate=False)

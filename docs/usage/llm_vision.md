@@ -47,28 +47,35 @@ GenAI uses the same provider account, they share it.
 
 ## Frigate Cameras
 
-In a camera's or zone's settings, *LLM Vision* has *Send to LLM Vision*:
+In a camera's or zone's settings, *Vision Analysis* has *Analyzer*, the analyzer reviews are sent to, LLM Vision
+as *Global Settings* sets it being the only one so far. *Analysis* chooses how: the camera's image or the review's
+clip analysed before the first notification, the clip analysed after it, or not at all, as set out in
+[Vision Analysis](vision_analysis.md#the-four-options). *Send* chooses which reviews:
 
 | Choice | What's sent |
 |--------|-------------|
-| *Automatic* | Alerts, where Frigate's GenAI makes no summaries for the camera, and otherwise nothing |
-| *Alerts* | Each alert notified, once it ends |
-| *Alerts and detections* | Each review notified, once it ends |
-| *Nothing* | Nothing |
+| *Automatic* | Alerts, where Frigate's GenAI summaries aren't used for the camera, or it's analysed before notifying, and otherwise nothing |
+| *Alerts* | Each alert notified |
+| *Alerts and detections* | Each review notified |
 
-A review is only sent if it was notified, after the camera's filters, cooldown and rules, so what isn't notified costs
+A review is only sent if it was to be notified, after the camera's filters, cooldown and rules, so what isn't notified costs
 nothing. LLM Vision fetches the clips of the review's objects from Frigate, and what it says updates the notification
-already sent, as a Frigate GenAI summary does: its title and description, a priority by its threat level, and the
-camera's *GenAI* settings for the image, the lowest threat level and late descriptions.
+already sent, as a Frigate GenAI summary does: its title and description, a priority by its threat level, the
+camera's other *Vision Analysis* settings for the threat priorities, the lowest threat level and the image shown, and its *Late
+Analysis* settings for when it comes long after the review ended, as for Frigate's GenAI. The image shown is only
+what's notified: LLM Vision is sent the review's clips, of which it looks at *Frames* frames. See [When GenAI Is Late](genai.md#when-genai-is-late).
 
 With Frigate's GenAI on too, each updates the notification as it comes.
 
 ## ONVIF Cameras
 
-An ONVIF camera's settings have a second list of events, *Send to LLM Vision*, in their own *LLM Vision* section,
-collapsed until opened. An event there isn't notified by itself. As it starts, the camera's snapshot is sent to LLM Vision, and it's notified only if LLM Vision says something
+An ONVIF camera's settings have a second list of events, *Send to the analyzer*, in their own *Vision Analysis*
+section, collapsed until opened, with *Analysis* and *Wait for analysis*, as for a Frigate camera. To begin with, an
+event there is analysed by the camera's snapshot as it starts, and notified only if LLM Vision says something
 happened, with its title and description, at the camera's priority, raised by the threat level. So a line crossed by
-a shadow isn't notified, and one crossed by a person is.
+a shadow isn't notified, and one crossed by a person is. *Analyse a clip of the stream, then notify* sends a few
+seconds of the camera's stream instead, and *Notify, then analyse the image* notifies first. If LLM Vision is slow,
+fails or is switched off, the event is notified as it is. See [Other Sources](vision_analysis.md#other-sources).
 
 Digital inputs, relays, storage failures and recordings aren't offered, since a model can't add anything to them. An
 event can be in one list or the other, not both. The quiet period applies before anything is sent.
@@ -78,12 +85,14 @@ event can be in one list or the other, not both. The quiet period applies before
 anpr2mqtt has already read the plate or found the face, so LLM Vision isn't asked to again: it describes what's
 going on around it, such as a delivery van backing up, or someone with their face covered.
 
-Each anpr2mqtt camera's entries, one for its plates and one for each other event such as a face, have an *LLM Vision*
-section, collapsed until opened, with *Described by LLM Vision*. It lists the camera's events added to Camera Auto
-Notify, and what's chosen in one entry is the same in the camera's others. As each chosen event is notified, its
-images are sent to LLM Vision, the face then the whole scene, or the plate image, and the notification is updated
-with what it says happened, at a higher priority if it sees a threat, never lower. Where it says nothing happened,
-the notification is left as it was.
+Each anpr2mqtt camera's entries, one for its plates and one for each other event such as a face, have a *Vision
+Analysis* section, collapsed until opened, with *Analysed*. It lists the camera's events added to Camera Auto
+Notify, and what's chosen in one entry is the same in the camera's others, as are *Analysis* and *Wait for
+analysis*. To begin with, as each chosen event is notified, its images are sent to LLM Vision, the face then the
+whole scene, or the plate image, and the notification is updated with what it says happened, at a higher priority if
+it sees a threat, never lower. *Analyse the image, then notify* waits for that before notifying, and *Analyse a clip
+of the stream, then notify* sends a few seconds of the linked camera's stream. Where it says nothing happened, the
+event is notified as it is, since anpr2mqtt has already found something.
 
 For a plate, the description goes before the plate's history, and only through Supernotify, since without it
 phones are sent no tag to update the notification by.

@@ -94,6 +94,32 @@ LLMVISION_SENDS: Final[tuple[str, ...]] = (
 )
 # who said what GenAI said of a review, passed on to Supernotify, Frigate's own being the tracker's
 GENAI_LLMVISION: Final[str] = "llmvision"
+# a vision analyzer, which Camera Auto Notify sends what a source saw to, and whose answer may update or decide its
+# notification, chosen for each camera from those set up, or else the first. For now one for each vision analysis
+# service known, as Global Settings sets it, by the service's name
+CONF_VISION_ANALYZER: Final[str] = "vision_analyzer"
+VISION_LLMVISION: Final[str] = LLMVISION_DOMAIN
+VISION_SERVICES: Final[tuple[str, ...]] = (VISION_LLMVISION,)
+# how a Frigate camera's reviews go through its analyzer: not at all, its image analysed before the first
+# notification, its clip analysed before it, or notified first and its clip analysed after, as an update. Before, the
+# first notification waits up to the analysis wait, and is sent as it is if the analyzer hasn't answered by then, or
+# fails, its answer then an update when it comes
+CONF_VISION_FLOW: Final[str] = "vision_flow"
+VISION_FLOW_NONE: Final[str] = "none"
+VISION_FLOW_IMAGE: Final[str] = "image_first"
+VISION_FLOW_CLIP: Final[str] = "clip_first"
+VISION_FLOW_AFTER: Final[str] = "notify_first"
+VISION_FLOWS: Final[tuple[str, ...]] = (VISION_FLOW_NONE, VISION_FLOW_IMAGE, VISION_FLOW_CLIP, VISION_FLOW_AFTER)
+CONF_VISION_WAIT: Final[str] = "vision_wait"
+DEFAULT_VISION_WAIT: Final[int] = 15
+# an ONVIF camera's and an anpr2mqtt camera's events analysed: as ONVIF's were, their image before notifying, since a
+# camera's own detection is noisy, and as anpr2mqtt's were, notified first, since it's already read a plate or face.
+# Their clip is a few seconds of the camera's stream, and notified first, it's their image that's analysed after
+# seconds of the stream recorded for that clip
+CONF_VISION_CLIP_SECONDS: Final[str] = "vision_clip_seconds"
+DEFAULT_VISION_CLIP_SECONDS: Final[int] = 5
+DEFAULT_ONVIF_VISION_FLOW: Final[str] = VISION_FLOW_IMAGE
+DEFAULT_ANPR_VISION_FLOW: Final[str] = VISION_FLOW_AFTER
 # the camera of a primary integration, such as Frigate, that sees what anpr2mqtt reads plates from, chosen by itself
 # unless set
 CONF_LINKED_CAMERA_AUTO: Final[str] = "linked_camera_auto"
@@ -183,8 +209,8 @@ CONF_MIN_THREAT_LEVEL: Final[str] = "min_threat_level"
 CONF_DESCRIPTIONS: Final[str] = "descriptions"
 CONF_UNREVIEWED_DESCRIPTIONS: Final[str] = "unreviewed_descriptions"
 CONF_GENAI_WAIT: Final[str] = "genai_wait"
-# what GenAI adds long after what it describes ended: from when it's said how long ago, and from when it's late, with
-# a priority of its own, or none, and Supernotify scenarios added
+# what AI analysis adds long after what it describes ended, Frigate's GenAI or a vision analysis service's: from when
+# it's said how long ago, and from when it's late, with a priority of its own, or none, and Supernotify scenarios added
 CONF_LATE_SAID_AFTER: Final[str] = "late_said_after"
 CONF_LATE_AFTER: Final[str] = "late_after"
 CONF_LATE_PRIORITY: Final[str] = "late_priority"

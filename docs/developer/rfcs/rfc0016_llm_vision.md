@@ -81,12 +81,29 @@ Each camera's *LLM Vision* settings below are kept while it's off, so switching 
 
 ### Frigate cameras and zones
 
-The *GenAI* section stays as it is, for Frigate's own GenAI. A new *LLM Vision* section beside it:
+The *GenAI* section, now *Advanced - Frigate GenAI*, below it, keeps only what's Frigate's own. A *Vision Analysis*
+section comes first, rather than one named for LLM Vision, since LLM Vision is one of several such services, and the
+marketplace for them changes fast:
 
 | Setting | Default | |
 |---------|---------|-|
-| *Send to LLM Vision* | Alerts, where the camera has no Frigate GenAI, otherwise *Nothing* | *Alerts*, *Alerts and detections*, *Nothing* |
-| *Lowest threat level* | As the *GenAI* section's | |
+| *Analyzer* | The first set up | Of the analyzers set up, for now one for each vision analysis service known, only LLM Vision so far, as *Global Settings* sets it up. Stored as `vision_analyzer`, ready for the analyzers of the [Roadmap](../../help/roadmap.md) |
+| *Analysis* | *Notify, then analyse the clip* | *Not analysed*, *Analyse the image, then notify*, *Analyse the clip, then notify*, *Notify, then analyse the clip*. Before notifying, the first notification is held for the answer, at most *Wait for analysis*, then sent as the analyzer says, or not at all where it says nothing happened. Late, failing or below the lowest threat level, it's sent as it is, the answer an update when it comes. See [Vision Analysis](../../usage/vision_analysis.md) |
+| *Send* | Alerts, where Frigate's summaries aren't used for the camera or it's analysed before notifying, otherwise nothing | *Alerts*, *Alerts and detections*. *Nothing* is now *Not analysed*, and a stored *Nothing* is still honoured |
+| *Wait for analysis* | 15 seconds | How long the first notification waits for an analysis before it |
+| *Use Frigate GenAI reviews* | On | *Review summaries*, moved from the *GenAI* section and stored as `summaries`, as before: whether Frigate's review summaries are used, where Frigate makes them. Frigate still makes them: this only chooses whether they're used. Off, *Automatic* sends alerts to the analyzer, as for a camera without Frigate's GenAI. Object descriptions stay in *Advanced - Frigate GenAI* |
+| *Lowest threat level*, and the priority of each threat level | 0, then `medium`, `high`, `critical` | Moved from the *GenAI* section, since they apply to what Frigate's GenAI and the service each say |
+| *Image shown* | As *Global Settings* | The *GenAI image* moved from the *GenAI* section, the picture notified, not what's sent. Its default in *Global Settings* moved too, from *Frigate GenAI*, now *Frigate GenAI Periodic Report*, to a *Vision Analysis* section of its own |
+
+An analyzer chosen and since removed sends nothing, rather than falling back to another, which might cost more or
+send the images elsewhere. The settings stay as they were stored, `llmvision_send` among them, so the betas need no
+migration.
+
+What's done with an answer that comes late, *Say how long ago after*, *Late after*, *Late priority* and *Late
+scenarios* from [RFC 0013](rfc0013_genai_lateness.md), is in a *Late Analysis* section of its own, shown with either
+*Frigate GenAI* or a service, since it applies to both. Frigate's GenAI is vision analysis too, so *Vision Analysis*
+is shown for a camera with it on even with no service, for its threat priorities and image, leaving *Advanced - Frigate
+GenAI* with only what's Frigate's: which of its summaries and descriptions are notified, and how long they're waited for.
 
 With no Frigate GenAI, installing LLM Vision with a provider is all it takes to get descriptions. With Frigate's
 GenAI on, nothing changes until the user chooses to send reviews to LLM Vision as well.
@@ -124,6 +141,15 @@ mostly for a camera only in ONVIF, or for an event of a kind Frigate doesn't tra
 
 The quiet period applies before the call, so a camera reporting motion every few seconds is sent at most once a
 period. It's 60 seconds by default, and every kind of motion counts as one.
+
+**The four options, for ONVIF and anpr2mqtt too.** Events in the second list, and anpr2mqtt's chosen events, have
+the same *Analysis* and *Wait for analysis* as a Frigate camera ([Vision Analysis](../../usage/vision_analysis.md)).
+Neither source has recordings, so their clip is *Clip length* seconds, 5 to begin with, of the camera's stream, by
+`stream_analyzer`, and notifying first it's their image that's analysed after. ONVIF begins with the image analysed
+before notifying, as it was, and anpr2mqtt with notifying first, as it was. Both now fall back to the event as it
+is, where the analyzer is late, fails or is switched off, so an ONVIF event is no longer lost to a failing provider.
+Where the analyzer says nothing happened, an ONVIF event isn't notified, and an anpr2mqtt one is, as it is, since
+anpr2mqtt has already found something. One helper, `vision.async_run_flow`, runs the four for both.
 
 ### anpr2mqtt
 
@@ -202,8 +228,9 @@ a repair issue saying it'll be notified twice, with a link to the automation.
 - `llmvision.py`: finding providers, calling its actions, reading the answer
 - `tracker.py`: an LLM Vision answer as a decision alongside Frigate's summaries
 - `onvif.py`: *Send to LLM Vision* events, and notifying on `activity`
-- `config_flow.py`: *Global Settings*' *LLM Vision* section, a Frigate camera's and zone's *LLM Vision* section, and
-  an ONVIF camera's second list
+- `vision.py`: the vision analysis services known, which are set up, and which a camera sends to
+- `config_flow.py`: *Global Settings*' *LLM Vision* section, a Frigate camera's and zone's *Vision Analysis* and
+  *Late Analysis* sections, and an ONVIF camera's second list, in its own *Vision Analysis* section
 - `manifest.json`: `llmvision` in `after_dependencies`, so it's set up first where installed, but not needed
 
 ## Built so far
@@ -211,7 +238,8 @@ a repair issue saying it'll be notified twice, with a link to the automation.
 | Built | Not yet |
 |-------|---------|
 | *Use LLM Vision*, *Provider*, *Model*, *Frames* and *Image width* in *Global Settings* | *Keep in LLM Vision's timeline* and *Use LLM Vision's memory* as settings. The timeline is always on, memory off |
-| *Send to LLM Vision* for Frigate cameras and zones, *Automatic* by Frigate's GenAI | The custom prompt |
+| *Analyzer* and *Send* for Frigate cameras and zones, in *Vision Analysis*, *Automatic* by Frigate's GenAI | The custom prompt |
+| *Late Analysis* for LLM Vision's answers as for Frigate's GenAI | Any service but LLM Vision, and adding one of your own: see the [Roadmap](../../help/roadmap.md) |
 | ONVIF's second list, notified on `activity`, in its own collapsed section | *LLM Vision's key frame* as an image |
 | anpr2mqtt's plates and other events, chosen for the camera, updating their notifications | Image processing entities |
 | The JSON schema, the answer as a summary on the same tag | The `genai` fact for Supernotify, and keeping the higher threat level when both answer |

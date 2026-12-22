@@ -233,7 +233,9 @@ async def test_global_settings_sections(hass: HomeAssistant):
     assert schema is not None
     sections = [str(key) for key in schema.schema]
     assert sections[-4:] == ["advanced_frigate", "advanced_anpr2mqtt", "advanced_image_processing", "advanced_onvif"]
-    assert "frigate_genai" in sections
+    # the image shown with any vision analysis, the Frigate GenAI section only its report, with Supernotify
+    assert "vision" in sections
+    assert "frigate_genai" not in sections
     shown = {
         str(key): (key.description or {}).get("suggested_value")
         for key in schema.schema["advanced_frigate"].schema.schema

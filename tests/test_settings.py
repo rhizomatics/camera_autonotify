@@ -190,24 +190,21 @@ async def test_genai_settings(hass: HomeAssistant):
     add_frigate(hass, genai=True)
     await set_up_discovery(hass, discover_zones=True)
     shown = [name for name in fields_of(await open_settings(hass)) if name.startswith("genai.")]
-    assert shown == [
-        "genai.summaries",
-        "genai.min_threat_level",
-        "genai.priority_normal",
-        "genai.priority_suspicious",
-        "genai.priority_critical",
-        "genai.descriptions",
-        "genai.unreviewed_descriptions",
-        "genai.genai_wait",
-        "genai.genai_image",
-        "genai.late_said_after",
-        "genai.late_after",
-        "genai.late_priority",
+    assert shown == ["genai.descriptions", "genai.unreviewed_descriptions", "genai.genai_wait"]
+    # what any AI analysis adds is done with as one, Frigate's GenAI or a vision analysis service's
+    assert [name for name in fields_of(await open_settings(hass)) if name.startswith("vision.")] == [
+        "vision.summaries",
+        "vision.min_threat_level",
+        "vision.priority_normal",
+        "vision.priority_suspicious",
+        "vision.priority_critical",
+        "vision.genai_image",
     ]
     # a zone can't tell which descriptions are of it, without a review
     zone = [name for name in fields_of(await open_settings(hass, "Pend")) if name.startswith("genai.")]
     assert "genai.unreviewed_descriptions" not in zone
-    assert "genai.summaries" in zone
+    assert "genai.descriptions" in zone
+    assert "vision.summaries" in fields_of(await open_settings(hass, "Pend"))
 
 
 async def test_genai_settings_stored(hass: HomeAssistant):
@@ -221,12 +218,15 @@ async def test_genai_settings_stored(hass: HomeAssistant):
             "timing": {},
             "notify": {},
             "advanced": {},
-            "genai": {
+            "late": {},
+            "vision": {
                 "summaries": True,
                 "min_threat_level": 1.0,
                 "priority_normal": "medium",
                 "priority_suspicious": "critical",
                 "priority_critical": "critical",
+            },
+            "genai": {
                 "descriptions": True,
                 "unreviewed_descriptions": True,
                 "genai_wait": 120,

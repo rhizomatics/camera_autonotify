@@ -13,6 +13,37 @@ See [RFCs](../developer/rfcs/index.md)
 
 - Support more NVRs: Viseron and Shinobi as candidates, and UniFi Protect, proposed in
   [RFC 0010](../developer/rfcs/rfc0010_unifi_protect.md)
+- More vision analysis services, beside LLM Vision ([RFC 0016](../developer/rfcs/rfc0016_llm_vision.md)), each
+  offered in a camera's *Vision Analysis* section once it's set up:
+    - Home Assistant's own AI Task, `ai_task.generate_data` with a `structure` and the camera's image as an
+      attachment, which any AI Task provider answers, with nothing else to install. The likeliest second, since
+      it's in Home Assistant itself and needs no integration of its own to keep up with
+    - [Event Reel](https://github.com/oddhus/event-reel), which describes cameras through AI Task, and offers a way
+      off LLM Vision. Its `event_reel.describe` takes a camera, a video or frames, and labels, and answers with a
+      title and description, but no threat level or whether anything happened, so its answer would only ever update
+      the text. Its `event_reel_event` might instead make it a source. Ideas worth taking from it: a shorter cooldown
+      when the AI saw nothing or failed, a backup camera for the same place when the first's frames fail, extra
+      instructions for each camera, and one job at a time for a local model
+- Analyzers: an *Add analyzer* button in *Global Settings*, making a subentry as rules and vehicle categories are.
+  An analyzer is a named way of analysing, not a service: the vision analysis service it uses, with that service's
+  settings, such as LLM Vision's provider and model, and its own prompt, max tokens, frames and image width. A
+  camera's *Vision Analysis* already chooses an *Analyzer*, for now just one for each service, so one service can
+  then have several:
+    - LLM Vision with a prompt for the drive, about vehicles and deliveries, and another for the garden, about
+      wildlife, each chosen by the cameras it suits
+    - A small, cheap model by day, and a larger one at night, with a prompt for infrared's grey images. Chosen by
+      the sun, a schedule or the camera's night mode, either as a day and a night analyzer in the camera's
+      settings, or by a rule ([RFC 0005](../developer/rfcs/rfc0005_rules.md)) choosing the analyzer
+    - The prompt changes, but not what's asked for: the JSON schema of title, description, threat level and whether
+      anything happened stays Camera Auto Notify's, so every analyzer's answer is read the same way. A prompt of
+      your own replaces only the instructions, with the camera's name and what it saw still filled in
+    - Today's *LLM Vision* section of *Global Settings* becomes the first analyzer, the default, used by any camera
+      that doesn't choose one, so nothing set now is lost
+    - An analyzer for a service not known here, by its action and what it takes. Hard, since Home Assistant has no
+      way to use an action's schema as a template: a field taking a camera only takes a real one, not a placeholder
+      for the camera being notified, and each answer still has to be read as a title, description and threat level.
+      Likely a choice of action, then which of its fields takes the camera or image, which takes the prompt, and
+      which part of its response is which
 - Distinguish live view from snapshot - one off vs ongoing
 - Centralise the notification settings, with per camera override
 - Use frigate event id as tag

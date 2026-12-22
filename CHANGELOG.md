@@ -13,8 +13,10 @@ title: What's New
 - **LLM Vision** (early access, feedback wanted)
   - With [LLM Vision](https://github.com/valentinfrlch/ha-llmvision) installed and an AI provider added, no blueprint needed
   - Frigate reviews sent to it once they end, alerts by default where Frigate's own GenAI makes no summaries, and each notification updated with what it says, as for a Frigate GenAI summary
-  - ONVIF events can be sent to it instead of being notified, and are notified only when it says something happened. They're chosen in an *LLM Vision* section of the ONVIF camera's settings, collapsed until opened
-  - anpr2mqtt's plates and other events, such as a face, can have their notifications described by it, with the scene around the plate or face, chosen for each camera in an *LLM Vision* section of its entries
+  - ONVIF events can be sent to it instead of being notified, and are notified only when it says something happened. They're chosen in a *Vision Analysis* section of the ONVIF camera's settings, collapsed until opened
+  - anpr2mqtt's plates and other events, such as a face, can have their notifications described by it, with the scene around the plate or face, chosen for each camera in a *Vision Analysis* section of its entries
+  - **Vision Analysis** in each camera's settings, for any analysis, Frigate's GenAI's or an analyzer's: the *Analyzer*, LLM Vision so far, and *Analysis*, one of four flows, for Frigate, ONVIF and anpr2mqtt alike: not analysed, the image analysed then notified, the clip analysed then notified, or notified then analysed. Before notifying, the notification waits at most *Wait for analysis*, then is sent as it is if the analyzer is late or fails, so nothing is lost to it. ONVIF and anpr2mqtt's clip is *Clip length* seconds of the camera's stream. See [Vision Analysis](usage/vision_analysis.md)
+  - The threat level priorities, lowest threat level, the image shown and *Use Frigate GenAI reviews* are in *Vision Analysis*, what's only Frigate's in *Advanced - Frigate GenAI*, and what's done when an analysis is late in *Late Analysis*. The default image is in *Vision Analysis* in *Global Settings*
 - **anpr2mqtt** has a usage page of its own, [anpr2mqtt](usage/anpr2mqtt.md), with its plate settings, other events and LLM Vision, moved from *Vehicles*
   - Switched on or off for every camera in *LLM Vision* in *Global Settings*, with its provider and model
   - Tried once more after 45 seconds when the AI provider is busy or rate limited, such as Gemini's 503 *high demand* and 429 *resource exhausted*

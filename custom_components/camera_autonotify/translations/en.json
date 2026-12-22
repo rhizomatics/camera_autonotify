@@ -102,11 +102,20 @@
                             "health_backoff": "How long before trying a failed check again, doubling for each retry after that."
                         }
                     },
-                    "frigate_genai": {
-                        "name": "Frigate GenAI",
-                        "description": "The image of what Frigate's GenAI adds, and its periodic report. A report of activity across multiple cameras for the preceding hours, written by Frigate's GenAI from their reviews, called every few hours or once a day. It goes by e-mail, being too long for a phone's notification or a voice assistant. Each report is written by Frigate's GenAI provider, so is subject to its charges and limits.",
+                    "vision": {
+                        "name": "Vision Analysis",
+                        "description": "The image shown with what vision analysis adds, Frigate's GenAI or an analyzer's, for every camera and zone that doesn't choose its own.",
                         "data": {
-                            "genai_image": "GenAI image",
+                            "genai_image": "Image shown"
+                        },
+                        "data_description": {
+                            "genai_image": "The image notified with what vision analysis adds, for every camera and zone that doesn't choose its own. Not what's sent to the AI. The animated preview is shown where the camera records, and otherwise the camera's own image."
+                        }
+                    },
+                    "frigate_genai": {
+                        "name": "Frigate GenAI Periodic Report",
+                        "description": "A report of activity across multiple cameras for the preceding hours, written by Frigate's GenAI from their reviews, called every few hours or once a day. It goes by e-mail, being too long for a phone's notification or a voice assistant. Each report is written by Frigate's GenAI provider, so is subject to its charges and limits.",
+                        "data": {
                             "summary_mode": "Send a report",
                             "summary_interval": "How often",
                             "summary_time": "Starting at",
@@ -115,7 +124,6 @@
                             "summary_retries": "Retries"
                         },
                         "data_description": {
-                            "genai_image": "The image of what Frigate's GenAI adds, a review summary or an object description, for every camera and zone that doesn't choose its own. The animated preview is what GenAI looked at, shown where the camera records, and otherwise the camera's own image.",
                             "summary_mode": "Automatic sends it when Frigate makes GenAI review summaries for any camera.",
                             "summary_interval": "Each report covers the hours since the one before, up to the hour it's sent in.",
                             "summary_time": "When the first of the day is sent, and the others every so many hours from it.",
@@ -292,48 +300,62 @@
                             "update_sub_label": "Send an update when Frigate recognises a face or a number plate."
                         }
                     },
-                    "genai": {
-                        "name": "GenAI",
-                        "description": "What Frigate's generative AI adds, its summary of a review and its descriptions of what's in it, each taking the place of the review's notification.",
+                    "vision": {
+                        "name": "Vision Analysis",
+                        "description": "How this camera's reviews are analysed. Where a vision analysis service is set up, which one they're sent to once they end, its answer updating the notification as a Frigate GenAI summary does. For it and Frigate's GenAI, the priority by threat level, and the image shown.",
                         "data": {
-                            "summaries": "Review summaries",
+                            "vision_analyzer": "Analyzer",
+                            "vision_flow": "Analysis",
+                            "llmvision_send": "Send",
+                            "vision_wait": "Wait for analysis",
+                            "summaries": "Use Frigate GenAI reviews",
                             "min_threat_level": "Lowest threat level",
                             "priority_normal": "Normal priority",
                             "priority_suspicious": "Suspicious priority",
                             "priority_critical": "Critical priority",
+                            "genai_image": "Image shown"
+                        },
+                        "data_description": {
+                            "vision_analyzer": "Which analyzer this camera's reviews are sent to, of those set up, for now LLM Vision as set in Global Settings. Leave empty for the first.",
+                            "vision_flow": "Not analysed sends nothing to the analyzer. Analyse first holds the first notification until the analyzer answers, then sends what it says, or nothing where it says nothing happened. If it hasn't answered within Wait for analysis, or fails, the review is notified as it is, and the answer follows as an update. The image is the camera as the review starts, which is quick. The clip is only ready once Frigate ends the review, about 40 seconds after the object was last seen. Notify, then analyse sends the review at once, and updates it with the clip's analysis.",
+                            "llmvision_send": "Which reviews are analysed, each a call to the AI provider. Automatic sends alerts where Frigate's GenAI review summaries aren't used for this camera, or where it's analysed before notifying, and nothing otherwise.",
+                            "vision_wait": "How long the first notification waits for an analysis before it, at most. A clip needs longer than an image, since it's only ready once Frigate ends the review.",
+                            "summaries": "Update the notification with Frigate's GenAI summary once the review is over. Off, they aren't used here, but Frigate still makes them, and its provider still charges for them: to stop that, switch review GenAI off in Frigate's config. Object descriptions are in Advanced - Frigate GenAI.",
+                            "min_threat_level": "Leave out what AI analysis says below this threat level: 0 normal, 1 suspicious, 2 critical.",
+                            "priority_normal": "The priority of a summary at threat level 0.",
+                            "priority_suspicious": "The priority of a summary at threat level 1.",
+                            "priority_critical": "The priority of a summary at threat level 2.",
+                            "genai_image": "The image notified with what AI analysis adds for this camera or zone, instead of the one in Global Settings. Not what's sent to the AI."
+                        }
+                    },
+                    "genai": {
+                        "name": "Advanced - Frigate GenAI",
+                        "description": "Frigate's own GenAI settings: which of its object descriptions are notified, each taking the place of the review's notification, and how long what it adds is waited for. Whether its review summaries are used is in Vision Analysis.",
+                        "data": {
                             "descriptions": "Object descriptions",
                             "unreviewed_descriptions": "Descriptions without a review",
-                            "genai_wait": "Wait for GenAI",
-                            "genai_image": "GenAI image",
+                            "genai_wait": "Wait for GenAI"
+                        },
+                        "data_description": {
+                            "descriptions": "Update the notification with Frigate's description of each object in the review.",
+                            "unreviewed_descriptions": "Also notify descriptions of objects Frigate didn't make a review of, such as those outside the zones an alert needs.",
+                            "genai_wait": "How long after a review ends to keep it for what GenAI adds, and a description for its review."
+                        }
+                    },
+                    "late": {
+                        "name": "Late Analysis",
+                        "description": "What's done with what AI analysis adds, Frigate's GenAI or a vision analysis service's, when it comes long after what it describes ended.",
+                        "data": {
                             "late_said_after": "Say how long ago after",
                             "late_after": "Late after",
                             "late_priority": "Late priority",
                             "late_scenarios": "Late scenarios"
                         },
                         "data_description": {
-                            "summaries": "Update the notification with Frigate's title and summary once the review is over, when Frigate's GenAI makes one.",
-                            "min_threat_level": "Leave out summaries below this threat level: 0 normal, 1 suspicious, 2 critical.",
-                            "priority_normal": "The priority of a summary at threat level 0.",
-                            "priority_suspicious": "The priority of a summary at threat level 1.",
-                            "priority_critical": "The priority of a summary at threat level 2.",
-                            "descriptions": "Update the notification with Frigate's description of each object in the review.",
-                            "unreviewed_descriptions": "Also notify descriptions of objects Frigate didn't make a review of, such as those outside the zones an alert needs.",
-                            "genai_wait": "How long after a review ends to keep it for what GenAI adds, and a description for its review.",
-                            "genai_image": "The image of what GenAI adds for this camera or zone, instead of the one in Global Settings.",
-                            "late_said_after": "Start the message of what GenAI adds with how long ago what it describes ended, once it's at least this late. 0 never says it.",
-                            "late_after": "When what GenAI adds counts as late, for the priority and scenarios below. 0 never.",
+                            "late_said_after": "Start the message of what AI analysis adds with how long ago what it describes ended, once it's at least this late. 0 never says it.",
+                            "late_after": "When what AI analysis adds counts as late, for the priority and scenarios below. 0 never.",
                             "late_priority": "The priority of a late summary at normal threat level, or a late description, or Don't notify. Suspicious and critical summaries keep their own, and a rule can still give it one.",
                             "late_scenarios": "Supernotify scenarios added to a late one, for scenarios of your own to act on, such as only while the alarm is set."
-                        }
-                    },
-                    "llmvision": {
-                        "name": "LLM Vision",
-                        "description": "Send this camera's reviews to LLM Vision once they end, and update the notification with what it says, as for a Frigate GenAI summary.",
-                        "data": {
-                            "llmvision_send": "Send to LLM Vision"
-                        },
-                        "data_description": {
-                            "llmvision_send": "Each review sent is a call to the AI provider. Automatic sends alerts where Frigate's GenAI makes no summaries for this camera, and nothing where it does."
                         }
                     },
                     "notify": {
@@ -405,14 +427,20 @@
                             "priority_known": "As anpr2mqtt says is the priority anpr2mqtt gives the vehicle's target or group, or medium."
                         }
                     },
-                    "llmvision": {
-                        "name": "LLM Vision",
+                    "vision": {
+                        "name": "Vision Analysis",
                         "description": "This camera's events whose notifications LLM Vision describes, the same in each of the camera's entries.",
                         "data": {
-                            "llmvision_events": "Described by LLM Vision"
+                            "llmvision_events": "Analysed",
+                            "vision_flow": "Analysis",
+                            "vision_wait": "Wait for analysis",
+                            "vision_clip_seconds": "Clip length"
                         },
                         "data_description": {
-                            "llmvision_events": "As each is notified, its images are sent to LLM Vision, and the notification is updated with what it says happened, at a higher priority if it sees a threat. Only those added here are listed. A plate is described only through Supernotify."
+                            "llmvision_events": "As Analysis chooses, its images or a clip sent to the analyzer, and the notification says what it says happened, at a higher priority if it sees a threat. Only those added here are listed. A plate is analysed only through Supernotify.",
+                            "vision_flow": "How the events chosen go through the analyzer, the same in each of the camera's entries. Analysing first holds the notification until the analyzer answers, then sends what it says. If it hasn't answered within Wait for analysis, or fails, the event is notified as it is, and the answer follows as an update. anpr2mqtt has already found something, so it's always notified, even where the analyzer says nothing happened. The clip is a few seconds of the linked camera's stream.",
+                            "vision_wait": "How long a notification waits for an analysis before it, at most. A clip takes longer than an image, being a few seconds of the stream recorded first.",
+                            "vision_clip_seconds": "How many seconds of the camera's stream are recorded for a clip, before it's analysed. Longer sees more, but holds the notification longer and costs more tokens."
                         }
                     },
                     "notify": {
@@ -493,14 +521,20 @@
                     "scenarios": "Apply these Supernotify scenarios to the notification."
                 },
                 "sections": {
-                    "llmvision": {
-                        "name": "LLM Vision",
+                    "vision": {
+                        "name": "Vision Analysis",
                         "description": "This camera's events whose notifications LLM Vision describes, the same in each of the camera's entries.",
                         "data": {
-                            "llmvision_events": "Described by LLM Vision"
+                            "llmvision_events": "Analysed",
+                            "vision_flow": "Analysis",
+                            "vision_wait": "Wait for analysis",
+                            "vision_clip_seconds": "Clip length"
                         },
                         "data_description": {
-                            "llmvision_events": "As each is notified, its images are sent to LLM Vision, and the notification is updated with what it says happened, at a higher priority if it sees a threat. Only those added here are listed. A plate is described only through Supernotify."
+                            "llmvision_events": "As Analysis chooses, its images or a clip sent to the analyzer, and the notification says what it says happened, at a higher priority if it sees a threat. Only those added here are listed. A plate is analysed only through Supernotify.",
+                            "vision_flow": "How the events chosen go through the analyzer, the same in each of the camera's entries. Analysing first holds the notification until the analyzer answers, then sends what it says. If it hasn't answered within Wait for analysis, or fails, the event is notified as it is, and the answer follows as an update. anpr2mqtt has already found something, so it's always notified, even where the analyzer says nothing happened. The clip is a few seconds of the linked camera's stream.",
+                            "vision_wait": "How long a notification waits for an analysis before it, at most. A clip takes longer than an image, being a few seconds of the stream recorded first.",
+                            "vision_clip_seconds": "How many seconds of the camera's stream are recorded for a clip, before it's analysed. Longer sees more, but holds the notification longer and costs more tokens."
                         }
                     },
                     "notify": {
@@ -541,14 +575,20 @@
                     "status_check": "Notify when Home Assistant can't reach the camera by ONVIF, and again when it's back. Timed as the Frigate health check in Global Settings."
                 },
                 "sections": {
-                    "llmvision": {
-                        "name": "LLM Vision",
+                    "vision": {
+                        "name": "Vision Analysis",
                         "description": "Events sent to LLM Vision instead, notified only when it says something happened.",
                         "data": {
-                            "onvif_llmvision_events": "Send to LLM Vision"
+                            "onvif_llmvision_events": "Send to the analyzer",
+                            "vision_flow": "Analysis",
+                            "vision_wait": "Wait for analysis",
+                            "vision_clip_seconds": "Clip length"
                         },
                         "data_description": {
-                            "onvif_llmvision_events": "Not notified by themselves: the camera's snapshot is sent to LLM Vision as each starts, and notified only if LLM Vision says something happened, as it says it. Not for events also chosen above."
+                            "onvif_llmvision_events": "Analysed as Analysis chooses, rather than notified as they are, so a line crossed by a shadow needn't be notified. Notified as they are with LLM Vision switched off. Not for events also chosen above.",
+                            "vision_flow": "How the events chosen below go through the analyzer. Analysing first holds the notification until the analyzer answers, then sends what it says, or nothing where it says nothing happened. If it hasn't answered within Wait for analysis, or fails, the event is notified as it is, and the answer follows as an update. The clip is a few seconds of the camera's stream, recorded as the event starts.",
+                            "vision_wait": "How long a notification waits for an analysis before it, at most. A clip takes longer than an image, being a few seconds of the stream recorded first.",
+                            "vision_clip_seconds": "How many seconds of the camera's stream are recorded for a clip, before it's analysed. Longer sees more, but holds the notification longer and costs more tokens."
                         }
                     },
                     "notify": {
@@ -703,6 +743,27 @@
                 "alerts": "Alerts",
                 "alerts_and_detections": "Alerts and detections",
                 "none": "Nothing"
+            }
+        },
+        "vision_analyzer": {
+            "options": {
+                "llmvision": "LLM Vision"
+            }
+        },
+        "vision_flow": {
+            "options": {
+                "none": "Not analysed",
+                "image_first": "Analyse the image, then notify",
+                "clip_first": "Analyse the clip, then notify",
+                "notify_first": "Notify, then analyse the clip"
+            }
+        },
+        "vision_flow_events": {
+            "options": {
+                "none": "Not analysed",
+                "image_first": "Analyse the image, then notify",
+                "clip_first": "Analyse a clip of the stream, then notify",
+                "notify_first": "Notify, then analyse the image"
             }
         }
     },

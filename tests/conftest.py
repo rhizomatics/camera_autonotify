@@ -217,7 +217,7 @@ def global_form(**given: dict[str, Any]) -> dict[str, Any]:
     """Global Settings as submitted, every section as it comes, but those given"""
     return {
         "health": {},
-        "frigate_genai": {},
+        "vision": {},
         "advanced_frigate": {},
         "advanced_anpr2mqtt": {},
         "advanced_image_processing": {},

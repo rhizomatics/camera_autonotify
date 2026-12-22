@@ -41,25 +41,39 @@ async def test_section_shared_by_the_camera(hass: HomeAssistant):
     await set_up_discovery(hass, anpr2mqtt_silent=True)
     entry = event_entries(hass)[0]
     form = await hass.config_entries.options.async_init(entry.entry_id)
-    assert schema_of(form)["llmvision"].options == {"collapsed": True}
-    listed = fields_of(dict(form))["llmvision.llmvision_events"].config["options"]
+    assert schema_of(form)["vision"].options == {"collapsed": True}
+    listed = fields_of(dict(form))["vision.llmvision_events"].config["options"]
     assert {option["value"]: option["label"] for option in listed} == {
         PLATE_UID: "anpr_front: plate",
         # the face already in its name
         FACE_UID: "face front",
     }
-    given: dict[str, Any] = {"notify": {}, "llmvision": {"llmvision_events": [FACE_UID, PLATE_UID]}}
+    assert fields_of(dict(form))["vision.vision_flow"].config["translation_key"] == "vision_flow_events"
+    given: dict[str, Any] = {
+        "notify": {},
+        "vision": {
+            "llmvision_events": [FACE_UID, PLATE_UID],
+            "vision_flow": "image_first",
+            "vision_wait": 20,
+            "vision_clip_seconds": 8,
+        },
+    }
     result = await hass.config_entries.options.async_configure(form["flow_id"], given)
     assert result["data"]["llmvision_events"] == [FACE_UID, PLATE_UID]
     assert plate_entry(hass).options["llmvision_events"] == [FACE_UID, PLATE_UID]
+    # how they're analysed, too
+    shared = plate_entry(hass).options
+    assert (shared["vision_flow"], shared["vision_wait"], shared["vision_clip_seconds"]) == ("image_first", 20, 8)
 
     # and none, from the plate's entry, for both
     form = await hass.config_entries.options.async_init(plate_entry(hass).entry_id)
     result = await hass.config_entries.options.async_configure(
-        form["flow_id"], {"vehicles": {}, "notify": {}, "llmvision": {}}
+        form["flow_id"], {"vehicles": {}, "notify": {}, "vision": {}}
     )
     assert "llmvision_events" not in result["data"]
     assert "llmvision_events" not in event_entries(hass)[0].options
+    # back to the default, kept by neither
+    assert "vision_flow" not in event_entries(hass)[0].options
 
 
 async def test_no_section_without_llmvision(hass: HomeAssistant):
@@ -67,17 +81,17 @@ async def test_no_section_without_llmvision(hass: HomeAssistant):
     add_events(hass)
     await set_up_discovery(hass, anpr2mqtt_silent=True)
     form = await hass.config_entries.options.async_init(event_entries(hass)[0].entry_id)
-    assert "llmvision" not in schema_of(form)
+    assert "vision" not in schema_of(form)
 
 
-async def fire(hass: HomeAssistant, freezer: FrozenDateTimeFactory, sent: bool = True) -> None:
+async def fire(hass: HomeAssistant, freezer: FrozenDateTimeFactory, sent: bool = True, **options: Any) -> None:
     freezer.move_to(NOW)
     add_events(hass)
     hass.states.async_set(EVENT, NOW.isoformat(), fired())
     await set_up_discovery(hass, anpr2mqtt_silent=True)
     entry = event_entries(hass)[0]
     if sent:
-        hass.config_entries.async_update_entry(entry, options={"llmvision_events": [FACE_UID]})
+        hass.config_entries.async_update_entry(entry, options={"llmvision_events": [FACE_UID]} | options)
     freezer.tick(STARTUP_GRACE + 1)
     when = dt_util.utcnow()
     hass.states.async_set(EVENT, when.isoformat(), fired(when))

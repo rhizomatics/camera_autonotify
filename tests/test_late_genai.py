@@ -122,4 +122,4 @@ async def test_late_scenarios_offered_with_supernotify(hass: HomeAssistant):
     add_frigate(hass, genai=True)
     mock_supernotify(hass)
     await set_up_discovery(hass)
-    assert "genai.late_scenarios" in fields_of(await open_settings(hass))
+    assert "late.late_scenarios" in fields_of(await open_settings(hass))

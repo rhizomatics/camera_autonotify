@@ -55,7 +55,7 @@ def add_llmvision(hass: HomeAssistant, said: dict[str, Any] | None = None) -> di
         action: async_mock_service(
             hass, "llmvision", action, response=response, supports_response=SupportsResponse.ONLY
         )
-        for action in ("image_analyzer", "video_analyzer")
+        for action in ("image_analyzer", "video_analyzer", "stream_analyzer")
     }
 
 
@@ -141,6 +141,11 @@ def test_tracker_below_threat_level_and_unsent_severities():
         (True, {}, False),
         (True, {"llmvision_send": "alerts"}, True),
         (False, {"llmvision_send": "none"}, False),
+        # automatic: alerts, Frigate's summaries being made but not used
+        (True, {"summaries": False}, True),
+        # LLM Vision chosen as the vision analysis service, or one since removed, not swapped for another
+        (False, {"vision_analyzer": "llmvision"}, True),
+        (False, {"vision_analyzer": "gone"}, False),
     ],
 )
 async def test_frigate_review_described(
@@ -209,10 +214,10 @@ async def test_settings_offered_only_with_llmvision(hass: HomeAssistant):
     await set_up_discovery(hass)
     camera = entry_titled(hass, "Courtyard")
     form = await hass.config_entries.options.async_init(camera.entry_id)
-    assert "llmvision.llmvision_send" not in fields_of(dict(form))
+    assert "vision.llmvision_send" not in fields_of(dict(form))
     add_llmvision(hass)
     form = await hass.config_entries.options.async_init(camera.entry_id)
-    assert "llmvision.llmvision_send" in fields_of(dict(form))
+    assert "vision.llmvision_send" in fields_of(dict(form))
     settings = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == "discovery")
     form = await hass.config_entries.options.async_init(settings.entry_id)
     shown = fields_of(dict(form))
@@ -259,19 +264,19 @@ async def test_onvif_settings(hass: HomeAssistant):
     form = await hass.config_entries.options.async_init(entry.entry_id)
     assert events_optional(dict(form))
     # in a section of its own, collapsed until wanted
-    assert schema_of(form)["llmvision"].options == {"collapsed": True}
-    sent = fields_of(dict(form))["llmvision.onvif_llmvision_events"].config["options"]
+    assert schema_of(form)["vision"].options == {"collapsed": True}
+    sent = fields_of(dict(form))["vision.onvif_llmvision_events"].config["options"]
     # all but the relay, which is disabled anyway, and the digital input kinds
     assert MOTION_UID in [option["value"] for option in sent]
     given: dict[str, Any] = {"notify": {}}
     form = await hass.config_entries.options.async_configure(
-        form["flow_id"], given | {"onvif_events": [PERSON_UID], "llmvision": {"onvif_llmvision_events": [PERSON_UID]}}
+        form["flow_id"], given | {"onvif_events": [PERSON_UID], "vision": {"onvif_llmvision_events": [PERSON_UID]}}
     )
     # at the top of the form, as the section may be collapsed
     assert form["errors"] == {"base": "event_notified_and_sent"}
     # only sent to LLM Vision, none notified by themselves
     result = await hass.config_entries.options.async_configure(
-        form["flow_id"], given | {"llmvision": {"onvif_llmvision_events": [LINE_UID]}}
+        form["flow_id"], given | {"vision": {"onvif_llmvision_events": [LINE_UID]}}
     )
     assert result["data"] == {"onvif_llmvision_events": [LINE_UID]}
 

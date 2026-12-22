@@ -46,12 +46,15 @@ config and the GenAI provider change.
 |--------|---------|--------|--------|
 | Frigate | Reviews by camera and severity, objects tracked by label, objects never reviewed | Object tracked to its review: median, p90, the longest with an example. Objects notified from their event before a review ([RFC 0012](rfc0012_events_first.md)) | Time without video by camera, server unreachable, from the health checks |
 | Frigate GenAI | Summaries and descriptions, reviews with GenAI on that got no summary, threat levels | Summary after its review ended, description after its object ended: median, p90 | Summaries lost, by day, so a provider's quota or outage shows |
-| LLM Vision | Calls, failures by error, threat levels | Response after the call, and after the review ended | Failures by day, the provider and model used |
+| LLM Vision, and each analyzer | Calls by *Analysis* option, image or clip, failures by error, threat levels, answers saying nothing happened | Response after the call, and after the review started, for an image, or ended, for a clip. For an analysis before notifying, how long the first notification was held, and how often *Wait for analysis* ran out and it was notified as it was | Failures by day, the provider and model used |
 | ONVIF | Each event entity's count, chosen or not, by day and hour of day | | Time unavailable |
 | anpr2mqtt | Plates read, by camera, known and unknown | | Stale, from its own health check |
 | Notifications | Sent by source and priority, silenced by rules, held back by cooldown or quiet period | | Supernotify failures |
 
-LLM Vision's figures only cover calls Camera Auto Notify made, since it can only time those. Its timeline's events
+LLM Vision's figures only cover calls Camera Auto Notify made, since it can only time those. They're what shows
+whether analysing before notifying is fast enough on a camera, so the report says, for each camera on *Notify, then
+analyse the clip*, how long its image analysis would have held the first notification, from its analyzer's image
+calls on other cameras, and for one on *Analyse the clip, then notify*, how often it fell back. Its timeline's events
 from anything else, such as LLM Vision's own blueprint, are counted, not timed.
 
 ### Seen by one source and not another
@@ -104,7 +107,8 @@ Some things can only be measured as they happen, so Camera Auto Notify keeps the
 - when an object first qualified for notification, in a wanted zone and not stationary, which Frigate doesn't keep.
   From Frigate's API alone, the delay is the object's start to its review's start, which the report labels as such
   until there's a week of its own
-- each LLM Vision call's time, result and error
+- each LLM Vision call's time, result and error, the *Analysis* option it was for, and whether the first
+  notification waited for it, and for how long
 - notifications sent, silenced or held back, and why
 
 These are kept in Home Assistant's storage, one small record each, for as long as the longest period a report can

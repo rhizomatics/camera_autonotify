@@ -84,6 +84,7 @@ plugins:
           - usage/anpr2mqtt.md: anpr2mqtt's plates and other events, such as a face, from cameras' uploaded images, its settings, avoiding duplicates, and LLM Vision
           - usage/image_processing.md: Home Assistant image processing integrations, such as OpenALPR, as a source of plate and face notifications
           - usage/onvif.md: ONVIF cameras, discovered, then notified by those chosen of the events they report themselves, such as motion, a person or a line crossed
+          - usage/vision_analysis.md: How AI analysis is used, triggered by Camera Auto Notify through an analyzer or run by Frigate's GenAI, and the four options, analysing the image or the clip before notifying, notifying then analysing, or not analysing, with the wait and fallback
           - usage/llm_vision.md: LLM Vision describing Frigate reviews, ONVIF events and anpr2mqtt's plates and faces with its AI provider, switched on or off in one place, with no blueprint, and how it compares with LLM Vision's blueprint (early access)
         Configuration:
           - configuration/migrating.md: Moving from the Frigate Notifications blueprint, where each blueprint input is now, defaults that differ, object names, what isn't offered yet and what's new
