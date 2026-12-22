@@ -644,6 +644,6 @@ targets:
 ## Reference
 
 - [anpr2mqtt](https://anpr2mqtt.rhizomatics.org.uk), and its
-  [Home Assistant integration](https://anpr2mqtt.rhizomatics.org.uk/homeassistant/)
+  [Home Assistant integration](https://anpr2mqtt.rhizomatics.org.uk/usage/homeassistant/)
 - Supernotify [scenarios](https://supernotify.rhizomatics.org.uk/latest/configuration/scenarios/) and
   [duplicate detection](https://supernotify.rhizomatics.org.uk/latest/configuration/dupe_detection/)

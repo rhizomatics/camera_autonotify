@@ -140,7 +140,7 @@ Given to every condition, simple or advanced, as `variables` when it's checked:
 | `event.objects`, `event.object` | What was seen, and the first of it |
 | `event.recognised`, `event.names` | Whether anything was recognised, and the names, from sub labels, faces and plates, or from anpr2mqtt once [RFC 0003](rfc0003_anpr2mqtt.md) is built |
 | `event.face_unknown`, `event.plates`, `event.speed`, `event.attributes`, `event.states` | The facts of [RFC 0004](rfc0004_richer_frigate.md), such as a plate read that's not known, or a gate open |
-| `event.vehicle.category`, `event.vehicle.history`, `event.vehicle.lookup` | The vehicle category a plate is in, its visit history, and its register's details, from the DVLA or another country's provider, in a common schema, per [RFC 0003](rfc0003_anpr2mqtt.md#vehicles-in-camera-autonotify) |
+| `event.vehicle.category`, `event.vehicle.history`, `event.vehicle.lookup` | The vehicle category a plate is in, its visit history, and its register's details, from the DVLA or another country's provider, in a common schema, per [RFC 0003](rfc0003_anpr2mqtt.md#vehicles-in-camera-auto-notify) |
 | `event.threat_level` | GenAI's threat level, where it summarised the review |
 | `event.profile` | Frigate's active profile, from `{prefix}/profile/state`, or `none` for its base config, where Frigate has profiles |
 | `event.genai` | Whether the notification is what GenAI added, a summary or a description |
