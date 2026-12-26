@@ -134,6 +134,11 @@ def test_sighting_without_history():
     assert (found.previous, found.last_seen, found.new_visit, found.linked_cameras) == (0, None, True, {})
 
 
+def test_sighting_with_unreadable_count():
+    found = Sighting.from_state(state(history={"previous_sightings": "several", "last_seen": None}))
+    assert found.previous == 0
+
+
 def tracker() -> PlateTracker:
     return PlateTracker(started=NOW.timestamp() - STARTUP_GRACE - 1)
 
@@ -176,6 +181,12 @@ def test_stale_sighting():
     assert tracker().sighting(state("PREVIOUS"), state(event_time=old), NOW.timestamp()) is None
 
 
+def test_stale_sighting_in_local_time():
+    """An event time without a zone is in Home Assistant's own"""
+    old = dt_util.as_local(NOW - timedelta(minutes=11)).replace(tzinfo=None).isoformat()
+    assert tracker().sighting(state("PREVIOUS"), state(event_time=old), NOW.timestamp()) is None
+
+
 def test_same_plate_same_visit():
     plates = tracker()
     assert plates.sighting(state("PREVIOUS"), state(), NOW.timestamp()) is not None
@@ -213,6 +224,11 @@ async def test_title_and_message(hass: HomeAssistant):
     unknown = Sighting.from_state(state(history={"previous_sightings": 0}))
     assert notifier.title(unknown, None) == "Unknown vehicle PX19TVD at Driveway"
     assert notifier.message(unknown) == "Not seen before"
+
+
+async def test_last_seen_unreadable_said_as_given(hass: HomeAssistant):
+    notifier = AnprNotifier(hass, await anpr_entry(hass))
+    assert notifier.said_when("sometime yesterday afternoon") == "sometime yesterd"
 
 
 def test_dvla():
