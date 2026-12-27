@@ -6,6 +6,11 @@ repo_name: rhizomatics/camera_autonotify
 repo_url: https://github.com/rhizomatics/camera_autonotify
 edit_uri: edit/main/docs/
 
+# included by root_includes.py, so serve rebuilds when they change
+watch:
+  - README.md
+  - CHANGELOG.md
+
 theme:
   name: materialx
   custom_dir: docs/overrides
@@ -49,6 +54,25 @@ plugins:
   # pages moved into usage/ and configuration/, for links from outside the site
   - redirects:
       redirect_maps:
+        developer/design/design_principles.md: developer/design_principles.md
+        developer/design/roadmap.md: help/roadmap.md
+        developer/design/rfcs/index.md: developer/rfcs/index.md
+        developer/design/rfcs/rfc0001_initiation.md: developer/rfcs/rfc0001_initiation.md
+        developer/design/rfcs/rfc0002_frigate_genai.md: developer/rfcs/rfc0002_frigate_genai.md
+        developer/design/rfcs/rfc0003_anpr2mqtt.md: developer/rfcs/rfc0003_anpr2mqtt.md
+        developer/design/rfcs/rfc0004_richer_frigate.md: developer/rfcs/rfc0004_richer_frigate.md
+        developer/design/rfcs/rfc0005_rules.md: developer/rfcs/rfc0005_rules.md
+        developer/design/rfcs/rfc0006_config_health_report.md: developer/rfcs/rfc0006_config_health_report.md
+        developer/design/rfcs/rfc0007_rich_email.md: developer/rfcs/rfc0007_rich_email.md
+        developer/design/rfcs/rfc0008_visits.md: developer/rfcs/rfc0008_visits.md
+        developer/design/rfcs/rfc0009_pipelines.md: developer/rfcs/rfc0009_pipelines.md
+        developer/design/rfcs/rfc0010_unifi_protect.md: developer/rfcs/rfc0010_unifi_protect.md
+        developer/design/rfcs/rfc0011_object_tracker.md: developer/rfcs/rfc0011_object_tracker.md
+        developer/design/rfcs/rfc0012_events_first.md: developer/rfcs/rfc0012_events_first.md
+        developer/design/rfcs/rfc0013_genai_lateness.md: developer/rfcs/rfc0013_genai_lateness.md
+        developer/design/rfcs/rfc0014_plate_image.md: developer/rfcs/rfc0014_plate_image.md
+        developer/design/rfcs/rfc0015_anpr2mqtt_events.md: developer/rfcs/rfc0015_anpr2mqtt_events.md
+        developer/design/rfcs/rfc0005_text_matching.md: developer/rfcs/rfc0005_rules.md
         genai.md: usage/genai.md
         health.md: usage/health.md
         how_it_works.md: usage/how_it_works.md
@@ -57,11 +81,6 @@ plugins:
         migrating.md: configuration/migrating.md
   - htmlproofer:
       skip_downloads: True
-  - mkdocs-homepage-copier:
-      extras:
-        - src: CHANGELOG.md
-          dest: docs/changelog.md
-          copy: true
   - llmstxt:
       base_url: https://camera-autonotify.rhizomatics.org.uk/
       preprocess: docgen/llms_preprocess.py
@@ -124,6 +143,7 @@ hooks:
   - docs_hooks/child_pills.py
   - docs_hooks/external_links.py
   - docs_hooks/serve_link_check.py
+  - docs_hooks/root_includes.py
 
 
 markdown_extensions:

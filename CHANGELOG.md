@@ -1,7 +1,3 @@
----
-title: What's New
----
-
 # 1.4.0
 ## ✨ Enhancements
 - **Simplified Config**

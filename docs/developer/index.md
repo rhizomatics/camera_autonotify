@@ -1,3 +1,7 @@
+---
+description: Design principles, RFCs, test coverage and the policies Camera Auto Notify follows, and inspecting a running install
+---
+
 # Development
 
 ## Design
