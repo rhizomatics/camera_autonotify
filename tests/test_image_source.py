@@ -17,7 +17,7 @@ from custom_components.camera_autonotify.image_source import ImageSourceWatcher
 from .conftest import add_frigate
 from .test_discovery import set_up_discovery
 from .test_imaging import ALPR, DOODS, FACES, processing
-from .test_vehicles import FAMILY, FakeRegister, global_settings, register  # noqa: F401
+from .test_vehicles import FAMILY, FakeRegister, global_settings, register  # ruff: ignore[unused-import]
 
 CAMERA = "camera.courtyard"
 
@@ -85,7 +85,11 @@ async def watching(hass: HomeAssistant, entity_id: str, events: list[str], **opt
     return watcher
 
 
-async def test_plate_notified(hass: HomeAssistant, register: FakeRegister, sent: AsyncMock):  # noqa: F811
+async def test_plate_notified(
+    hass: HomeAssistant,
+    register: FakeRegister,  # ruff: ignore[redefined-while-unused]
+    sent: AsyncMock,
+):
     """Classified, looked up and counted, as Frigate's are, with the camera's image, and not again within the quiet
     period"""
     global_settings(hass, {"Family cars": FAMILY})

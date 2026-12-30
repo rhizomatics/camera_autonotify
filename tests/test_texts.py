@@ -27,7 +27,7 @@ from tests.ha_testing import MockConfigEntry
 
 from .conftest import EN_JSON, FakeMQTT, add_frigate, global_form
 from .test_discovery import set_up_discovery
-from .test_notifier import BASE, DETECTION, REVIEW_ID, decision, external_url, notifier  # noqa: F401
+from .test_notifier import BASE, DETECTION, REVIEW_ID, decision, external_url, notifier  # ruff: ignore[unused-import]
 from .test_settings import entry_titled, fields_of, open_settings
 
 COMMON: dict[str, str] = json.loads(EN_JSON.read_text())["common"]
@@ -135,7 +135,7 @@ def test_image_url(image: str | None, path: str):
     )
 
 
-async def test_image_chosen(hass: HomeAssistant, external_url: None):  # noqa: F811
+async def test_image_chosen(hass: HomeAssistant, external_url: None):  # ruff: ignore[redefined-while-unused]
     await async_load_texts(hass)
     data = notifier(hass, options={CONF_IMAGE: "snapshot_crop"}).supernotify_data(decision())
     notifications = f"{BASE}/api/frigate/notifications/{DETECTION}"

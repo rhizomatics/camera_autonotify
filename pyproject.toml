@@ -15,12 +15,10 @@ dev = [
     "pytest-asyncio",
     "pytest-homeassistant>=2026.12.3",
     "types-PyYAML",
-    "ruff",
-    "codespell",
+    # ruff, ty, codespell and prek come from mise.toml, not here
     "mypy",
     "homeassistant-repl",
     "genbadge[all]",
-    "ty",
     "numpy==2.5.5",
     "av==19.0.2",
     "pyturbojpeg==1.8.3",
@@ -88,15 +86,22 @@ target-version = "py314"
 extend-select = ["ANN", "PYI"]
 preview = true
 ignore = [
-    "BLE001", # Blind except
-    "SIM117", # Multiple with statements
+    "catch-exception-or-base-exception", # Blind except
+    "multiple-with-statements", # Multiple with statements
 ]
 
 [tool.ruff.lint.flake8-annotations]
 allow-star-arg-any = true
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["ANN201", "ANN204", "ANN001", "ANN202", "ARG001", "ARG002"]
+"tests/*" = [
+    "missing-return-annotation-for-public-function",
+    "missing-return-annotation-for-special-method",
+    "unannotated-parameter",
+    "missing-return-annotation-for-private-function",
+    "unused-function-parameter",
+    "unused-method-parameter",
+]
 
 [tool.ruff.format]
 preview = true
