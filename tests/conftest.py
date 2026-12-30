@@ -153,7 +153,7 @@ def add_frigate(
                     "review": {
                         "genai": {"enabled": genai},
                         "alerts": {"labels": ["person", "car"]},
-                        "detections": {"labels": [name == "driveway" and "fox" or "cat"]},
+                        "detections": {"labels": [(name == "driveway" and "fox") or "cat"]},
                     },
                 }
                 for name, zones in cameras.items()
