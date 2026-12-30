@@ -41,3 +41,8 @@ Supernotify where that's installed.
 - PyTurboJPEG needs libturbojpeg: `mise bootstrap packages apply` on macOS, the distribution's `libturbojpeg0` on
   Linux.
 - Set-up for `ha-repl` against a development Home Assistant: `docs/developer/ha_repl.md`.
+- `main` requires signed commits and allows no force push, but the maintainer's own account can get past both. Sign
+  every commit (dev hosts sign with an SSH key; check with GitHub's verification, since `git log --show-signature`
+  needs an allowed signers file), and follow HQ's rules for amends and force pushes
+  ([Development](https://hq.rhizomatics.org.uk/policies/development/)): unsigned commits blocked #85, and an unnamed
+  amend and force push rewrote `main` after #99 merged.
