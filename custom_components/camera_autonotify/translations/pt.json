@@ -938,6 +938,7 @@
         "fact_face_unknown": "Rosto não reconhecido",
         "fact_stationary": "Parado",
         "fact_state": "{model}: {state}",
+        "fact_state_changed": "{model}: agora {state}, antes {before}",
         "fact_sightings": "Avistamentos anteriores: {count}",
         "fact_unusual_time": "A uma hora invulgar",
         "plate_image": "Matrícula lida como {plate}, {score}%",

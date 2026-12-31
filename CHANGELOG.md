@@ -1,3 +1,6 @@
+# 1.5.0
+## ✨ Enhancements
+- **What changed during a review**, with Frigate 0.19 or later and state classification: a gate that opened as someone came through it is said as *Gate: now open, was closed* under the headline, rather than only *Gate: open*. See [What Frigate Knows](usage/how_it_works.md#what-frigate-knows)
 # 1.4.0
 ## ✨ Enhancements
 - **Simplified Config**

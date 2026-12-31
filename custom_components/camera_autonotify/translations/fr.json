@@ -938,6 +938,7 @@
         "fact_face_unknown": "Visage non reconnu",
         "fact_stationary": "Arrêté",
         "fact_state": "{model} : {state}",
+        "fact_state_changed": "{model} : maintenant {state}, avant {before}",
         "fact_sightings": "Passages précédents : {count}",
         "fact_unusual_time": "À une heure inhabituelle",
         "plate_image": "Plaque lue {plate}, {score} %",

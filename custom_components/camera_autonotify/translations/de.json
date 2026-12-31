@@ -938,6 +938,7 @@
         "fact_face_unknown": "Gesicht nicht erkannt",
         "fact_stationary": "Angehalten",
         "fact_state": "{model}: {state}",
+        "fact_state_changed": "{model}: jetzt {state}, vorher {before}",
         "fact_sightings": "Frühere Sichtungen: {count}",
         "fact_unusual_time": "Zu ungewöhnlicher Zeit",
         "plate_image": "Kennzeichen gelesen als {plate}, {score} %",
