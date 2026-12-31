@@ -1,3 +1,6 @@
+# 1.5.0
+## ✨ Enhancements
+- **Told when a camera isn't being recorded**, though Frigate still has video from it, such as when only its recording stream has stalled, and again once it's recorded. Part of each camera's *Notify when offline*, so on unless that's off. With Frigate 0.19 or later, its low quality *sub stream* recording is checked too. See [Recording](usage/health.md#recording)
 # 1.4.0
 ## ✨ Enhancements
 - **Simplified Config**

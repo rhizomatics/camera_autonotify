@@ -70,6 +70,13 @@ CAMERA_DOWN = "camera_down"
 CAMERA_DOWN_SPOKEN = "camera_down_spoken"
 CAMERA_UP_TITLE = "camera_up_title"
 CAMERA_UP = "camera_up"
+# a camera with video that Frigate isn't recording, and recorded again, and its low quality stream, as its name
+RECORDING_DOWN_TITLE = "recording_down_title"
+RECORDING_DOWN = "recording_down"
+RECORDING_DOWN_SPOKEN = "recording_down_spoken"
+RECORDING_UP_TITLE = "recording_up_title"
+RECORDING_UP = "recording_up"
+SUB_STREAM = "sub_stream"
 # a plate read by anpr2mqtt, the vehicle named as anpr2mqtt describes it, or by its plate, at the camera, with the
 # plate, the sightings before, and the DVLA's details, and anpr2mqtt going down and coming back
 ANPR_TITLE = "anpr_title"

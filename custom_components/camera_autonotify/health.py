@@ -7,6 +7,9 @@ health check does. A camera is online while those stats have frames coming from 
 taken as meant to be, and isn't checked, and nor are a server's cameras while it isn't answering, since there's
 nothing to tell from its stats.
 
+A camera with video can still not be recorded, as when its recording stream has stalled, or its low quality one, from
+Frigate 0.19. That isn't in the stats, so is followed over MQTT, as `Recording` has it.
+
 Each is checked once a period. A failed check is tried again after the backoff, then after twice that, and so on,
 and only once every retry has failed too is it notified, so a restart or a moment's trouble passes without a word.
 Once notified, it's checked once a period again, and notified as back when it recovers, that notification taking the
@@ -17,7 +20,7 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
@@ -50,6 +53,7 @@ from .entries import entry_name
 from .frigate import (
     camera_enabled,
     camera_has_video,
+    camera_records,
     frigate_client,
     frigate_config,
     frigate_coordinator,
@@ -67,13 +71,19 @@ from .texts import (
     HEALTH_DOWN_TITLE,
     HEALTH_UP,
     HEALTH_UP_TITLE,
+    RECORDING_DOWN,
+    RECORDING_DOWN_SPOKEN,
+    RECORDING_DOWN_TITLE,
+    RECORDING_UP,
+    RECORDING_UP_TITLE,
+    SUB_STREAM,
     async_load_texts,
     said_duration,
     text,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from datetime import datetime
 
     from homeassistant.components.mqtt import ReceiveMessage
@@ -91,6 +101,20 @@ STORE_KEY = f"{DOMAIN}.health"
 _FAILED_SETUP = (ConfigEntryState.SETUP_RETRY, ConfigEntryState.SETUP_ERROR)
 # where Frigate says whether each camera is enabled, as `ON` or `OFF`, as it's switched
 ENABLED_TOPIC = "{prefix}/+/enabled/state"
+# whether each camera's recording is switched on, in the same way
+RECORDINGS_TOPIC = "{prefix}/+/recordings/state"
+# how each of a camera's recorded streams is, `online`, `offline` or `disabled`, the second only from Frigate 0.19
+ROLE_RECORD = "record"
+ROLE_RECORD_SUB = "record_sub"
+RECORD_ROLES = (ROLE_RECORD, ROLE_RECORD_SUB)
+STATUS_TOPIC = "{prefix}/+/status/{role}"
+ONLINE = "online"
+OFFLINE = "offline"
+# seconds recording has to have been failing for, as Frigate last said it was, before it's notified
+RECORDING_FAILING = 180
+# seconds recording has to be online for, without a break, to be taken as working again. Longer than Frigate takes to
+# notice that a stream it has restarted still isn't being recorded, 210 seconds, in which it says it's online
+RECORDING_SETTLED = 600
 
 
 @dataclass(frozen=True)
@@ -128,6 +152,7 @@ class Power(StrEnum):
 class Kind(StrEnum):
     SERVER = "server"
     CAMERA = "camera"
+    RECORDING = "recording"
 
 
 @dataclass
@@ -160,9 +185,48 @@ class Health:
         return None, float(self.settings.backoff * 2 ** (self.failures - 1))
 
 
+@dataclass
+class Recording:
+    """The recording of one of a camera's streams, by what Frigate says of it, with no Home Assistant in it
+
+    Frigate says a stalled stream is `offline` only for the second it takes to restart it, then `online` until it
+    notices there's still nothing recorded, minutes later, and so on. So it's failing from when it's first `offline`
+    until it's been `online` for longer than that takes, and one hiccup, `offline` only once, is never notified"""
+
+    online_since: float | None = None
+    failing_since: float | None = None
+    last_offline: float = 0.0
+
+    def on_status(self, status: str, now: float) -> None:
+        if status == ONLINE:
+            if self.online_since is None:
+                self.online_since = now
+        elif status == OFFLINE:
+            if self.settled(now) or self.failing_since is None:
+                self.failing_since = now
+            self.online_since, self.last_offline = None, now
+        else:
+            # disabled, along with the camera
+            self.forget()
+
+    def forget(self) -> None:
+        self.online_since = self.failing_since = None
+
+    def settled(self, now: float) -> bool:
+        return self.online_since is not None and now - self.online_since >= RECORDING_SETTLED
+
+    def working(self, now: float) -> bool | None:
+        """Whether it's being recorded, or nothing while there's no telling yet"""
+        if self.settled(now):
+            return True
+        if self.failing_since is not None and self.last_offline - self.failing_since >= RECORDING_FAILING:
+            return False
+        return None
+
+
 @dataclass(frozen=True)
 class Subject:
-    """A Frigate server, or a camera of one, as notified"""
+    """A Frigate server, or a camera of one, or the recording of one of a camera's streams, as notified"""
 
     kind: Kind
     name: str
@@ -172,6 +236,8 @@ class Subject:
     options: Mapping[str, Any] = field(default_factory=dict, compare=False)
     # said after the name in writing only, such as a server's address
     detail: str | None = None
+    # which of the camera's streams, for its recording
+    role: str | None = None
 
     def said(self, spoken: bool = False) -> str:
         return f"{self.name} ({self.detail})" if self.detail and not spoken else self.name
@@ -201,9 +267,13 @@ class HealthMonitor:
     subjects: dict[str, Subject] = field(default_factory=dict)
     # whether each camera is enabled, by topic prefix and camera, as Frigate last said over MQTT
     enabled: dict[tuple[str, str], bool] = field(default_factory=dict)
+    # and whether its recording is, in the same way
+    records: dict[tuple[str, str], bool] = field(default_factory=dict)
+    # by topic prefix, camera and role
+    recordings: dict[tuple[str, str, str], Recording] = field(default_factory=dict)
     _retries: dict[str, CALLBACK_TYPE] = field(default_factory=dict)
     _checking: set[str] = field(default_factory=set)
-    _subscribed: dict[str, CALLBACK_TYPE] = field(default_factory=dict)
+    _subscribed: dict[str, list[CALLBACK_TYPE]] = field(default_factory=dict)
     _subscribing: bool = False
     _stop_interval: CALLBACK_TYPE | None = None
     _store: Store[dict[str, Any]] | None = None
@@ -243,7 +313,7 @@ class HealthMonitor:
         if self._stop_interval is not None:
             self._stop_interval()
             self._stop_interval = None
-        for cancel in [*self._retries.values(), *self._subscribed.values()]:
+        for cancel in [*self._retries.values(), *(each for stop in self._subscribed.values() for each in stop)]:
             cancel()
         self._retries.clear()
         self._subscribed.clear()
@@ -271,6 +341,10 @@ class HealthMonitor:
                     entry.data[CONF_SOURCE_NAME],
                     dict(entry.options),
                 )
+                for role in RECORD_ROLES:
+                    subjects[f"{entry.entry_id}_{role}"] = replace(
+                        subjects[entry.entry_id], kind=Kind.RECORDING, role=role
+                    )
         return subjects
 
     @callback
@@ -295,9 +369,9 @@ class HealthMonitor:
     async def _async_check(self, key: str) -> None:
         subject = self.subjects[key]
         try:
-            if subject.kind is Kind.CAMERA:
+            if subject.kind is not Kind.SERVER:
                 power = self._power(subject)
-                if power is Power.OFF or not self._camera_enabled(subject):
+                if power is Power.OFF or not self._camera_enabled(subject) or not self._recorded(subject):
                     # switched off on purpose, so neither offline nor back
                     if (was := self.states.pop(key, None)) is not None and was.down:
                         self._save()
@@ -316,7 +390,9 @@ class HealthMonitor:
             if (health := self.states.get(key)) is not None and not health.down:
                 del self.states[key]
             return
-        health = self.states.setdefault(key, Health(self.settings))
+        # what Frigate says of a recording already allows for a hiccup, so isn't tried again
+        settings = replace(self.settings, retries=0) if subject.kind is Kind.RECORDING else self.settings
+        health = self.states.setdefault(key, Health(settings))
         now = time.time()
         change, retry_in = health.on_result(ok, now)
         if retry_in is not None:
@@ -343,10 +419,15 @@ class HealthMonitor:
         if server.state is not ConfigEntryState.LOADED:
             return None
         coordinator = frigate_coordinator(self.hass, subject.server_id)
-        if subject.kind is Kind.CAMERA:
+        if subject.kind is not Kind.SERVER:
             if coordinator is None or not coordinator.last_update_success or subject.camera is None:
                 return None
-            return camera_has_video(coordinator.data, subject.camera)
+            has_video = camera_has_video(coordinator.data, subject.camera)
+            if subject.kind is Kind.CAMERA:
+                return has_video
+            # not without video, which is notified itself
+            recording = self._recording(subject)
+            return recording.working(time.time()) if recording is not None and has_video else None
         if coordinator is not None:
             # polled by the Frigate integration anyway, every few seconds
             return coordinator.last_update_success
@@ -384,9 +465,43 @@ class HealthMonitor:
         said = self.enabled.get((topic_prefix(config), camera))
         return said if said is not None else camera_enabled(config, camera)
 
+    def _recording(self, subject: Subject) -> Recording | None:
+        prefix = topic_prefix(frigate_config(self.hass, subject.server_id))
+        return self.recordings.get((prefix, subject.camera or "", subject.role or ""))
+
+    @callback
+    def _recorded(self, subject: Subject) -> bool:
+        """For a camera's recording, whether it's switched on, as Frigate last said over MQTT, or else as in its
+        config, and so for anything else"""
+        if subject.kind is not Kind.RECORDING:
+            return True
+        config = frigate_config(self.hass, subject.server_id)
+        said = self.records.get((topic_prefix(config), subject.camera or ""))
+        return said if said is not None else camera_records(config, subject.camera or "")
+
+    @callback
+    def _on_recording(self, prefix: str, camera: str, role: str, status: str) -> None:
+        """What Frigate says of the recording of a camera's stream, forgotten while the camera has no video, as it
+        can't be recorded either, so it has as long as any other to start again once it's back"""
+        recording = self.recordings.setdefault((prefix, camera, role), Recording())
+        if status == OFFLINE and not self._has_video(prefix, camera):
+            recording.forget()
+            return
+        recording.on_status(status, time.time())
+
+    @callback
+    def _has_video(self, prefix: str, camera: str) -> bool:
+        """Whether the server with the topic prefix has video from a camera, taken as so when there's no telling"""
+        for entry in self.hass.config_entries.async_entries(FRIGATE_DOMAIN, include_disabled=False):
+            if topic_prefix(frigate_config(self.hass, entry.entry_id)) == prefix:
+                coordinator = frigate_coordinator(self.hass, entry.entry_id)
+                if coordinator is not None and camera_has_video(coordinator.data, camera) is False:
+                    return False
+        return True
+
     @callback
     def _subscribe(self) -> None:
-        """To whether each camera is enabled, for every Frigate server's topic prefix not already followed"""
+        """To whether each camera is enabled and recorded, and how its recording is, for every Frigate server's topic prefix not already followed"""
         if self._subscribing or self._stop_interval is None:
             return
         prefixes = {
@@ -400,26 +515,54 @@ class HealthMonitor:
                 self.hass, self._async_subscribe(prefixes), f"{DOMAIN} health check subscribe"
             )
 
+    def _handlers(self, prefix: str) -> dict[str, Callable[[ReceiveMessage], None]]:
+        """What's done with each topic of a Frigate server, the camera being the level of the topic before its last
+        two"""
+
+        def said(message: ReceiveMessage) -> tuple[str, str]:
+            payload = message.payload
+            text = payload.decode(errors="replace") if isinstance(payload, (bytes, bytearray)) else str(payload)
+            return message.topic.split("/")[-3], text.strip()
+
+        @callback
+        def enabled(message: ReceiveMessage) -> None:
+            camera, state = said(message)
+            self.enabled[(prefix, camera)] = state.upper() == "ON"
+
+        @callback
+        def records(message: ReceiveMessage) -> None:
+            camera, state = said(message)
+            self.records[(prefix, camera)] = state.upper() == "ON"
+            if not self.records[(prefix, camera)]:
+                for role in RECORD_ROLES:
+                    self.recordings.pop((prefix, camera, role), None)
+
+        @callback
+        def status(message: ReceiveMessage) -> None:
+            camera, state = said(message)
+            self._on_recording(prefix, camera, message.topic.rpartition("/")[2], state.lower())
+
+        return {
+            ENABLED_TOPIC.format(prefix=prefix): enabled,
+            RECORDINGS_TOPIC.format(prefix=prefix): records,
+            **{STATUS_TOPIC.format(prefix=prefix, role=role): status for role in RECORD_ROLES},
+        }
+
     async def _async_subscribe(self, prefixes: set[str]) -> None:
         try:
             if not await mqtt.async_wait_for_mqtt_client(self.hass):
                 return
             for prefix in prefixes:
-
-                @callback
-                def said(message: ReceiveMessage, prefix: str = prefix) -> None:
-                    payload = message.payload
-                    text = payload.decode() if isinstance(payload, (bytes, bytearray)) else str(payload)
-                    camera = message.topic.split("/")[-3]
-                    self.enabled[(prefix, camera)] = text.strip().upper() == "ON"
-
-                unsubscribe = await mqtt.async_subscribe(self.hass, ENABLED_TOPIC.format(prefix=prefix), said)
-                if self._stop_interval is None:
-                    unsubscribe()
-                    return
-                self._subscribed[prefix] = unsubscribe
+                # each kept as it's made, so what's been subscribed to is undone if another fails
+                stop = self._subscribed.setdefault(prefix, [])
+                for topic, handle in self._handlers(prefix).items():
+                    unsubscribe = await mqtt.async_subscribe(self.hass, topic, handle)
+                    if self._stop_interval is None:
+                        unsubscribe()
+                        return
+                    stop.append(unsubscribe)
         except HomeAssistantError as error:
-            _LOGGER.debug("CAMERA_AUTONOTIFY Whether cameras are enabled can't be followed: %s", error)
+            _LOGGER.debug("CAMERA_AUTONOTIFY Whether cameras are enabled and recorded can't be followed: %s", error)
         finally:
             self._subscribing = False
 
@@ -431,9 +574,14 @@ class HealthMonitor:
             health.failing_since = None
         key_name = "server" if subject.kind is Kind.SERVER else "camera"
         names, spoken_names = {key_name: subject.said()}, {key_name: subject.said(spoken=True)}
+        if subject.role == ROLE_RECORD_SUB:
+            names = spoken_names = {key_name: text(self.hass, SUB_STREAM, camera=subject.said())}
         if subject.kind is Kind.SERVER:
             down_title, down, spoken_down = HEALTH_DOWN_TITLE, HEALTH_DOWN, HEALTH_DOWN_SPOKEN
             up_title, up = HEALTH_UP_TITLE, HEALTH_UP
+        elif subject.kind is Kind.RECORDING:
+            down_title, down, spoken_down = RECORDING_DOWN_TITLE, RECORDING_DOWN, RECORDING_DOWN_SPOKEN
+            up_title, up = RECORDING_UP_TITLE, RECORDING_UP
         else:
             down_title, down, spoken_down = CAMERA_DOWN_TITLE, CAMERA_DOWN, CAMERA_DOWN_SPOKEN
             up_title, up = CAMERA_UP_TITLE, CAMERA_UP

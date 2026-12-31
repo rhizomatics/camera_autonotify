@@ -1,6 +1,6 @@
 ---
 icon: material/heart-pulse
-description: Notifications when a Frigate server stops responding or a camera stops sending video, with retries before anything is said, and how to keep cameras switched off on purpose quiet.
+description: Notifications when a Frigate server stops responding, or a camera stops sending video or being recorded, with retries before anything is said, and how to keep cameras switched off on purpose quiet.
 ---
 # Health Checks
 
@@ -8,6 +8,7 @@ Camera Auto Notify also notifies when a Frigate server stops responding, and whe
 
 - **Frigate Server**: *Frigate is not responding* once the Frigate integration can't get its stats, or can't connect to it at all
 - **Camera**: *Courtyard camera is offline* once Frigate has had no frames from the camera. A camera disabled in Frigate is taken as meant to be, and not notified. See [Cameras Switched Off on Purpose](#cameras-switched-off-on-purpose)
+- **Recording**: *Courtyard isn't being recorded* when Frigate has video from the camera, but has stopped being able to record it. See [Recording](#recording)
 
 Once it's back, *Frigate is back* or *Courtyard camera is back* takes the place of that notification, saying how long it was gone. What's down is remembered across a restart of Home Assistant, or saving the settings, so it's still said to be back after either.
 
@@ -16,6 +17,17 @@ An [ONVIF camera](onvif.md) is notified as offline too, when Home Assistant can'
 ## Retries
 
 When a check fails it's tried again, after 30 seconds, then 60, then 120, each retry waiting twice as long as the one before, and only once every retry has failed is it notified, about 3½ minutes after the first failure, so a restart or an upgrade of Frigate passes without a word.
+
+## Recording
+
+A camera can look fine in Frigate, with its detections still notified, while nothing of it is saved, such as when the stream it's recorded from has stalled and the one used for detection hasn't. Frigate says so over MQTT, and keeps restarting the stream, saying it's online each time until it finds there's still nothing recorded, a few minutes later.
+
+- It's notified once it has been failing for 3 minutes, as Frigate last said it was, so usually when its first restart hasn't helped, 6 or 7 minutes after the recording stopped. A single restart isn't notified
+- It's said to be recorded again only after 10 minutes online without a break, since Frigate says it's online while it's still finding out
+- Not while the camera has no video at all, is powered off or disabled, or has its recording switched off in Frigate
+- From Frigate 0.19, a camera's low quality recording, its *sub stream*, is checked too, and named as *Courtyard sub stream*
+
+It's part of each camera's *Notify when offline*. *Retries* don't apply to it, having its own times above.
 
 ## While Frigate Is Down
 
@@ -42,7 +54,7 @@ Each camera has its own, in its settings:
 
 | Setting             | Default   | What it does                                                                     |
 | ------------------- | --------- | -------------------------------------------------------------------------------- |
-| Notify when offline | On        | Notify when Frigate has no video from the camera, and again when it's back       |
+| Notify when offline | On        | Notify when Frigate has no video from the camera, or can't record it, and again when it's back |
 | Powered by          | None      | What powers the camera, such as its PoE port or smart plug, or a schedule of when it's meant to be on. It isn't notified as offline while that's off |
 | Time to start up    | 3 minutes | How long after *Powered by* comes on before the camera is checked, for it to start up |
 
