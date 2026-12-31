@@ -40,6 +40,7 @@ from custom_components.camera_autonotify.health import (
     Health,
     HealthMonitor,
     HealthSettings,
+    Recording,
     server_names,
 )
 from custom_components.camera_autonotify.notifier import async_notify_message
@@ -114,9 +115,11 @@ def test_settings_from_options():
     }) == HealthSettings(enabled=False, interval=30, retries=0, backoff=1)
 
 
-def loaded_frigate(hass: HomeAssistant, coordinator: bool = True) -> tuple[FakeFrigate, SimpleNamespace, AsyncMock]:
+def loaded_frigate(
+    hass: HomeAssistant, coordinator: bool = True, record: bool = False
+) -> tuple[FakeFrigate, SimpleNamespace, AsyncMock]:
     """A Frigate server set up, with the Frigate integration's coordinator, polling its stats, and its API client"""
-    frigate = add_frigate(hass)
+    frigate = add_frigate(hass, record=record)
     frigate.entry.mock_state(hass, ConfigEntryState.LOADED)
     stats = SimpleNamespace(
         last_update_success=True,
@@ -560,6 +563,190 @@ async def test_camera_not_in_stats_not_checked(hass: HomeAssistant, freezer: Fro
     stats.data = None
     await advance(hass, freezer, 60)
     assert calls == []
+
+
+def statuses(*said: tuple[float, str]) -> Recording:
+    recording = Recording()
+    for now, status in said:
+        recording.on_status(status, now)
+    return recording
+
+
+def test_stalled_recording_seen_through_its_restarts():
+    """Frigate says a stalled stream is offline only for the second it's restarted, then online until it notices
+    there's still nothing recorded"""
+    recording = statuses((0, "online"), (1000, "offline"), (1001, "online"), (1100, "online"))
+    assert recording.working(1200) is None
+    recording.on_status("offline", 1211)
+    recording.on_status("online", 1212)
+    assert recording.working(1212) is False
+    assert recording.failing_since == 1000
+    # still failing until it's online for longer than Frigate takes to notice
+    assert recording.working(1212 + 599) is False
+    assert recording.working(1212 + 600) is True
+    # and counted afresh after that
+    recording.on_status("offline", 3000)
+    assert recording.failing_since == 3000
+    assert recording.working(3000) is None
+
+
+def test_recording_hiccup_not_failing():
+    recording = statuses((0, "online"), (1000, "offline"), (1001, "online"))
+    assert [recording.working(now) for now in (1001, 1300, 1600)] == [None, None, None]
+    assert recording.working(1601) is True
+
+
+def test_recording_crashing_over_and_over():
+    """Offline all along, or as good as, said again each time it's tried"""
+    assert statuses(*((n, "offline") for n in range(0, 171, 10))).working(179) is None
+    assert statuses(*((n, "offline") for n in range(0, 181, 10))).working(180) is False
+
+
+def test_recording_disabled_forgotten():
+    recording = statuses((0, "offline"), (200, "offline"), (201, "disabled"))
+    assert recording.working(300) is None
+
+
+async def stall(hass: HomeAssistant, freezer: FrozenDateTimeFactory, mqtt: FakeMQTT, role: str = "record") -> None:
+    """A stream's recording stalled, through one of Frigate's restarts of it"""
+    for wait in (0, 210):
+        await advance(hass, freezer, wait)
+        mqtt.publish(f"frigate/courtyard/status/{role}", "offline")
+        mqtt.publish(f"frigate/courtyard/status/{role}", "online")
+
+
+@pytest.mark.parametrize(("role", "name"), [("record", "Courtyard"), ("record_sub", "Courtyard sub stream")])
+async def test_recording_stopped_and_back(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_mqtt: FakeMQTT, role: str, name: str
+):
+    loaded_frigate(hass, record=True)
+    calls = mock_supernotify(hass)
+    camera = add_camera_entry(hass, target={"entity_id": ["person.jeff"]})
+    entry = await set_up(hass)
+    await stall(hass, freezer, fake_mqtt, role)
+    assert calls == []
+    await advance(hass, freezer, 60)
+    # though it has video, which isn't notified
+    assert [call.data["title"] for call in calls] == [f"{name} isn't being recorded"]
+    assert (
+        calls[0].data["message"].startswith(f"Frigate has video from {name}, but hasn't been able to record it since ")
+    )
+    assert calls[0].data["spoken_message"].startswith(f"{name} isn't being recorded. Frigate has video from {name}, ")
+    assert calls[0].data["priority"] == "high"
+    assert calls[0].data["target"] == {"entity_id": ["person.jeff"]}
+    # apart from the camera's own being offline
+    tag = f"camera_autonotify_health_{camera.entry_id}_{role}"
+    assert calls[0].data["extra_data"]["mobile_push_notification_tag"] == tag
+    assert monitor(entry).diagnostics()[f"{camera.entry_id}_{role}"]["kind"] == "recording"
+
+    # once only, and not back until it's been online long enough to be sure
+    for _ in range(8):
+        await advance(hass, freezer, 60)
+    assert len(calls) == 1
+    await advance(hass, freezer, 60)
+    assert calls[1].data["title"] == f"{name} is being recorded again"
+    assert calls[1].data["message"].startswith(f"Frigate is recording {name} again, after ")
+    assert len(calls) == 2
+
+
+async def test_recording_restarted_once_not_notified(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_mqtt: FakeMQTT
+):
+    loaded_frigate(hass, record=True)
+    calls = mock_supernotify(hass)
+    add_camera_entry(hass)
+    await set_up(hass, {CONF_HEALTH_RETRIES: 0})
+    fake_mqtt.publish("frigate/courtyard/status/record", "offline")
+    fake_mqtt.publish("frigate/courtyard/status/record", "online")
+    for _ in range(15):
+        await advance(hass, freezer, 60)
+    assert calls == []
+
+
+async def test_recording_not_notified_without_video(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_mqtt: FakeMQTT
+):
+    """The camera being offline says it all, and its recording has its full time to start again once it's back"""
+    _, stats, _ = loaded_frigate(hass, record=True)
+    calls = mock_supernotify(hass)
+    add_camera_entry(hass)
+    await set_up(hass, {CONF_HEALTH_RETRIES: 0})
+    stats.data["cameras"]["courtyard"]["camera_fps"] = 0
+    await stall(hass, freezer, fake_mqtt)
+    await stall(hass, freezer, fake_mqtt)
+    stats.data["cameras"]["courtyard"]["camera_fps"] = 5
+    fake_mqtt.publish("frigate/courtyard/status/record", "offline")
+    fake_mqtt.publish("frigate/courtyard/status/record", "online")
+    await advance(hass, freezer, 60)
+    assert [call.data["title"] for call in calls] == ["Courtyard camera is offline", "Courtyard camera is back"]
+
+
+@pytest.mark.parametrize("switch", ["recordings", "enabled"])
+async def test_recording_switched_off_not_notified(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_mqtt: FakeMQTT, switch: str
+):
+    loaded_frigate(hass, record=True)
+    calls = mock_supernotify(hass)
+    add_camera_entry(hass)
+    entry = await set_up(hass)
+    fake_mqtt.publish(f"frigate/courtyard/{switch}/state", "OFF")
+    await stall(hass, freezer, fake_mqtt)
+    await advance(hass, freezer, 60)
+    assert calls == []
+
+    # forgotten if switched off once notified
+    fake_mqtt.publish(f"frigate/courtyard/{switch}/state", "ON")
+    await stall(hass, freezer, fake_mqtt)
+    await advance(hass, freezer, 60)
+    assert len(calls) == 1
+    fake_mqtt.publish(f"frigate/courtyard/{switch}/state", "OFF")
+    await advance(hass, freezer, 60)
+    assert not [key for key in monitor(entry).states if key.endswith(("_record", "_record_sub"))]
+    assert len(calls) == 1
+
+
+async def test_recording_not_checked_where_camera_does_not_record(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_mqtt: FakeMQTT
+):
+    loaded_frigate(hass)
+    calls = mock_supernotify(hass)
+    add_camera_entry(hass)
+    await set_up(hass)
+    await stall(hass, freezer, fake_mqtt)
+    await advance(hass, freezer, 60)
+    assert calls == []
+
+
+async def test_recording_not_notified_with_offline_check_off(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_mqtt: FakeMQTT
+):
+    loaded_frigate(hass, record=True)
+    calls = mock_supernotify(hass)
+    add_camera_entry(hass, status_check=False)
+    await set_up(hass)
+    await stall(hass, freezer, fake_mqtt)
+    await advance(hass, freezer, 60)
+    assert calls == []
+
+
+async def test_recording_not_back_until_sure_after_restart(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fake_mqtt: FakeMQTT
+):
+    """Frigate says it's online while finding out it isn't, which a restart of Home Assistant mustn't be taken in by"""
+    loaded_frigate(hass, record=True)
+    calls = mock_supernotify(hass)
+    add_camera_entry(hass)
+    entry = await set_up(hass)
+    await stall(hass, freezer, fake_mqtt)
+    await advance(hass, freezer, 60)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    fake_mqtt.publish("frigate/courtyard/status/record", "online")
+    await advance(hass, freezer, 60)
+    assert len(calls) == 1
+    for _ in range(10):
+        await advance(hass, freezer, 60)
+    assert [call.data["title"] for call in calls][1:] == ["Courtyard is being recorded again"]
 
 
 async def test_settings_in_global_options(hass: HomeAssistant):
