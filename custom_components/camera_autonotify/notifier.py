@@ -76,6 +76,7 @@ from .texts import (
     FACT_FACE_UNKNOWN,
     FACT_SIGHTINGS,
     FACT_STATE,
+    FACT_STATE_CHANGED,
     FACT_STATIONARY,
     FACT_UNUSUAL_TIME,
     FACT_VISITORS,
@@ -97,7 +98,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
-    from .tracker import Decision
+    from .tracker import Decision, Review
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -351,7 +352,8 @@ class Notifier:
     def facts(self, decision: Decision, vehicle: Vehicle | None = None) -> str:
         """What Frigate knows of the review's objects beyond the review, as a line under the headline: the highest
         speed, plates read that Frigate doesn't know, attributes such as a delivery company, a face seen but not
-        recognised, whether it has stopped, and the camera's state classifications"""
+        recognised, whether it has stopped, and the camera's state classifications, with what each was before where it
+        changed during the review"""
         store = fact_store(self.hass, self.source_entry_id)
         if store is None:
             return ""
@@ -373,8 +375,31 @@ class Notifier:
             said.append(text(self.hass, FACT_FACE_UNKNOWN))
         if found.stationary:
             said.append(text(self.hass, FACT_STATIONARY))
-        said.extend(text(self.hass, FACT_STATE, model=_friendly(m), state=s.replace("_", " ")) for m, s in found.states)
+        said.extend(self.said_states(review, dict(found.states)))
         return FACTS_SEPARATOR.join(said)
+
+    def said_states(self, review: Review, states: dict[str, str]) -> list[str]:
+        """Each of the camera's state classifications, as it now is, those that changed during the review first, with
+        what they were, such as a gate that opened"""
+        said: list[str] = []
+        for change in review.state_changes:
+            if states.get(change.model, change.after) != change.after:
+                # changed again since, after the review was over, so only as it now is
+                continue
+            states.pop(change.model, None)
+            said.append(
+                text(
+                    self.hass,
+                    FACT_STATE_CHANGED,
+                    model=_friendly(change.model),
+                    state=change.after.replace("_", " "),
+                    before=change.before.replace("_", " "),
+                )
+            )
+        said.extend(
+            text(self.hass, FACT_STATE, model=_friendly(m), state=s.replace("_", " ")) for m, s in states.items()
+        )
+        return said
 
     def said_vehicle(self, vehicle: Vehicle) -> list[str]:
         return said_vehicle(self.hass, vehicle)

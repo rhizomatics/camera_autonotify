@@ -938,6 +938,7 @@
         "fact_face_unknown": "Face not recognised",
         "fact_stationary": "Stopped",
         "fact_state": "{model}: {state}",
+        "fact_state_changed": "{model}: now {state}, was {before}",
         "fact_sightings": "Previous sightings: {count}",
         "fact_unusual_time": "At an unusual time",
         "plate_image": "Plate read as {plate}, {score}%",

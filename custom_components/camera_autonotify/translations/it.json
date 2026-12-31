@@ -938,6 +938,7 @@
         "fact_face_unknown": "Volto non riconosciuto",
         "fact_stationary": "Fermo",
         "fact_state": "{model}: {state}",
+        "fact_state_changed": "{model}: ora {state}, prima {before}",
         "fact_sightings": "Avvistamenti precedenti: {count}",
         "fact_unusual_time": "A un orario insolito",
         "plate_image": "Targa letta come {plate}, {score}%",

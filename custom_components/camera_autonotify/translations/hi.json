@@ -938,6 +938,7 @@
         "fact_face_unknown": "चेहरा पहचाना नहीं गया",
         "fact_stationary": "रुका हुआ",
         "fact_state": "{model}: {state}",
+        "fact_state_changed": "{model}: अब {state}, पहले {before}",
         "fact_sightings": "पिछली बार देखे गए: {count}",
         "fact_unusual_time": "असामान्य समय पर",
         "plate_image": "प्लेट {plate} पढ़ी गई, {score}%",

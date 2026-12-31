@@ -175,6 +175,9 @@ enrichment here gives that RFC's semantic richness levels something to compare.
 
 Built 2026-11-17, with these decisions, and what's left:
 
+- **A state's change, not only the state** (2026-12-31): from Frigate 0.19 a review lists the state classifications
+  that changed during it, so the fact says what each was before too. A change alone still sends no update of a
+  notification, as with the other facts
 - **Facts not passed on as data yet**: Supernotify merges a notification's extra `data` into what it sends each
   transport, so facts there could swell a phone's push payload. They go in the message only, until Supernotify has
   a field that isn't passed on, as asked for `source` in Supernotify #293

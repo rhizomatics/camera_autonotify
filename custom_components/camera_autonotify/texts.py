@@ -47,6 +47,7 @@ AUTOTRACKING = "autotracking"
 FACT_FACE_UNKNOWN = "fact_face_unknown"
 FACT_STATIONARY = "fact_stationary"
 FACT_STATE = "fact_state"
+FACT_STATE_CHANGED = "fact_state_changed"
 # a vehicle's sightings before, and one seen outside the times of day it's been seen before
 FACT_SIGHTINGS = "fact_sightings"
 FACT_UNUSUAL_TIME = "fact_unusual_time"
