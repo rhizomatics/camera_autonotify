@@ -1251,8 +1251,8 @@ async def onvif_schema(hass: HomeAssistant, source_entry_id: str) -> vol.Schema:
 
 class CameraAutoNotifyConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    # 2: a Frigate camera's or zone's title says it's Frigate's; 3: after a dash, "Driveway - Frigate"; 4: anpr2mqtt's too
-    MINOR_VERSION = 4
+    # 5: exporting is part of keeping the clip; 2: a Frigate camera's or zone's title says it's Frigate's; 3: after a dash, "Driveway - Frigate"; 4: anpr2mqtt's too
+    MINOR_VERSION = 5
 
     def __init__(self) -> None:
         self._found: dict[str, Any] = {}

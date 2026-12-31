@@ -187,6 +187,9 @@ Built 2026-11-17, with these decisions, and what's left:
   `face_recognition`, `lpr`, `plus.enabled` or a camera's `snapshots` and `record`, which older Frigate versions
   don't have, so no version numbers are read
 - **Export off to begin with**: heavier than the others, and a button fewer where a phone has few
+- **Keep and Export are one** (2026-12-31, in place of *Export* being off to begin with): *Keep clip* exports the recording. Retaining an
+  event has kept only its snapshot since Frigate 0.15, not its recording, and Frigate 0.19 removes it, advising exports
+  instead. On by default as *Keep clip* was, wherever the camera records
 - **Spike 2**: settled by the tracked object's own `has_snapshot`, so *Submit to Frigate+* is offered only for a
   detection Frigate has a snapshot of, once that's known
 - **Not yet**: the speed of an object passing several speed zones is the highest of any, and `velocity_angle` isn't

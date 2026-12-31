@@ -114,8 +114,8 @@ Things Auto Notify does that the blueprint doesn't:
 - **GenAI review summaries and object descriptions**, each updating the review's notification, with the priority set by the threat level Frigate's GenAI gives. See [GenAI Notifications](../usage/genai.md)
 - **Rules** on what any notification says, to raise its priority, silence it, or apply Supernotify scenarios
 - **LPR** for vehicle recognition, and prioritizing notifications based on known vehicles
-- **Buttons for what Frigate can do**: *Keep clip* from Frigate's retention, *Mark reviewed* in Frigate,
-  *Submit to Frigate+* the snapshot, or *Export recording*, each offered only where Frigate can do it, and chosen
+- **Buttons for what Frigate can do**: *Keep clip*, exporting the recording, *Mark reviewed* in Frigate,
+  or *Submit to Frigate+* the snapshot, each offered only where Frigate can do it, and chosen
   for every camera or each one. See [Actions](../usage/mobile_notifications.md#actions)
 - **What Frigate knows, beyond the review**, said under the headline: the speed through a speed zone, a plate read
   that Frigate doesn't know, a delivery company's logo, a face seen but not recognised, a car that has stopped, or a

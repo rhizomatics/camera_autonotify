@@ -83,7 +83,7 @@
                     "actions": "Ações"
                 },
                 "data_description": {
-                    "actions": "Os botões de cada notificação no celular, do que o Frigate consegue fazer: manter o clipe fora da retenção do Frigate, marcar a revisão como vista no Frigate, enviar a captura para o Frigate+, ou exportar a gravação ao redor. Ainda não no e-mail."
+                    "actions": "Os botões de cada notificação no celular, do que o Frigate consegue fazer: manter o clipe, exportando no Frigate a gravação ao redor, marcar a revisão como vista no Frigate, ou enviar a captura para o Frigate+. Ainda não no e-mail."
                 },
                 "sections": {
                     "health": {
@@ -748,7 +748,6 @@
                 "keep": "Manter o clipe",
                 "seen": "Marcar como vista",
                 "plus": "Enviar para o Frigate+",
-                "export": "Exportar a gravação",
                 "known_vehicle": "Adicionar aos veículos conhecidos"
             }
         },
@@ -933,7 +932,6 @@
         "action_keep": "Manter clipe",
         "action_seen": "Marcar como revisado",
         "action_plus": "Enviar para Frigate+",
-        "action_export": "Exportar gravação",
         "autotracking": "**{cameras} segue o que vê.** As zonas são desenhadas na imagem da câmera, então enquanto ela se move, Zonas, Todas as zonas e Zonas em ordem podem não significar o que dizem.",
         "fact_face_unknown": "Rosto não reconhecido",
         "fact_stationary": "Parado",

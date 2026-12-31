@@ -74,15 +74,13 @@ class FrigateApiClient(Protocol):
     ) -> list[dict[str, Any]]: ...
 
     # for the actions on a notification
-    async def async_retain(self, event_id: str, retain: bool) -> dict[str, Any] | str: ...
-
     async def async_set_reviews_viewed(self, ids: list[str], viewed: bool = True) -> dict[str, Any]: ...
 
     async def async_export_recording(
         self, camera: str, playback_factor: str, start_time: float, end_time: float, name: str | None = None
     ) -> dict[str, Any] | str: ...
 
-    # anything else of Frigate's API, as submitting to Frigate+, which the client has no method for
+    # anything else of Frigate's API, as submitting to Frigate+ or an event by its id, which the client has no method for
     async def api_wrapper(self, method: str, url: str) -> dict[str, Any] | str: ...
 
 

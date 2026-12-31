@@ -46,7 +46,7 @@ async def migrated(hass: HomeAssistant, kind: str, title: str, minor_version: in
 async def test_titled_by_source(hass: HomeAssistant, kind: str, title: str):
     entry = await migrated(hass, kind, "Driveway")
     assert entry.title == title
-    assert entry.minor_version == 4
+    assert entry.minor_version == 5
     # notifications still name it as before
     assert entry_name(entry) == "Driveway"
 
@@ -62,7 +62,7 @@ async def test_titled_by_source(hass: HomeAssistant, kind: str, title: str):
 async def test_others_kept(hass: HomeAssistant, kind: str, title: str):
     entry = await migrated(hass, kind, title)
     assert entry.title == title
-    assert entry.minor_version == 4
+    assert entry.minor_version == 5
 
 
 @pytest.mark.parametrize("minor_version", [1, 2])
@@ -79,7 +79,7 @@ async def test_brackets_become_a_dash(hass: HomeAssistant, kind: str, before: st
     """As titled up to 1.4.0-beta5, renamed by hand or not"""
     entry = await migrated(hass, kind, before, minor_version=minor_version)
     assert entry.title == after
-    assert entry.minor_version == 4
+    assert entry.minor_version == 5
     assert entry_name(entry) == "Driveway"
 
 
@@ -88,7 +88,7 @@ async def test_anpr2mqtt_titled_by_source(hass: HomeAssistant, kind: str):
     """Its device said it was anpr2mqtt's until 1.4.0-beta6, and now there's none"""
     entry = await migrated(hass, kind, "plate driveway", minor_version=3)
     assert entry.title == "plate driveway - anpr2mqtt"
-    assert entry.minor_version == 4
+    assert entry.minor_version == 5
     assert entry_name(entry) == "plate driveway"
 
 
@@ -96,7 +96,7 @@ async def test_once_only(hass: HomeAssistant):
     """A title the user changed since is theirs"""
     entry = await migrated(hass, TYPE_CAMERA, "Driveway", minor_version=2)
     assert entry.title == "Driveway"
-    assert entry.minor_version == 4
+    assert entry.minor_version == 5
 
 
 def test_name_without_its_source():

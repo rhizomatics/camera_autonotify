@@ -1,4 +1,11 @@
 # 1.5.0
+## 🐞 Fixes
+- **Keep clip keeps the clip**
+  - It exports the recording around the review, 10 seconds either side, which Frigate keeps until it's deleted there. Until now it asked Frigate to retain the event, which since Frigate 0.15 has kept only its snapshot, and which Frigate 0.19 removes, so the button would have done nothing
+  - Tapped while the review is still going on, it's exported once it's over, so the clip isn't cut short
+  - It works for an object notified by itself, before any review of it
+  - *Export recording* did the same, so is now part of it. Where that was chosen, *Keep clip* is instead, and buttons on notifications already sent still work
+  - Offered only where the camera records
 ## ✨ Enhancements
 - **What changed during a review**, with Frigate 0.19 or later and state classification: a gate that opened as someone came through it is said as *Gate: now open, was closed* under the headline, rather than only *Gate: open*. See [What Frigate Knows](usage/how_it_works.md#what-frigate-knows)
 - **Told when a camera isn't being recorded**, though Frigate still has video from it, such as when only its recording stream has stalled, and again once it's recorded. Part of each camera's *Notify when offline*, so on unless that's off. With Frigate 0.19 or later, its low quality *sub stream* recording is checked too. See [Recording](usage/health.md#recording)

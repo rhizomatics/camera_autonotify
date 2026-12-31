@@ -83,7 +83,7 @@
                     "actions": "Aktionen"
                 },
                 "data_description": {
-                    "actions": "Die Schaltflächen jeder Benachrichtigung auf dem Telefon, von denen, die Frigate kann: den Clip vor Frigates Aufbewahrungsfrist schützen, das Review in Frigate als gesehen markieren, den Schnappschuss an Frigate+ senden oder die Aufnahme darum exportieren. Noch nicht in E-Mails."
+                    "actions": "Die Schaltflächen jeder Benachrichtigung auf dem Telefon, von denen, die Frigate kann: den Clip behalten, indem die Aufnahme darum in Frigate exportiert wird, das Review in Frigate als gesehen markieren oder den Schnappschuss an Frigate+ senden. Noch nicht in E-Mails."
                 },
                 "sections": {
                     "health": {
@@ -748,7 +748,6 @@
                 "keep": "Clip behalten",
                 "seen": "Als gesehen markieren",
                 "plus": "An Frigate+ senden",
-                "export": "Aufnahme exportieren",
                 "known_vehicle": "Zu bekannten Fahrzeugen hinzufügen"
             }
         },
@@ -933,7 +932,6 @@
         "action_keep": "Clip behalten",
         "action_seen": "Als geprüft markieren",
         "action_plus": "An Frigate+ senden",
-        "action_export": "Aufnahme exportieren",
         "autotracking": "**{cameras} folgt dem, was sie sieht.** Zonen sind auf das Bild der Kamera gezeichnet, also bedeuten Zonen, Jede Zone und Zonen in Reihenfolge möglicherweise nicht, was sie sagen, während sie sich bewegt.",
         "fact_face_unknown": "Gesicht nicht erkannt",
         "fact_stationary": "Angehalten",

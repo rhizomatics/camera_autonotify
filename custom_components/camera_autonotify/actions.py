@@ -1,5 +1,5 @@
-"""The actions on a notification, as buttons on a phone: keeping the clip from Frigate's retention, marking the review
-as seen in Frigate's own UI, submitting the snapshot to Frigate+, and exporting the recording around the review
+"""The actions on a notification, as buttons on a phone: keeping the clip, by exporting the recording around it,
+marking the review as seen in Frigate's own UI, and submitting the snapshot to Frigate+
 
 Each is offered only where Frigate can do it, as its config says, and as chosen in the global settings, or by the
 camera or zone itself. A button's action names what it's for, the entry of the camera or zone it was sent for, and
@@ -9,6 +9,7 @@ the review or detection, so the Frigate server is found from the entry when it's
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 
 from .const import (
-    ACTION_EXPORT,
+    ACTION_EXPORT_BEFORE,
     ACTION_KEEP,
     ACTION_KNOWN,
     ACTION_PLUS,
@@ -43,7 +44,6 @@ from .frigate import (
 )
 from .plates import KIND_UNKNOWN
 from .texts import (
-    BUTTON_EXPORT,
     BUTTON_KEEP,
     BUTTON_KNOWN,
     BUTTON_KNOWN_ADD,
@@ -67,12 +67,16 @@ SEPARATOR = "|"
 EVENT_ACTION = "mobile_app_notification_action"
 # seconds of recording either side of a review, as exported
 EXPORT_PADDING = 10
+# seconds after the end of what's exported for Frigate to have saved the last of its recording
+EXPORT_SETTLE = 20
+# how often what's still going on is looked at again, until it's over, and for how long before it's exported as it is
+EXPORT_RETRY = 15
+EXPORT_WAIT = 900
 # the title of each button, by action, from the translations
 TITLES = {
     ACTION_KEEP: BUTTON_KEEP,
     ACTION_SEEN: BUTTON_SEEN,
     ACTION_PLUS: BUTTON_PLUS,
-    ACTION_EXPORT: BUTTON_EXPORT,
     ACTION_KNOWN: BUTTON_KNOWN,
 }
 
@@ -80,7 +84,7 @@ TITLES = {
 @dataclass(frozen=True)
 class Action:
     """An action on a notification: what it is, the entry of the camera or zone it was sent for, and the review, or
-    for submitting to Frigate+ and keeping, the detection whose snapshot was shown"""
+    the object where it's in none, or for submitting to Frigate+, the detection whose snapshot was shown"""
 
     kind: str
     entry_id: str
@@ -95,21 +99,25 @@ class Action:
         if not isinstance(name, str) or not name.startswith(PREFIX):
             return None
         parts = name.removeprefix(PREFIX).split(SEPARATOR)
-        if len(parts) != 3 or not all(parts) or (kind := parts[0].lower()) not in ACTIONS:
+        if len(parts) != 3 or not all(parts):
             return None
-        return cls(kind, parts[1], parts[2])
+        kind = parts[0].lower()
+        if kind == ACTION_EXPORT_BEFORE:
+            # on a notification sent before keeping and exporting were one
+            kind = ACTION_KEEP
+        return cls(kind, parts[1], parts[2]) if kind in ACTIONS else None
 
 
 def offered(configs: list[dict[str, Any] | None], cameras: list[str] | None = None) -> list[str]:
     """The actions Frigate can do, for the cameras given, or any camera of the servers given, so none is offered that
-    can't be: Frigate+ where it's set up and a camera saves snapshots, exporting where a camera records"""
+    can't be: Frigate+ where it's set up and a camera saves snapshots, keeping the clip where a camera records"""
 
     def each(config: dict[str, Any] | None) -> list[str]:
         return list((config or {}).get("cameras") or {}) if cameras is None else cameras
 
     plus = any(plus_enabled(config) and any(camera_snapshots(config, c) for c in each(config)) for config in configs)
-    export = any(camera_records(config, c) for config in configs for c in each(config))
-    can = {ACTION_KEEP: True, ACTION_SEEN: True, ACTION_PLUS: plus, ACTION_EXPORT: export, ACTION_KNOWN: True}
+    keep = any(camera_records(config, c) for config in configs for c in each(config))
+    can = {ACTION_KEEP: keep, ACTION_SEEN: True, ACTION_PLUS: plus, ACTION_KNOWN: True}
     return [kind for kind in ACTIONS if can[kind]]
 
 
@@ -129,15 +137,16 @@ def available(
     hass: HomeAssistant, entry: ConfigEntry, decision: Decision, vehicle: Vehicle | None = None
 ) -> list[Action]:
     """The actions chosen that Frigate can do for a notification: Frigate+ only where it's set up and the camera saves
-    snapshots, exporting only where the camera records, and seen and export only for a review, not an object
-    described by itself"""
+    snapshots, keeping the clip only where the camera records, and seen only for a review, not an object notified by
+    itself"""
     config = frigate_config(hass, entry.data[CONF_SOURCE_ENTRY_ID])
     review = decision.review
     detection = decision.detection_id
     actions: list[Action] = []
     for kind in chosen(hass, entry):
-        if kind == ACTION_KEEP and detection:
-            actions.append(Action(kind, entry.entry_id, detection))
+        if kind == ACTION_KEEP and camera_records(config, review.camera):
+            # the object itself, where it's in no review
+            actions.append(Action(kind, entry.entry_id, review.id))
         elif kind == ACTION_SEEN and not review.standalone:
             actions.append(Action(kind, entry.entry_id, review.id))
         elif (
@@ -150,8 +159,6 @@ def available(
             actions.append(Action(kind, entry.entry_id, detection))
         elif kind == ACTION_KNOWN and vehicle is not None and vehicle.kind == KIND_UNKNOWN:
             actions.append(Action(kind, entry.entry_id, vehicle.plate))
-        elif kind == ACTION_EXPORT and not review.standalone and camera_records(config, review.camera):
-            actions.append(Action(kind, entry.entry_id, review.id))
     return actions
 
 
@@ -193,6 +200,35 @@ async def _async_review(client: FrigateApiClient, review_id: str) -> dict[str, A
     return next((r for r in reviews or [] if isinstance(r, dict) and r.get("id") == review_id), None)
 
 
+async def _async_find(client: FrigateApiClient, url: str | None, target: str) -> dict[str, Any] | None:
+    """What's to be kept, with its camera and times: a review, or else a tracked object, as one notified by itself is"""
+    if (review := await _async_review(client, target)) is not None:
+        return review
+    found = await client.api_wrapper("get", f"{url}/api/events/{target}") if url else None
+    return found if isinstance(found, dict) and found.get("camera") and found.get("start_time") else None
+
+
+async def _async_keep(client: FrigateApiClient, url: str | None, target: str) -> bool:
+    """Export the recording around a review or object, which Frigate keeps until it's deleted, once it's over, so the
+    clip isn't cut short at when the button was tapped. Frigate's own retaining of an event never kept its recording,
+    only its snapshot, from Frigate 0.15, and is gone from 0.19"""
+    give_up = time.time() + EXPORT_WAIT
+    while True:
+        if (found := await _async_find(client, url, target)) is None:
+            _LOGGER.warning("CAMERA_AUTONOTIFY Nothing in Frigate for %s to keep", target)
+            return False
+        if found.get("end_time") or time.time() >= give_up:
+            break
+        await asyncio.sleep(EXPORT_RETRY)
+    end = float(found.get("end_time") or time.time())
+    if (unsaved := end + EXPORT_PADDING + EXPORT_SETTLE - time.time()) > 0 and found.get("end_time"):
+        await asyncio.sleep(unsaved)
+    await client.async_export_recording(
+        found["camera"], "realtime", float(found["start_time"]) - EXPORT_PADDING, end + EXPORT_PADDING
+    )
+    return True
+
+
 async def async_act(hass: HomeAssistant, action: Action, reply: str | None = None) -> bool:
     """Do what a button was tapped for, returning whether it was done"""
     entry = hass.config_entries.async_get_entry(action.entry_id)
@@ -213,24 +249,14 @@ async def async_act(hass: HomeAssistant, action: Action, reply: str | None = Non
         return False
     try:
         if action.kind == ACTION_KEEP:
-            await client.async_retain(action.target, True)
+            if not await _async_keep(client, frigate_url(hass, source), action.target):
+                return False
         elif action.kind == ACTION_SEEN:
             await client.async_set_reviews_viewed([action.target], True)
         elif action.kind == ACTION_PLUS:
             if (url := frigate_url(hass, source)) is None:
                 return False
             await client.api_wrapper("post", f"{url}/api/events/{action.target}/plus")
-        elif action.kind == ACTION_EXPORT:
-            if (review := await _async_review(client, action.target)) is None:
-                _LOGGER.warning("CAMERA_AUTONOTIFY No review %s to export", action.target)
-                return False
-            end = review.get("end_time") or time.time()
-            await client.async_export_recording(
-                review["camera"],
-                "realtime",
-                float(review["start_time"]) - EXPORT_PADDING,
-                float(end) + EXPORT_PADDING,
-            )
     except Exception as error:
         _LOGGER.warning("CAMERA_AUTONOTIFY Frigate couldn't %s %s: %s", action.kind, action.target, error)
         return False
