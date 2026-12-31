@@ -275,7 +275,7 @@ def suggested(result: dict[str, Any]) -> dict[str, Any]:
 async def test_actions_offered_for_the_camera(hass: HomeAssistant):
     """Only those Frigate can do for it, Frigate+ where it's set up and the camera saves snapshots"""
     mock_supernotify(hass)
-    add_frigate(hass, plus=True, snapshots=True)
+    add_frigate(hass, plus=True, snapshots=True, record=True)
     await set_up_discovery(hass)
     shown = fields_of(await open_settings(hass))
     assert shown["notify.actions"].config["options"] == ["keep", "seen", "plus", "known_vehicle"]
@@ -326,5 +326,5 @@ async def test_global_actions(hass: HomeAssistant):
     await set_up_discovery(hass)
     entry = next(e for e in hass.config_entries.async_entries(DOMAIN) if e.data.get("type") == "discovery")
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert fields_of(dict(result))["actions"].config["options"] == ["keep", "seen", "plus", "export", "known_vehicle"]
+    assert fields_of(dict(result))["actions"].config["options"] == ["keep", "seen", "plus", "known_vehicle"]
     assert suggested(dict(result))["actions"] == ["keep", "seen", "plus", "known_vehicle"]

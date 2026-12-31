@@ -206,12 +206,12 @@ CONF_ACTIONS_GLOBAL: Final[str] = "actions_global"
 ACTION_KEEP: Final[str] = "keep"
 ACTION_SEEN: Final[str] = "seen"
 ACTION_PLUS: Final[str] = "plus"
-ACTION_EXPORT: Final[str] = "export"
+# until 1.5.0 an action of its own, now what keeping the clip does
+ACTION_EXPORT_BEFORE: Final[str] = "export"
 # a plate in no vehicle category added to the known vehicles, with a description typed on the phone
 ACTION_KNOWN: Final[str] = "known_vehicle"
-ACTIONS: Final[tuple[str, ...]] = (ACTION_KEEP, ACTION_SEEN, ACTION_PLUS, ACTION_EXPORT, ACTION_KNOWN)
-# exporting a recording only when chosen, being heavier than the others, and a button fewer where a phone has few
-DEFAULT_ACTIONS: Final[tuple[str, ...]] = (ACTION_KEEP, ACTION_SEEN, ACTION_PLUS, ACTION_KNOWN)
+ACTIONS: Final[tuple[str, ...]] = (ACTION_KEEP, ACTION_SEEN, ACTION_PLUS, ACTION_KNOWN)
+DEFAULT_ACTIONS: Final[tuple[str, ...]] = ACTIONS
 SEVERITIES: Final[tuple[str, ...]] = ("alert", "detection")
 # what Frigate's generative AI adds, the review summaries and object descriptions, named as the tracker's settings
 CONF_SUMMARIES: Final[str] = "summaries"

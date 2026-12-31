@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -9,6 +10,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
+from custom_components.camera_autonotify import actions
 from custom_components.camera_autonotify.actions import EVENT_ACTION, Action, async_act, available, offered
 from custom_components.camera_autonotify.const import CONF_ACTIONS, CONF_ACTIONS_GLOBAL, DOMAIN
 from custom_components.camera_autonotify.facts import FactStore
@@ -61,26 +63,26 @@ def test_not_ours(name: object):
 
 
 def test_offered_by_what_frigate_can_do():
-    assert offered([FRIGATE_CONFIG]) == ["keep", "seen", "plus", "export", "known_vehicle"]
+    assert offered([FRIGATE_CONFIG]) == ["keep", "seen", "plus", "known_vehicle"]
     # for a camera that neither saves snapshots nor records
-    assert offered([FRIGATE_CONFIG], ["driveway"]) == ["keep", "seen", "known_vehicle"]
-    assert offered([{**FRIGATE_CONFIG, "plus": {"enabled": False}}]) == ["keep", "seen", "export", "known_vehicle"]
-    assert offered([None]) == ["keep", "seen", "known_vehicle"]
+    assert offered([FRIGATE_CONFIG], ["driveway"]) == ["seen", "known_vehicle"]
+    assert offered([{**FRIGATE_CONFIG, "plus": {"enabled": False}}]) == ["keep", "seen", "known_vehicle"]
+    assert offered([None]) == ["seen", "known_vehicle"]
 
 
 async def test_available_as_global_settings(hass: HomeAssistant):
     add_frigate(hass, snapshots=True, plus=True, record=True)
-    # keep, seen and Frigate+ to begin with, exporting only when chosen
+    # all of them to begin with
     assert kinds(available(hass, notifier(hass).entry, decision())) == ["keep", "seen", "plus"]
-    global_actions(hass, ["seen", "export"])
-    assert kinds(available(hass, notifier(hass).entry, decision())) == ["seen", "export"]
+    global_actions(hass, ["seen", "keep"])
+    assert kinds(available(hass, notifier(hass).entry, decision())) == ["keep", "seen"]
 
 
 async def test_available_as_camera_chooses(hass: HomeAssistant):
     add_frigate(hass, snapshots=True, plus=True)
-    entry = notifier(hass, options={CONF_ACTIONS_GLOBAL: False, CONF_ACTIONS: ["plus", "keep", "export"]}).entry
-    # in their own order, and not exporting where the camera doesn't record
-    assert kinds(available(hass, entry, decision())) == ["keep", "plus"]
+    entry = notifier(hass, options={CONF_ACTIONS_GLOBAL: False, CONF_ACTIONS: ["plus", "seen", "keep"]}).entry
+    # in their own order, and not keeping the clip where the camera doesn't record
+    assert kinds(available(hass, entry, decision())) == ["seen", "plus"]
     assert available(hass, notifier(hass, options={CONF_ACTIONS_GLOBAL: False}).entry, decision()) == []
 
 
@@ -102,18 +104,18 @@ async def test_plus_not_where_frigate_has_no_snapshot(hass: HomeAssistant):
 
 
 async def test_object_described_by_itself(hass: HomeAssistant):
-    """No review to mark as seen or export"""
+    """No review to mark as seen, and the object itself kept"""
     add_frigate(hass, snapshots=True, plus=True, record=True)
-    global_actions(hass, ["keep", "seen", "plus", "export"])
+    global_actions(hass, ["keep", "seen", "plus"])
     found = decision()
     alone = type(found)(Review.of_object(Description("object-1", "courtyard", "A van")), Reason.DESCRIPTION, 0, False)
     assert kinds(available(hass, notifier(hass).entry, alone)) == ["keep", "plus"]
+    assert available(hass, notifier(hass).entry, alone)[0].target == "object-1"
 
 
 @pytest.mark.parametrize(
     ("kind", "target", "called"),
     [
-        ("keep", DETECTION, ("async_retain", (DETECTION, True))),
         ("seen", REVIEW_ID, ("async_set_reviews_viewed", ([REVIEW_ID], True))),
         ("plus", DETECTION, ("api_wrapper", ("post", f"http://frigate:5000/api/events/{DETECTION}/plus"))),
     ],
@@ -126,7 +128,8 @@ async def test_act(hass: HomeAssistant, kind: str, target: str, called: tuple[st
     getattr(fake, called[0]).assert_awaited_once_with(*called[1])
 
 
-async def test_export_around_the_review(hass: HomeAssistant):
+async def test_keep_exports_around_the_review(hass: HomeAssistant):
+    """Frigate's retaining of an event never kept its recording, and is gone from Frigate 0.19"""
     add_frigate(hass)
     notifier(hass)
     fake = client(hass)
@@ -135,25 +138,104 @@ async def test_export_around_the_review(hass: HomeAssistant):
         {"id": "other", "camera": "driveway", "start_time": started},
         {"id": REVIEW_ID, "camera": "courtyard", "start_time": started, "end_time": started + 30},
     ]
-    assert await async_act(hass, Action("export", ENTRY_ID, REVIEW_ID))
+    assert await async_act(hass, Action("keep", ENTRY_ID, REVIEW_ID))
     assert fake.async_get_reviews.await_args.kwargs == {"after": started - 1, "before": started + 1}
     fake.async_export_recording.assert_awaited_once_with("courtyard", "realtime", started - 10, started + 40)
+    fake.async_retain.assert_not_awaited()
 
 
-async def test_export_of_a_review_gone(hass: HomeAssistant):
+async def test_keep_exports_an_object_in_no_review(hass: HomeAssistant):
+    """One notified by itself, or named by a notification sent before 1.5.0"""
     add_frigate(hass)
     notifier(hass)
     fake = client(hass)
     fake.async_get_reviews.return_value = []
-    assert not await async_act(hass, Action("export", ENTRY_ID, REVIEW_ID))
-    assert not await async_act(hass, Action("export", ENTRY_ID, "not-a-time"))
+    fake.api_wrapper.return_value = {"id": DETECTION, "camera": "courtyard", "start_time": 100.0, "end_time": 130.0}
+    assert await async_act(hass, Action("keep", ENTRY_ID, DETECTION))
+    fake.api_wrapper.assert_awaited_once_with("get", f"http://frigate:5000/api/events/{DETECTION}")
+    fake.async_export_recording.assert_awaited_once_with("courtyard", "realtime", 90.0, 140.0)
+
+
+def ticking(monkeypatch: pytest.MonkeyPatch, now: float) -> list[float]:
+    """Time passing only as it's slept through, returning how long each sleep was"""
+    slept: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    monkeypatch.setattr(actions, "time", SimpleNamespace(time=lambda: now + sum(slept)), raising=True)
+    monkeypatch.setattr(actions, "asyncio", SimpleNamespace(sleep=sleep), raising=True)
+    return slept
+
+
+async def test_keep_waits_for_the_review_to_end(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
+    """So the clip isn't cut short at when the button was tapped, and the last of it is saved"""
+    add_frigate(hass)
+    notifier(hass)
+    fake = client(hass)
+    started = float(REVIEW_ID.partition("-")[0])
+    going_on = {"id": REVIEW_ID, "camera": "courtyard", "start_time": started, "end_time": None}
+    fake.async_get_reviews.side_effect = [[going_on], [going_on], [going_on | {"end_time": started + 25}]]
+    slept = ticking(monkeypatch, started + 5)
+    assert await async_act(hass, Action("keep", ENTRY_ID, REVIEW_ID))
+    # looked at again at 20 and 35 seconds, then until 30 seconds after it ended
+    assert slept == [15, 15, pytest.approx(20)]
+    fake.async_export_recording.assert_awaited_once_with("courtyard", "realtime", started - 10, started + 35)
+
+
+async def test_keep_gives_up_waiting(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
+    """A review that goes on and on is exported as far as it's got"""
+    add_frigate(hass)
+    notifier(hass)
+    fake = client(hass)
+    started = float(REVIEW_ID.partition("-")[0])
+    fake.async_get_reviews.return_value = [{"id": REVIEW_ID, "camera": "courtyard", "start_time": started}]
+    slept = ticking(monkeypatch, started)
+    assert await async_act(hass, Action("keep", ENTRY_ID, REVIEW_ID))
+    assert sum(slept) == actions.EXPORT_WAIT
+    fake.async_export_recording.assert_awaited_once_with("courtyard", "realtime", started - 10, started + 910)
+
+
+async def test_keep_of_a_review_gone(hass: HomeAssistant):
+    add_frigate(hass)
+    notifier(hass)
+    fake = client(hass)
+    fake.async_get_reviews.return_value = []
+    fake.api_wrapper.return_value = "Event not found"
+    assert not await async_act(hass, Action("keep", ENTRY_ID, REVIEW_ID))
+    assert not await async_act(hass, Action("keep", ENTRY_ID, "not-a-time"))
     fake.async_export_recording.assert_not_awaited()
+
+
+def test_export_button_before_keeps():
+    """On a notification sent before 1.5.0, when exporting was an action of its own"""
+    assert Action.parse(f"CAMERA_AUTONOTIFY_EXPORT|{ENTRY_ID}|{REVIEW_ID}") == Action("keep", ENTRY_ID, REVIEW_ID)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (["seen", "export"], ["keep", "seen"]),
+        (["keep", "seen", "export"], ["keep", "seen"]),
+        (["seen", "plus"], ["seen", "plus"]),
+        ([], []),
+        (None, None),
+    ],
+)
+async def test_export_chosen_before_migrated(hass: HomeAssistant, before: list[str] | None, after: list[str] | None):
+    options = {} if before is None else {CONF_ACTIONS: before}
+    entry = MockConfigEntry(domain=DOMAIN, data={"type": "discovery"}, options=options, version=1, minor_version=4)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.minor_version == 5
+    assert entry.options.get(CONF_ACTIONS) == after
 
 
 async def test_act_failing(hass: HomeAssistant, caplog: pytest.LogCaptureFixture):
     add_frigate(hass)
     notifier(hass)
-    client(hass).async_retain.side_effect = Exception("404")
+    client(hass).async_get_reviews.side_effect = Exception("404")
     assert not await async_act(hass, Action("keep", ENTRY_ID, DETECTION))
     assert f"Frigate couldn't keep {DETECTION}: 404" in caplog.text
 

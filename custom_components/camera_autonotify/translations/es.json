@@ -83,7 +83,7 @@
                     "actions": "Acciones"
                 },
                 "data_description": {
-                    "actions": "Los botones de cada notificación en un móvil, de lo que Frigate puede hacer: conservar el clip frente a la retención de Frigate, marcar la revisión como vista en Frigate, enviar la instantánea a Frigate+, o exportar la grabación de alrededor. Aún no en el correo."
+                    "actions": "Los botones de cada notificación en un móvil, de lo que Frigate puede hacer: conservar el clip, exportando en Frigate la grabación de alrededor, marcar la revisión como vista en Frigate, o enviar la instantánea a Frigate+. Aún no en el correo."
                 },
                 "sections": {
                     "health": {
@@ -748,7 +748,6 @@
                 "keep": "Conservar el clip",
                 "seen": "Marcar como vista",
                 "plus": "Enviar a Frigate+",
-                "export": "Exportar la grabación",
                 "known_vehicle": "Añadir a vehículos conocidos"
             }
         },
@@ -933,7 +932,6 @@
         "action_keep": "Conservar clip",
         "action_seen": "Marcar revisado",
         "action_plus": "Enviar a Frigate+",
-        "action_export": "Exportar grabación",
         "autotracking": "**{cameras} sigue lo que ve.** Las zonas están dibujadas sobre la imagen de la cámara, así que mientras se mueve, Zonas, Todas las zonas y Zonas en orden pueden no significar lo que dicen.",
         "fact_face_unknown": "Cara no reconocida",
         "fact_stationary": "Detenido",

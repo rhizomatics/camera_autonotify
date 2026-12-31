@@ -101,7 +101,6 @@ async def test_new_alert(hass: HomeAssistant, external_url: None):
                 "uri": f"{BASE}/api/frigate/notifications/{DETECTION}/snapshot.jpg",
             },
             # the actions of the global settings, to begin with, of those Frigate can do here
-            {"action": f"CAMERA_AUTONOTIFY_KEEP|{ENTRY_ID}|{DETECTION}", "title": "Keep clip"},
             {"action": f"CAMERA_AUTONOTIFY_SEEN|{ENTRY_ID}|{REVIEW_ID}", "title": "Mark reviewed"},
         ],
     }

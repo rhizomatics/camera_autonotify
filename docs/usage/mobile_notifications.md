@@ -14,12 +14,11 @@ One of the Home Assistant [Companion Application](https://companion.home-assista
 
 With Supernotify, each notification on a phone has buttons for what Frigate can do with the review:
 
-- *Keep clip*, keeping it from Frigate's retention
+- *Keep clip*, exporting the recording around it in Frigate, 10 seconds either side, where it stays until you delete it. Tapped while it's still going on, it's exported once it's over, or after 15 minutes
 - *Mark reviewed*, in Frigate's own UI
 - *Submit to Frigate+*, sending the snapshot to improve its model
-- *Export recording*, of the recording around it.
 
-Which actions are offered is set by *Actions* in *Global Settings*, *keep*, *seen* and *Frigate+* to begin with, and each camera or zone can choose its own. Only those Frigate can do are offered: Frigate+ where it's set up and the camera saves snapshots, and exporting where the camera records. Switch off any that doesn't work for you, or that you'd rather not have taking a place among a phone's buttons. They're on phones only for now, not in e-mail.
+Which actions are offered is set by *Actions* in *Global Settings*, all of them to begin with, and each camera or zone can choose its own. Only those Frigate can do are offered: Frigate+ where it's set up and the camera saves snapshots, and keeping the clip where the camera records. Exports are under *Export* in Frigate's own UI, and take up disk space until deleted there. Switch off any that doesn't work for you, or that you'd rather not have taking a place among a phone's buttons. They're on phones only for now, not in e-mail.
 
 ## More Help
 

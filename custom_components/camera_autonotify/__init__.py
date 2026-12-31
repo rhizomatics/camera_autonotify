@@ -14,7 +14,11 @@ from .actions import async_listen
 from .anpr import AnprWatcher, sensor_entity
 from .anpr_events import AnprEventWatcher, event_entity
 from .const import (
+    ACTION_EXPORT_BEFORE,
+    ACTION_KEEP,
+    ACTIONS,
     ANALYZER_TYPES,
+    CONF_ACTIONS,
     CONF_SOURCE_ENTRY_ID,
     DISCOVERY_TITLE,
     DISCOVERY_TITLE_BEFORE,
@@ -174,7 +178,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfig
     since 1.0.0-beta6 do, so the entries of the same camera from different sources can be told apart. Once only, so a
     title the user then changes is kept. 1.3: where it's from after a dash, "Driveway - Frigate", as Appliance
     AutoNotify has it, rather than in brackets. 1.4: an anpr2mqtt camera's or event's too, which had its device to say
-    so, unless its title says anpr2mqtt already"""
+    so, unless its title says anpr2mqtt already. 1.5: exporting the recording is what *Keep clip* does, not an action of
+    its own, so where it was chosen, keeping is"""
     if entry.version > 1:
         return False
     title = entry.title
@@ -193,6 +198,12 @@ async def async_migrate_entry(hass: HomeAssistant, entry: CameraAutoNotifyConfig
         if entry.data.get(CONF_TYPE) in (TYPE_ANPR, TYPE_ANPR_EVENT) and "anpr2mqtt" not in title.casefold():
             title += ANPR_SUFFIX
         hass.config_entries.async_update_entry(entry, title=title, minor_version=4)
+    if entry.minor_version < 5:
+        options = dict(entry.options)
+        if ACTION_EXPORT_BEFORE in (options.get(CONF_ACTIONS) or []):
+            chosen = {*options[CONF_ACTIONS], ACTION_KEEP}
+            options[CONF_ACTIONS] = [action for action in ACTIONS if action in chosen]
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=5)
     return True
 
 

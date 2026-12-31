@@ -83,7 +83,7 @@
                     "actions": "Actions"
                 },
                 "data_description": {
-                    "actions": "The buttons on each notification on a phone, of those Frigate can do: keep the clip from Frigate's retention, mark the review as seen in Frigate, submit the snapshot to Frigate+, or export the recording around it. Not yet in e-mail."
+                    "actions": "The buttons on each notification on a phone, of those Frigate can do: keep the clip, by exporting the recording around it in Frigate, mark the review as seen in Frigate, or submit the snapshot to Frigate+. Not yet in e-mail."
                 },
                 "sections": {
                     "health": {
@@ -748,7 +748,6 @@
                 "keep": "Keep the clip",
                 "seen": "Mark as seen",
                 "plus": "Submit to Frigate+",
-                "export": "Export the recording",
                 "known_vehicle": "Add to known vehicles"
             }
         },
@@ -933,7 +932,6 @@
         "action_keep": "Keep clip",
         "action_seen": "Mark reviewed",
         "action_plus": "Submit to Frigate+",
-        "action_export": "Export recording",
         "autotracking": "**{cameras} follows what it sees.** Zones are drawn on the camera's frame, so while it moves, Zones, Every zone and Zones in order may not mean what they say.",
         "fact_face_unknown": "Face not recognised",
         "fact_stationary": "Stopped",
