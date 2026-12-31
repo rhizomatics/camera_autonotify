@@ -243,6 +243,26 @@ MANUAL_LABELS = frozenset({"on_demand"})
 
 
 @dataclass(frozen=True)
+class StateChange:
+    """A state classification of the camera changing during a review, such as a gate opening, from Frigate 0.19"""
+
+    model: str
+    before: str
+    after: str
+
+    @classmethod
+    def from_data(cls, changes: object) -> tuple[StateChange, ...]:
+        """The latest change of each model, in the review's `data.classification_state_changes`"""
+        latest: dict[str, StateChange] = {}
+        for change in changes if isinstance(changes, list) else []:
+            if isinstance(change, dict) and change.get("model") and change.get("from") and change.get("to"):
+                model = str(change["model"])
+                # as they're in the order they happened
+                latest[model] = cls(model, str(change["from"]), str(change["to"]))
+        return tuple(latest.values())
+
+
+@dataclass(frozen=True)
 class Review:
     """A review as Frigate reports it, in the `after` of its MQTT message"""
 
@@ -262,6 +282,8 @@ class Review:
     manual: bool = False
     # when it ended, for how late what GenAI says of it is
     end_time: float | None = None
+    # what changed on the camera while it went on, or just before
+    state_changes: tuple[StateChange, ...] = ()
 
     @classmethod
     def from_payload(cls, after: dict[str, Any]) -> Review:
@@ -282,6 +304,7 @@ class Review:
             summary=Summary.from_metadata(data.get("metadata")),
             manual=bool(objects) and not seen,
             end_time=float(after["end_time"]) if after.get("end_time") is not None else None,
+            state_changes=StateChange.from_data(data.get("classification_state_changes")),
         )
 
     @classmethod

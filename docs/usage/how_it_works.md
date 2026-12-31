@@ -59,7 +59,7 @@ and says so over MQTT as the object moves, which is kept and said under the head
 | Attributes | Such as a delivery company's logo, with a Frigate+ model whose attributes the camera tracks, or object classification | "Royal Mail", named by *Object names* where given |
 | A face not recognised | Face recognition, a person whose face Frigate saw but didn't recognise, at its own `recognition_threshold` | "Face not recognised". A person whose face it never saw says nothing |
 | Stopped | The tracked object having stopped, after its highest speed where there is one | "Stopped", such as "8 mph - Stopped" |
-| States | The camera's state classification, from Frigate 0.17 | Such as "Gate: open" |
+| States | The camera's state classification, from Frigate 0.17 | Such as "Gate: open". From Frigate 0.19, one that changed during the review, or up to 5 seconds before it, says so, such as "Gate: now open, was closed" |
 
 Each comes only where Frigate has it set up, so there's nothing to switch on here. They're said in each notification
 as it goes, the first, its updates, and the last with *Notify when over*, which says most, by when the object has

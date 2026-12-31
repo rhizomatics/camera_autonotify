@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.camera_autonotify.facts import FactStore, ReviewFacts
 from custom_components.camera_autonotify.frigate import fact_stores
 from custom_components.camera_autonotify.texts import async_load_texts
-from custom_components.camera_autonotify.tracker import Reason
+from custom_components.camera_autonotify.tracker import Reason, Review
 
 from .conftest import FakeMQTT, add_frigate
 from .test_discovery import set_up_discovery
@@ -151,6 +151,58 @@ async def test_facts_from_mqtt_said_under_headline(hass: HomeAssistant, fake_mqt
     # rules still match the headline, the facts going under it
     assert title == "Person detected at Barn Door"
     assert outcome.message == "48 km/h - AB12CDE - Royal Mail - Face not recognised - Stopped - Gate: open"
+
+
+def state_change(before: str, after: str, model: str = "front_gate") -> dict[str, Any]:
+    return {"model": model, "from": before, "to": after, "timestamp": 1.0}
+
+
+@pytest.mark.parametrize(
+    ("changes", "state", "said"),
+    [
+        ([state_change("closed", "open")], "open", "Front Gate: now open, was closed"),
+        # said from the review alone, where the state itself hasn't been heard
+        ([state_change("closed", "open")], None, "Front Gate: now open, was closed"),
+        # only the latest, of a gate that opened and closed
+        (
+            [state_change("closed", "open"), state_change("open", "closed")],
+            "closed",
+            "Front Gate: now closed, was open",
+        ),
+        ([state_change("not_shut", "wide_open")], "wide_open", "Front Gate: now wide open, was not shut"),
+        # changed again once the review was over
+        ([state_change("closed", "open")], "closed", "Front Gate: closed"),
+        # before Frigate 0.19, or nothing changed, or not as expected
+        (None, "open", "Front Gate: open"),
+        ([], "open", "Front Gate: open"),
+        (["open", {"model": "front_gate"}], "open", "Front Gate: open"),
+    ],
+)
+async def test_state_changed_during_review(
+    hass: HomeAssistant, fake_mqtt: FakeMQTT, changes: list[Any] | None, state: str | None, said: str
+):
+    add_frigate(hass)
+    await set_up_discovery(hass)
+    await async_load_texts(hass)
+    if state is not None:
+        fake_mqtt.publish("frigate/courtyard/classification/front_gate", state)
+    after = review()
+    if changes is not None:
+        after["data"]["classification_state_changes"] = changes
+    found = replace(decision(), review=Review.from_payload(after))
+    assert notifier(hass).ruled(found)[1].message == said
+
+
+async def test_changed_states_before_the_others(hass: HomeAssistant, fake_mqtt: FakeMQTT):
+    add_frigate(hass)
+    await set_up_discovery(hass)
+    await async_load_texts(hass)
+    fake_mqtt.publish("frigate/courtyard/classification/bins", "out")
+    fake_mqtt.publish("frigate/courtyard/classification/gate", "open")
+    after = review()
+    after["data"]["classification_state_changes"] = [state_change("closed", "open", "gate")]
+    found = replace(decision(), review=Review.from_payload(after))
+    assert notifier(hass).ruled(found)[1].message == "Gate: now open, was closed - Bins: out"
 
 
 @pytest.mark.parametrize(
