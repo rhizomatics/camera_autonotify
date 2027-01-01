@@ -6,9 +6,8 @@ repo_name: rhizomatics/camera_autonotify
 repo_url: https://github.com/rhizomatics/camera_autonotify
 edit_uri: edit/main/docs/
 
-# included by root_includes.py, so serve rebuilds when they change
+# included by root_includes.py, so serve rebuilds when it changes
 watch:
-  - README.md
   - CHANGELOG.md
 
 theme:
