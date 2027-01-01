@@ -61,7 +61,7 @@ In a camera's or zone's *GenAI* section:
 
 The defaults are past this install's p90 and maximum, so that it's said only where it's unusual, and nothing's done
 unless a priority or scenarios are chosen. *Ended … ago* isn't spoken by a voice assistant. The priority is
-Camera Auto Notify's to set, and Supernotify's to interpret, as for any notification.
+Camera AutoNotify's to set, and Supernotify's to interpret, as for any notification.
 
 ### Deciding in Supernotify
 

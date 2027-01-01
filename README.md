@@ -1,6 +1,6 @@
-<img src="https://camera-autonotify.rhizomatics.org.uk/assets/images/icon.png" width="96" height="96" alt="Camera Auto Notify logo">
+<img src="https://camera-autonotify.rhizomatics.org.uk/assets/images/icon.png" width="96" height="96" alt="Camera AutoNotify logo">
 
-# Camera Auto Notify - Know who's at the door
+# Camera AutoNotify - Know who's at the door
 
 [![Rhizomatics Open Source](https://img.shields.io/badge/rhizomatics%20open%20source-lightseagreen)](https://github.com/rhizomatics) [![managed by hq](https://raw.githubusercontent.com/rhizomatics/hq/main/assets/badge-managed-by-hq.svg)](https://hq.rhizomatics.org.uk/) [![Home Assistant Marketplace][marketplacebadge]][marketplace] [![Quality scale: Platinum (self-assessed)](https://img.shields.io/badge/quality%20scale-platinum%20(self--assessed)-8fa3ad)](https://github.com/rhizomatics/camera_autonotify/blob/main/custom_components/camera_autonotify/quality_scale.yaml)
 <!-- ha-marketplace:exclude-start -->

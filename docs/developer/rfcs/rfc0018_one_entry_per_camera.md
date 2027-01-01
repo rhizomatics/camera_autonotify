@@ -8,7 +8,7 @@
 
 ## Summary
 
-Make each physical camera one Camera Auto Notify entry, with a config subentry for each source that sees through
+Make each physical camera one Camera AutoNotify entry, with a config subentry for each source that sees through
 it: Frigate, ONVIF, anpr2mqtt, Image Processing. Settings that are about the camera, such as who's told and its
 LLM Vision use ([RFC 0016](rfc0016_llm_vision.md)), are set once. Settings that are about a source, such as Frigate's
 zones or ONVIF's events, stay with that source. Which sources are the same camera is then something the user can
@@ -20,7 +20,7 @@ On the live install the driveway camera has three entries, *Driveway* from Friga
 anpr2mqtt and *driveway cam (ONVIF)*. Each has its own:
 
 - targets, deliveries and scenarios, set three times to be told the same way
-- device, each linked to its source's device, so the camera shows three times on Camera Auto Notify's page
+- device, each linked to its source's device, so the camera shows three times on Camera AutoNotify's page
 - health check, with ONVIF's going offline left to Frigate's only by matching names
   ([ONVIF Cameras](../../usage/onvif.md#cameras-in-frigate-too))
 - linked camera, found by name or area, which the user only sees by its result

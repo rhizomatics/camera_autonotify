@@ -1,4 +1,4 @@
-"""Camera Auto Notify - automatic notifications for Frigate camera reviews"""
+"""Camera AutoNotify - automatic notifications for Frigate camera reviews"""
 
 from __future__ import annotations
 

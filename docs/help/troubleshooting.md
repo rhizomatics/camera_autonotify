@@ -1,20 +1,20 @@
 ---
 icon: material/wrench-outline
 title: Troubleshooting
-description: Where to look and what to check when Camera Auto Notify doesn't notify as expected, and its known limitations
+description: Where to look and what to check when Camera AutoNotify doesn't notify as expected, and its known limitations
 ---
 
 # Troubleshooting
 
 ## Repair Issues
 
-Camera Auto Notify uses the Home Assistant repair system to report configuration problems, in *Settings*, *System*, *Repairs*.
+Camera AutoNotify uses the Home Assistant repair system to report configuration problems, in *Settings*, *System*, *Repairs*.
 
 ## Logging
 
-Camera Auto Notify logs a warning, starting `CAMERA_AUTONOTIFY`, whenever something stops a notification being sent. Look in *Settings*, *System*, *Logs*, and search for `CAMERA_AUTONOTIFY`.
+Camera AutoNotify logs a warning, starting `CAMERA_AUTONOTIFY`, whenever something stops a notification being sent. Look in *Settings*, *System*, *Logs*, and search for `CAMERA_AUTONOTIFY`.
 
-Enable debug logging for Camera Auto Notify to see more detailed operation logs:
+Enable debug logging for Camera AutoNotify to see more detailed operation logs:
 
 ```yaml
 logger:
@@ -53,4 +53,4 @@ logger:
 
 The component automatically runs the entire test suite against the latest Home Assistant, and the version from 6 months before, so that broad range of compatibility is maintained for the majority of Home Assistant users.
 
-2026.2 was the last Home Assistant release to support Python 3.13, which pre-dates the first release of Camera Autonotify, so it has never supported anything less than Python 3.14.
+2026.2 was the last Home Assistant release to support Python 3.13, which pre-dates the first release of Camera AutoNotify, so it has never supported anything less than Python 3.14.

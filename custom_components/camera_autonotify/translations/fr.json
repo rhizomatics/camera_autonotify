@@ -4,7 +4,7 @@
         "abort": {
             "already_configured": "C'est déjà configuré",
             "already_in_progress": "La configuration est déjà en cours",
-            "global_settings_missing": "Configurez d'abord les Paramètres globaux de Camera Auto Notify",
+            "global_settings_missing": "Configurez d'abord les Paramètres globaux de Camera AutoNotify",
             "nothing_to_add": "Tout ce qui a été trouvé est déjà ajouté. Une caméra doit d'abord être configurée dans sa propre intégration, comme Frigate, ONVIF ou anpr2mqtt via MQTT."
         },
         "initiate_flow": {
@@ -917,7 +917,7 @@
             "message": "MQTT n'est pas disponible, les revues de Frigate ne peuvent donc pas être suivies tant qu'il ne l'est pas"
         },
         "global_settings_missing": {
-            "message": "Configurez d'abord les Paramètres globaux de Camera Auto Notify"
+            "message": "Configurez d'abord les Paramètres globaux de Camera AutoNotify"
         },
         "source_gone": {
             "message": "La source de {name} a disparu"
@@ -1068,11 +1068,11 @@
     "issues": {
         "lookup_refused": {
             "title": "Recherche de véhicule refusée",
-            "description": "{provider} a refusé la clé API, donc les plaques ne sont pas recherchées. Vérifiez la clé dans la section Recherche de véhicule des Paramètres globaux de Camera Auto Notify."
+            "description": "{provider} a refusé la clé API, donc les plaques ne sont pas recherchées. Vérifiez la clé dans la section Recherche de véhicule des Paramètres globaux de Camera AutoNotify."
         },
         "source_gone": {
             "title": "La source de {name} a disparu",
-            "description": "Son serveur Frigate, sa caméra ONVIF, ou l'entité d'anpr2mqtt pour celle-ci, a été supprimé, donc {name} ne peut rien notifier. Supprimez {name} des entrées de Camera Auto Notify, ou configurez de nouveau la source."
+            "description": "Son serveur Frigate, sa caméra ONVIF, ou l'entité d'anpr2mqtt pour celle-ci, a été supprimé, donc {name} ne peut rien notifier. Supprimez {name} des entrées de Camera AutoNotify, ou configurez de nouveau la source."
         }
     },
     "services": {
