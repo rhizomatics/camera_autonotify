@@ -20,7 +20,7 @@ dev = [
     "homeassistant-repl",
     "genbadge[all]",
     "numpy==2.5.5",
-    "av==19.0.2",
+    "av==19.1.0",
     "pyturbojpeg==1.8.3",
     # from Home Assistant 2027.1, importing mqtt imports hassio, which needs this
     "aiohasupervisor",
