@@ -65,7 +65,7 @@ rules:
 
   docs-high-level-description:
     status: done
-    comment: README.md introduction.
+    comment: docs/index.md introduction.
 
   docs-installation-instructions:
     status: done
@@ -206,7 +206,7 @@ rules:
 
   docs-supported-devices:
     status: done
-    comment: README.md introduction and "What You Need" (Frigate cameras and zones).
+    comment: docs/index.md introduction and docs/configuration/quick_start.md "What You Need" (Frigate cameras and zones).
 
   docs-supported-functions:
     status: done
@@ -218,7 +218,7 @@ rules:
 
   docs-use-cases:
     status: done
-    comment: README.md introduction.
+    comment: docs/index.md introduction.
 
   dynamic-devices:
     status: done
