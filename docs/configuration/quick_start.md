@@ -23,14 +23,14 @@ description: Quickly install and get operational
 
 [![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=rhizomatics&repository=camera_autonotify&category=integration)
 
-1. Use the button above, or look for **Camera Autonotify** in the Home Assistant Marketplace (its one of the default repositories), install it and restart Home Assistant
-2. In *Settings*, *Devices & services*, choose *Add integration* and pick *Camera Auto Notify*
+1. Use the button above, or look for **Camera AutoNotify** in the Home Assistant Marketplace (its one of the default repositories), install it and restart Home Assistant
+2. In *Settings*, *Devices & services*, choose *Add integration* and pick *Camera AutoNotify*
 3. Submit, and each supported camera is offered as *Discovered* on the *Devices & services* page, as any device found is, and so is any you add later. Choose *Add* on each you want, or *Ignore*
 4. For an ONVIF camera, choose which of its events to notify as you add it, none being chosen to begin with. See [ONVIF Cameras](../usage/onvif.md)
 
 Each camera added is listed on the integration's page, alongside *Global Settings*, and notifies with no further settings.
 
-To add a camera that wasn't offered, or one you ignored, choose *Add camera* on Camera Auto Notify's page. It lists everything found and not yet added, from Frigate, anpr2mqtt, image processing and ONVIF, each titled with where it's from.
+To add a camera that wasn't offered, or one you ignored, choose *Add camera* on Camera AutoNotify's page. It lists everything found and not yet added, from Frigate, anpr2mqtt, image processing and ONVIF, each titled with where it's from.
 
 To stop the notifications for a camera, disable it rather than delete it, since a deleted camera is offered again.
 

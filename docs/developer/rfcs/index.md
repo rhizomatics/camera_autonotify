@@ -6,6 +6,6 @@ description: "Proposals for larger changes - the research behind them, the comme
 
 # Requests for Comments
 
-Proposed designs for Camera Autonotify, open for discussion before they're built.
+Proposed designs for Camera AutoNotify, open for discussion before they're built.
 
 {{ pagetree(siblings) }}

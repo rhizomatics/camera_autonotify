@@ -1,4 +1,4 @@
-# Quality Scale tracking for Camera Auto Notify
+# Quality Scale tracking for Camera AutoNotify
 # Created: 2026-11-06 (2026-Q4 architecture review, rhizomatics/hq-private)
 # Rule set verified against https://contributors.home-assistant.io/core/quality-scale/rules/#checklist
 # (HA 2026.11; 54 rules: Bronze 20, Silver 10, Gold 21, Platinum 3). No rules added, removed,
@@ -65,7 +65,7 @@ rules:
 
   docs-high-level-description:
     status: done
-    comment: README.md introduction.
+    comment: docs/index.md introduction.
 
   docs-installation-instructions:
     status: done
@@ -206,7 +206,7 @@ rules:
 
   docs-supported-devices:
     status: done
-    comment: README.md introduction and "What You Need" (Frigate cameras and zones).
+    comment: docs/index.md introduction and docs/configuration/quick_start.md "What You Need" (Frigate cameras and zones).
 
   docs-supported-functions:
     status: done
@@ -218,7 +218,7 @@ rules:
 
   docs-use-cases:
     status: done
-    comment: README.md introduction.
+    comment: docs/index.md introduction.
 
   dynamic-devices:
     status: done

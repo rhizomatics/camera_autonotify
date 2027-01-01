@@ -1,6 +1,6 @@
 ---
 icon: material/image-search-outline
-description: How AI looks at what a camera saw before or after it's notified, by an analyzer Camera Auto Notify calls, such as LLM Vision, or by Frigate's own GenAI, which it chooses whether to use.
+description: How AI looks at what a camera saw before or after it's notified, by an analyzer Camera AutoNotify calls, such as LLM Vision, or by Frigate's own GenAI, which it chooses whether to use.
 ---
 # Vision Analysis
 
@@ -10,15 +10,15 @@ worth telling anyone about. The notification then says what the AI said, at a pr
 
 ## Analyzers
 
-An analyzer is something Camera Auto Notify sends what a camera saw to. Each is an entry of its own, listed with the
-cameras on Camera Auto Notify's page, and is one of two kinds:
+An analyzer is something Camera AutoNotify sends what a camera saw to. Each is an entry of its own, listed with the
+cameras on Camera AutoNotify's page, and is one of two kinds:
 
 | Kind | Sent | Called |
 |---|---|---|
 | Image analyzer | A snapshot: a Frigate camera's as the review starts, an ONVIF camera's as its event starts, or anpr2mqtt's images of the plate or face and the scene | LLM Vision's `image_analyzer` |
 | Video analyzer | A clip: a Frigate review's own, once Frigate ends the review, or for ONVIF and anpr2mqtt, *Clip length* seconds of the camera's stream | LLM Vision's `video_analyzer` for Frigate, `stream_analyzer` for a stream |
 
-Once [LLM Vision](llm_vision.md) is installed, Camera Auto Notify adds two analyzers by itself, *LLM Vision Image
+Once [LLM Vision](llm_vision.md) is installed, Camera AutoNotify adds two analyzers by itself, *LLM Vision Image
 Analysis* and *LLM Vision Video Analysis*. Each has its own settings: the AI provider, the model, *Image width*, and
 for the video analyzer, *Frames* and *Clip length*. So the two can use different providers or models.
 
@@ -30,14 +30,14 @@ added, turn off *Find automatically* in *Advanced - LLM Vision* in *Global Setti
 
 ## Two Kinds of Analysis
 
-Camera Auto Notify gets an analysis in one of two ways, and what comes back is used in the same way.
+Camera AutoNotify gets an analysis in one of two ways, and what comes back is used in the same way.
 
-| | Triggered by Camera Auto Notify | Run by something else |
+| | Triggered by Camera AutoNotify | Run by something else |
 |---|---|---|
 | Example | An analyzer, such as [LLM Vision](llm_vision.md) | [Frigate's GenAI](genai.md) |
-| Who decides when it runs | Camera Auto Notify, by the camera's *Analysis* and *Send* settings | Frigate, by its own config, whether or not Camera Auto Notify uses it |
+| Who decides when it runs | Camera AutoNotify, by the camera's *Analysis* and *Send* settings | Frigate, by its own config, whether or not Camera AutoNotify uses it |
 | Who pays for it | A call to the analyzer's AI provider for each review sent, and none for those not sent | Frigate's provider, for every review Frigate is set to summarise |
-| What Camera Auto Notify chooses | Which reviews are sent, to which analyzer, so whether it's the image or the clip, and whether the first notification waits for it | Whether its summaries are used, *Use Frigate GenAI reviews*, and how long an ended review is kept for them, *Wait for GenAI* |
+| What Camera AutoNotify chooses | Which reviews are sent, to which analyzer, so whether it's the image or the clip, and whether the first notification waits for it | Whether its summaries are used, *Use Frigate GenAI reviews*, and how long an ended review is kept for them, *Wait for GenAI* |
 | When it can come | When it's asked for: as the review starts, for an image, or as Frigate ends the review, for a clip | Only once Frigate has ended the review, and then in Frigate's own time |
 
 Whichever kind it is, the answer is a summary like any other. The camera's *Vision Analysis* settings give its
@@ -45,7 +45,7 @@ priority by threat level and leave out anything below *Lowest threat level*. *Im
 notified with it. The *Late Analysis Handling* settings say how long ago it happened, and change its priority, when it comes
 long after the review ended. A camera can use both at once: each updates the same notification as it comes.
 
-Switching Frigate's summaries off in Camera Auto Notify only stops them being used here. Frigate still makes them,
+Switching Frigate's summaries off in Camera AutoNotify only stops them being used here. Frigate still makes them,
 and its provider still charges for them, until review GenAI is switched off in Frigate's config.
 
 ## The Options
