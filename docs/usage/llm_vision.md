@@ -13,11 +13,11 @@ description: LLM Vision describing what cameras see with its AI provider, for Fr
 
 [LLM Vision](https://github.com/valentinfrlch/ha-llmvision) sends camera footage to an AI provider of your choice,
 such as Google Gemini, OpenAI, Anthropic or a local Ollama, and says what it sees. On its own it needs a blueprint or
-automations to notify anything. With Camera Auto Notify, installing it and adding a provider is all it takes.
+automations to notify anything. With Camera AutoNotify, installing it and adding a provider is all it takes.
 
-Camera Auto Notify uses it as a **processor**: it sends LLM Vision what a camera has seen, for notifications it's
-already sending, and uses the answer. Frigate's own GenAI is different: it runs inside Frigate whatever Camera Auto
-Notify does, and Camera Auto Notify only chooses whether to notify what it says. So the two are set separately, and a
+Camera AutoNotify uses it as a **processor**: it sends LLM Vision what a camera has seen, for notifications it's
+already sending, and uses the answer. Frigate's own GenAI is different: it runs inside Frigate whatever Camera
+AutoNotify does, and Camera AutoNotify only chooses whether to notify what it says. So the two are set separately, and a
 camera can use both.
 
 Each answer is asked for in a fixed shape: a title, a description, whether anything happened, and a threat level of
@@ -27,7 +27,7 @@ the wording. Each is also kept in LLM Vision's own timeline.
 ## Setting Up
 
 1. Install LLM Vision and add an AI provider in its integration
-2. That's all: Camera Auto Notify adds two [analyzers](vision_analysis.md#analyzers), *LLM Vision Image Analysis*
+2. That's all: Camera AutoNotify adds two [analyzers](vision_analysis.md#analyzers), *LLM Vision Image Analysis*
    and *LLM Vision Video Analysis*, each an entry of its own, listed with the cameras
 
 Each analyzer's own settings, from its *Configure* button:
@@ -94,8 +94,8 @@ anpr2mqtt has already read the plate or found the face, so LLM Vision isn't aske
 going on around it, such as a delivery van backing up, or someone with their face covered.
 
 Each anpr2mqtt camera's entries, one for its plates and one for each other event such as a face, have a *Vision
-Analysis* section, collapsed until opened, with *Analysed*. It lists the camera's events added to Camera Auto
-Notify, and what's chosen in one entry is the same in the camera's others, as are *Analyzer*, *Analysis* and *Wait
+Analysis* section, collapsed until opened, with *Analysed*. It lists the camera's events added to Camera
+AutoNotify, and what's chosen in one entry is the same in the camera's others, as are *Analyzer*, *Analysis* and *Wait
 for analysis*. To begin with, as each chosen event is notified, its images are sent to the image analyzer, the face
 then the whole scene, or the plate image, and the notification is updated with what it says happened, at a higher
 priority if it sees a threat, never lower. *Wait for analysis* waits for that before notifying, and the video
@@ -110,7 +110,7 @@ phones are sent no tag to update the notification by.
 LLM Vision's own *AI Event Summary* blueprint, as of v1.6.0 and the v1.8.0 beta, notifies from LLM Vision with an
 automation. The two can't both describe the same camera without notifying twice.
 
-| | LLM Vision's blueprint | Camera Auto Notify |
+| | LLM Vision's blueprint | Camera AutoNotify |
 |---|---|---|
 | Setting up | An automation from the blueprint for a set of cameras, with about 40 inputs in five sections | Its two analyzers added once LLM Vision is installed, each with its provider and model, and one choice for each camera |
 | What starts it | A camera entity changing to a state, such as `recording`, or a motion sensor for each camera, in the same order as the cameras | A Frigate review notified, after the camera's labels, zones, severity, cooldown and rules, or an ONVIF event chosen |
@@ -124,7 +124,7 @@ automation. The two can't both describe the same camera without notifying twice.
 | Phone settings | Android colour, icon, channel, stickiness and text to speech. iPhone sound, volume and critical alerts | By Supernotify's deliveries and scenarios |
 | Frigate's GenAI too | Not known of | Set separately, and both can update the same notification |
 | Provider busy | Fails | Tried once more after 45 seconds |
-| Prompt | Your own, in the blueprint | Camera Auto Notify's own, in Home Assistant's language. Not yet changeable |
+| Prompt | Your own, in the blueprint | Camera AutoNotify's own, in Home Assistant's language. Not yet changeable |
 | Memory | Optional | Not yet |
 | Other cameras | Any camera entity | Frigate, ONVIF and anpr2mqtt cameras only, so far |
 

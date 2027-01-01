@@ -4,7 +4,7 @@ description: ONVIF cameras, discovered automatically, notified by those you choo
 ---
 # ONVIF Cameras
 
-Many cameras detect motion, people or lines crossed by themselves, and report it by ONVIF. Home Assistant's [ONVIF](https://www.home-assistant.io/integrations/onvif/) integration makes an entity of each such event, and Camera Auto Notify can notify those you choose, with the camera's image, and no automation.
+Many cameras detect motion, people or lines crossed by themselves, and report it by ONVIF. Home Assistant's [ONVIF](https://www.home-assistant.io/integrations/onvif/) integration makes an entity of each such event, and Camera AutoNotify can notify those you choose, with the camera's image, and no automation.
 
 A camera's own detection is often noisy, or unreliable, next to [Frigate](https://frigate.video) or another tool made for it. So though ONVIF cameras are found automatically, as the other sources are, none of their events is chosen to begin with, and nothing is notified until you choose it.
 
@@ -14,7 +14,7 @@ A camera's own detection is often noisy, or unreliable, next to [Frigate](https:
 2. In *Settings*, *Devices & services*, it's offered as *Discovered*, once it has an event to notify. Choose *Add*, or *Ignore*
 3. Choose the events to notify
 
-To not be offered ONVIF cameras at all, turn off *Find automatically* in *Advanced - ONVIF* in *Global Settings*. Any can still be added with *Add camera* on Camera Auto Notify's page, as can one ignored before.
+To not be offered ONVIF cameras at all, turn off *Find automatically* in *Advanced - ONVIF* in *Global Settings*. Any can still be added with *Add camera* on Camera AutoNotify's page, as can one ignored before.
 
 Only events the camera has an enabled entity for in Home Assistant are listed. Some cameras only report an event once it first happens, so set it off, then look again in the camera's settings. Readings such as processor usage or the last reboot aren't events, so aren't offered.
 

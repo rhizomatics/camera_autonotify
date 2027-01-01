@@ -1,6 +1,6 @@
 {
     "domain": "camera_autonotify",
-    "name": "Camera Auto Notify",
+    "name": "Camera AutoNotify",
     "after_dependencies": [
         "frigate",
         "llmvision",

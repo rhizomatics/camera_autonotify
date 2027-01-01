@@ -10,9 +10,9 @@ Use [LLM Vision](https://github.com/valentinfrlch/ha-llmvision) to describe what
 installed with an AI provider, with no blueprint, automation or YAML. It can be switched on or off for everything
 in one place.
 
-LLM Vision is treated as a **processor**: Camera Auto Notify sends it what a source has seen, and notifies from what
-comes back. That's a different thing from Frigate's GenAI, which runs inside Frigate whatever Camera Auto Notify
-does, and which Camera Auto Notify only chooses whether to notify. So the two are separate settings, and a camera can
+LLM Vision is treated as a **processor**: Camera AutoNotify sends it what a source has seen, and notifies from what
+comes back. That's a different thing from Frigate's GenAI, which runs inside Frigate whatever Camera AutoNotify
+does, and which Camera AutoNotify only chooses whether to notify. So the two are separate settings, and a camera can
 have both.
 
 For an ONVIF camera, each event can be notified directly, sent to LLM Vision, which notifies only if what it sees is
@@ -29,7 +29,7 @@ How good LLM Vision is next to Frigate's GenAI, and how noisy an ONVIF camera's 
 LLM Vision's integration sets up an AI provider and offers actions, such as `llmvision.video_analyzer`, but sends
 nothing by itself. Getting a notification means its *AI Event Summary* blueprint, with about 40 inputs: cameras, a
 trigger state, motion sensors in the same order as the cameras, provider, model, prompt, file paths for snapshots,
-notification devices, cooldowns and Android colours. That's the blueprint and YAML work Camera Auto Notify exists to
+notification devices, cooldowns and Android colours. That's the blueprint and YAML work Camera AutoNotify exists to
 remove. It also knows nothing of Frigate's reviews, zones, severities or Supernotify.
 
 The live install, on 2026-12-21, has LLM Vision 1.7.1 set up from the UI only, with one Google Gemini provider,
@@ -39,15 +39,15 @@ crossing events aren't trusted.
 
 ## Processors, not sources
 
-Camera Auto Notify has two kinds of thing so far:
+Camera AutoNotify has two kinds of thing so far:
 
 - **Sources**, which see things by themselves, and which it listens to: Frigate, anpr2mqtt, ONVIF, and Image
   Processing entities. An Image Processing integration, such as OpenALPR, has its own setting of which cameras it
-  watches. Camera Auto Notify only listens to its entities
-- **Frigate's GenAI**, which describes Frigate's reviews and objects inside Frigate, whether or not Camera Auto Notify
-  is installed. Camera Auto Notify chooses which results to notify, by threat level and lateness
+  watches. Camera AutoNotify only listens to its entities
+- **Frigate's GenAI**, which describes Frigate's reviews and objects inside Frigate, whether or not Camera AutoNotify
+  is installed. Camera AutoNotify chooses which results to notify, by threat level and lateness
 
-LLM Vision is neither. It does nothing until it's called, so Camera Auto Notify decides what it's sent, and it costs a
+LLM Vision is neither. It does nothing until it's called, so Camera AutoNotify decides what it's sent, and it costs a
 call to the provider each time. That makes it a third kind, a **processor**: something a source's event is sent to,
 whose answer may update, replace or decide a notification.
 
@@ -64,7 +64,7 @@ the design keeps what's LLM Vision's apart from what any processor does:
 
 ### Analyzers, each an entry
 
-Once LLM Vision is installed, Camera Auto Notify adds two analyzers by itself, each an entry of its own, of a type
+Once LLM Vision is installed, Camera AutoNotify adds two analyzers by itself, each an entry of its own, of a type
 of its own: *LLM Vision Image Analysis*, an `image_analyzer`, which calls `image_analyzer` on a snapshot, and *LLM
 Vision Video Analysis*, a `video_analyzer`, which calls `video_analyzer` on a Frigate review's clips, or
 `stream_analyzer` on a few seconds of a camera's stream for a source with no clips. Choosing an analyzer chooses
@@ -79,7 +79,7 @@ whether the image or the clip is sent. Each analyzer's settings are LLM Vision's
 | *Clip length* | 5 seconds | `duration` of `stream_analyzer`, the video analyzer only |
 | *Keep in LLM Vision's timeline* | On | `store_in_timeline`, so LLM Vision's own calendar and timeline card show what was described |
 | *Use LLM Vision's memory* | On where it's set up | `use_memory` |
-| *Prompt* | Camera Auto Notify's own, translated | In an *Advanced* section |
+| *Prompt* | Camera AutoNotify's own, translated | In an *Advanced* section |
 
 They're added without asking, an analyzer sending nothing until a camera does, unless *Find automatically* is off in
 *Advanced - LLM Vision* in *Global Settings*. A deleted one is added again, so one is stopped by disabling its entry.

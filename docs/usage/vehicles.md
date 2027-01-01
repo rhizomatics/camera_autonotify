@@ -8,7 +8,7 @@ description: Licence plates from Frigate, anpr2mqtt or image processing, looked 
 
 ## Deriving a Licence Plate
 
-Auto Notify has several ways to source a licence plate for a vehicle picked up by cameras:
+AutoNotify has several ways to source a licence plate for a vehicle picked up by cameras:
 
 - Listen for Frigate's own plate recognition (ANPR/ALPR) on MQTT
 - Subscribe to an [anpr2mqtt](anpr2mqtt.md) topic on MQTT
