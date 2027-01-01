@@ -51,7 +51,7 @@ config and the GenAI provider change.
 | anpr2mqtt | Plates read, by camera, known and unknown | | Stale, from its own health check |
 | Notifications | Sent by source and priority, silenced by rules, held back by cooldown or quiet period | | Supernotify failures |
 
-LLM Vision's figures only cover calls Camera Auto Notify made, since it can only time those. They're what shows
+LLM Vision's figures only cover calls Camera AutoNotify made, since it can only time those. They're what shows
 whether analysing before notifying is fast enough on a camera, so the report says, for each camera on *Notify
 first, then send the analysis*, how long an image analyzer would have held the first notification, from the image
 analyzer's calls on other cameras, and for one on *Wait for analysis* by the video analyzer, how often it fell back. Its timeline's events
@@ -100,7 +100,7 @@ Most of it is read when the report runs, from what's already kept:
 | Home Assistant's recorder | Every ONVIF event entity's changes, anpr2mqtt's plate sensors, camera and health entities' availability | The recorder's `purge_keep_days`, 10 by default |
 | LLM Vision's `llmvision.get_events` | Its timeline's events | Its own retention |
 
-Some things can only be measured as they happen, so Camera Auto Notify keeps them from the day this is installed:
+Some things can only be measured as they happen, so Camera AutoNotify keeps them from the day this is installed:
 
 - when each GenAI summary and description came: Frigate keeps a summary, not when it was written. The tracker
   already measures this for [RFC 0013](rfc0013_genai_lateness.md), and would keep it
@@ -125,7 +125,7 @@ entity.
 | A button in *Global Settings* | Sends it now, as below |
 | *Source Report* section in *Global Settings* | Send it every week, or day, at a time, off to begin with. Deliveries default to Supernotify's e-mail, as the periodic GenAI report's |
 
-It's laid out by Camera Auto Notify, not a model, so the same thing is always in the same place: a short summary
+It's laid out by Camera AutoNotify, not a model, so the same thing is always in the same place: a short summary
 first, then a section for each camera, then each pair compared, then examples. E-mail uses the rich layout of
 [RFC 0007](rfc0007_rich_email.md). Without Supernotify, the button and schedule write it as a persistent
 notification in Markdown, and the action works as it is.

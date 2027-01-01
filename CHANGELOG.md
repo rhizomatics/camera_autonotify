@@ -1,3 +1,7 @@
+# Unreleased
+## 📝 Other changes
+- Now named *Camera AutoNotify*, as [Appliance AutoNotify](https://appliance-autonotify.rhizomatics.org.uk) is, rather than *Camera Auto Notify*. Nothing to change: entities, settings and actions keep their names
+
 # 1.5.0
 ## 🐞 Fixes
 - **Keep clip keeps the clip**

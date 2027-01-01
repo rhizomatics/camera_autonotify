@@ -1,4 +1,4 @@
-"""Constants for Camera Auto Notify"""
+"""Constants for Camera AutoNotify"""
 
 from typing import Final
 
@@ -95,7 +95,7 @@ LLMVISION_SENDS: Final[tuple[str, ...]] = (
 )
 # who said what GenAI said of a review, passed on to Supernotify, Frigate's own being the tracker's
 GENAI_LLMVISION: Final[str] = "llmvision"
-# a vision analyzer, an entry of its own, which Camera Auto Notify sends what a source saw to, and whose answer may
+# a vision analyzer, an entry of its own, which Camera AutoNotify sends what a source saw to, and whose answer may
 # update or decide its notification. Each is of a vision analysis service, so far only LLM Vision, and of one kind,
 # an image analyzer, sent a snapshot, or a video analyzer, sent a clip, a Frigate review's own or a few seconds of a
 # camera's stream. LLM Vision's two are made by themselves once it's installed, unless Global Settings says not to.

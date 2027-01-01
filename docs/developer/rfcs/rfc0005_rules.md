@@ -6,14 +6,14 @@
 
 2026-11-13, nothing yet to build. 2026-11-17, matching what's recognised moved here from
 [RFC 0004](rfc0004_richer_frigate.md), and rules rebuilt on Home Assistant's own conditions, staying in Camera
-Auto Notify rather than moving to Supernotify, and limited to classifying the event, with routing left to Supernotify
+AutoNotify rather than moving to Supernotify, and limited to classifying the event, with routing left to Supernotify
 
 ## Summary
 
 Rules classify a camera event before it's notified: how important it is, whether it's worth notifying at all, and
 what kind of event it is, as tags such as `unknown_vehicle` or `delivery`, which for now are Supernotify scenario
 names. They match the notification's text, and
-everything Camera Auto Notify knows of the event behind it, such as the object, who or what was recognised, or the
+everything Camera AutoNotify knows of the event behind it, such as the object, who or what was recognised, or the
 speed.
 
 Rules never route. Who's told, by which deliveries, and how that changes with who's home or the alarm, is
@@ -29,7 +29,7 @@ expressions on `notification_message` in conditions to override priority, delive
 email) based on the text. This is especially useful for bird recognition or GenAI, so that these messages are low
 priority, or switched off (e.g. for boring birds).
 
-Text is only part of it. Camera Auto Notify knows much more of each event than ends up in the message: the object,
+Text is only part of it. Camera AutoNotify knows much more of each event than ends up in the message: the object,
 the zones, who or what Frigate recognised and how sure it was, what it didn't recognise, the speed, the state of a
 gate ([RFC 0004](rfc0004_richer_frigate.md)). That's camera domain data, richer than Supernotify should be given to
 hold for every source, so rules that use it belong where it is, by the [design principles](../design_principles.md).
@@ -41,7 +41,7 @@ hold for every source, so rules that use it belong where it is, by the [design p
 - **Simple needs stay simple**: silencing on one word, or raising the priority of a person at night, takes a few
   fields in a form, with no template or YAML
 - **Full flexibility when it's needed**: anything a Home Assistant condition can say, over everything Camera
-  Auto Notify knows of the event, and anything else in Home Assistant
+  AutoNotify knows of the event, and anything else in Home Assistant
 - **The form is the way**: every rule is made, changed and understood in the integration's own config flow, not in
   YAML
 - **One way to behave**: simple and advanced rules combine, and act, the same, so moving from one to the other
@@ -56,7 +56,7 @@ hold for every source, so rules that use it belong where it is, by the [design p
 | Where | Matches | Can do | Applies to |
 |-------|---------|--------|------------|
 | Supernotify scenario conditions | Any Home Assistant condition, so a template with a regular expression on `notification_message` or `notification_title` | Priority, deliveries, and anything else a scenario changes | Every notification, from any source |
-| Camera Auto Notify [rules](../../usage/genai.md#rules) | The message, or the headline when there's nothing more, by starts with, contains or regular expression, ignoring case | Priority, silence, remove the text matched, apply scenarios | Camera Auto Notify's own notifications only |
+| Camera AutoNotify [rules](../../usage/genai.md#rules) | The message, or the headline when there's nothing more, by starts with, contains or regular expression, ignoring case | Priority, silence, remove the text matched, apply scenarios | Camera AutoNotify's own notifications only |
 
 ### What's awkward
 
@@ -72,17 +72,17 @@ hold for every source, so rules that use it belong where it is, by the [design p
 
 Both use Home Assistant's conditions, but they're not the same thing, and neither replaces the other:
 
-| | Camera Auto Notify rules | Supernotify scenarios |
+| | Camera AutoNotify rules | Supernotify scenarios |
 |---|---|---|
 | Decide | What the event is: how important, whether worth notifying, what kind, as tags | Where it goes: which deliveries, to whom, how loudly, by who's home or the alarm |
 | Know | The notification, and the camera event behind it, as variables | The notification, its tags, and the house: occupancy, people, the alarm |
-| Apply to | Camera Auto Notify's own notifications | Every notification, from any source |
+| Apply to | Camera AutoNotify's own notifications | Every notification, from any source |
 | Run | Before the notification is sent | As Supernotify delivers it |
 
 So for an unknown car at night: a rule matches a car, not recognised, after dark, and gives it `high` priority and
 the tag `unknown_vehicle`. That tag selects the `security` scenario, which with the alarm set makes it `critical`,
 to everyone's phone and the speakers, and with someone home, only their phone. The camera's domain data stays in
-Camera Auto Notify, and only what's decided, the priority and tags, goes on to Supernotify.
+Camera AutoNotify, and only what's decided, the priority and tags, goes on to Supernotify.
 
 Rules have no *Targets* or *Deliveries*, and no condition on who's home or the alarm. A camera or zone's own
 *Targets* and *Deliveries* in its settings are where its notifications go to begin with, before scenarios, and stay
@@ -140,7 +140,7 @@ Given to every condition, simple or advanced, as `variables` when it's checked:
 | `event.objects`, `event.object` | What was seen, and the first of it |
 | `event.recognised`, `event.names` | Whether anything was recognised, and the names, from sub labels, faces and plates, or from anpr2mqtt once [RFC 0003](rfc0003_anpr2mqtt.md) is built |
 | `event.face_unknown`, `event.plates`, `event.speed`, `event.attributes`, `event.states` | The facts of [RFC 0004](rfc0004_richer_frigate.md), such as a plate read that's not known, or a gate open |
-| `event.vehicle.category`, `event.vehicle.history`, `event.vehicle.lookup` | The vehicle category a plate is in, its visit history, and its register's details, from the DVLA or another country's provider, in a common schema, per [RFC 0003](rfc0003_anpr2mqtt.md#vehicles-in-camera-auto-notify) |
+| `event.vehicle.category`, `event.vehicle.history`, `event.vehicle.lookup` | The vehicle category a plate is in, its visit history, and its register's details, from the DVLA or another country's provider, in a common schema, per [RFC 0003](rfc0003_anpr2mqtt.md#vehicles-in-camera-autonotify) |
 | `event.threat_level` | GenAI's threat level, where it summarised the review |
 | `event.profile` | Frigate's active profile, from `{prefix}/profile/state`, or `none` for its base config, where Frigate has profiles |
 | `event.genai` | Whether the notification is what GenAI added, a summary or a description |
@@ -250,7 +250,7 @@ works whoever recognised the car:
 
 | Source | Gives |
 |--------|-------|
-| Frigate, through Camera Auto Notify ([RFC 0004](rfc0004_richer_frigate.md)) | The review's sub labels, the `face`, `lpr` and `classification` messages, including what wasn't recognised, with their scores, and the names Frigate knows, from `async_get_faces` and each classification model's classes, to choose from |
+| Frigate, through Camera AutoNotify ([RFC 0004](rfc0004_richer_frigate.md)) | The review's sub labels, the `face`, `lpr` and `classification` messages, including what wasn't recognised, with their scores, and the names Frigate knows, from `async_get_faces` and each classification model's classes, to choose from |
 | anpr2mqtt ([RFC 0003](rfc0003_anpr2mqtt.md)) | A plate, and a name for a known target, which Frigate may know nothing of, as found on the live install |
 | UniFi Protect, later | Its own face and plate recognition (ANPR/ALPR) |
 
@@ -304,7 +304,7 @@ docs recommend these rules instead, so the meaning of a vehicle is decided in on
 
 ## Options
 
-### A. Rules stay in Camera Auto Notify, on Home Assistant's conditions
+### A. Rules stay in Camera AutoNotify, on Home Assistant's conditions
 
 As above. Each AutoNotifier that needs rules has its own, over its own domain data, all built on the same Home
 Assistant conditions and variable names, so they're learnt once.

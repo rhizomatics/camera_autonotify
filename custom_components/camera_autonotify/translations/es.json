@@ -4,7 +4,7 @@
         "abort": {
             "already_configured": "Ya está configurado",
             "already_in_progress": "La configuración ya está en curso",
-            "global_settings_missing": "Configure primero los Ajustes globales de Camera Auto Notify",
+            "global_settings_missing": "Configure primero los Ajustes globales de Camera AutoNotify",
             "nothing_to_add": "Todo lo encontrado ya está añadido. Una cámara debe configurarse primero en su propia integración, como Frigate, ONVIF o anpr2mqtt por MQTT."
         },
         "initiate_flow": {
@@ -917,7 +917,7 @@
             "message": "MQTT no está disponible, así que no se pueden seguir las revisiones de Frigate hasta que lo esté"
         },
         "global_settings_missing": {
-            "message": "Configure primero los Ajustes globales de Camera Auto Notify"
+            "message": "Configure primero los Ajustes globales de Camera AutoNotify"
         },
         "source_gone": {
             "message": "La fuente de {name} ya no existe"
@@ -1068,11 +1068,11 @@
     "issues": {
         "lookup_refused": {
             "title": "Consulta de vehículo rechazada",
-            "description": "{provider} rechazó la clave API, así que no se consultan las matrículas. Revisa la clave en la sección Consulta de vehículo de los Ajustes globales de Camera Auto Notify."
+            "description": "{provider} rechazó la clave API, así que no se consultan las matrículas. Revisa la clave en la sección Consulta de vehículo de los Ajustes globales de Camera AutoNotify."
         },
         "source_gone": {
             "title": "La fuente de {name} ya no existe",
-            "description": "Su servidor de Frigate, su cámara ONVIF, o la entidad de anpr2mqtt para ella, se ha eliminado, así que {name} no puede notificar nada. Elimina {name} de las entradas de Camera Auto Notify, o vuelve a configurar la fuente."
+            "description": "Su servidor de Frigate, su cámara ONVIF, o la entidad de anpr2mqtt para ella, se ha eliminado, así que {name} no puede notificar nada. Elimina {name} de las entradas de Camera AutoNotify, o vuelve a configurar la fuente."
         }
     },
     "services": {
